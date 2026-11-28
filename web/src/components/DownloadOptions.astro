@@ -1,4 +1,6 @@
 ---
+import { playListingReferral } from '../lib/site.ts'
+
 /**
  * Prominent download action cards displayed at the top of the download page.
  *
@@ -56,7 +58,7 @@
     </p>
     <a
       class="download-btn download-btn--secondary"
-      href="https://play.google.com/store/apps/details?id=com.valhalla.thor&amp;referrer=utm_source%3Dthor_website%26utm_medium%3Dreferral%26utm_campaign%3Ddownload"
+      href={playListingReferral('download')}
       target="_blank"
       rel="noopener noreferrer"
     >

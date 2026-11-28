@@ -15,6 +15,17 @@ export const SITE = {
   repo: 'https://github.com/trinadhthatakula/Thor',
 } as const
 
+/** Acquisition links use Play's encoded install referrer. Identity links keep the canonical store URL. */
+export function playListingReferral(campaign: 'download' | 'faq'): string {
+  const listing = new URL('https://play.google.com/store/apps/details?id=com.valhalla.thor')
+  listing.searchParams.set('referrer', new URLSearchParams({
+    utm_source: 'thor_website',
+    utm_medium: 'referral',
+    utm_campaign: campaign,
+  }).toString())
+  return listing.href
+}
+
 export interface NavLink {
   href: string
   label: string

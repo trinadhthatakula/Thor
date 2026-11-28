@@ -28,8 +28,9 @@ const description =
     secondary={{ href: '/guides/root-shizuku-dhizuku', label: 'Check my setup' }}
   >
     <p>
-      Browse and search installed apps straight away. To freeze an app, connect Shizuku, set up
-      Dhizuku as Device Owner, or grant root access. Keep a watchlist so you can unfreeze it later.
+      Thor is an open-source Android app manager. Browse installed apps without setup. To freeze
+      apps and bring them back from a watchlist, connect Shizuku, set up Dhizuku as Device Owner,
+      or grant root access.
     </p>
     <p class="source-line"><a href={SITE.repo}>View the source on GitHub</a></p>
 
@@ -38,10 +39,8 @@ const description =
 
   <FeatureBand id="freeze-it-and-it-stops" title="Freeze it, and it stops.">
     <p>
-      A frozen app doesn't run in the background, doesn't start at boot, and doesn't appear in your
-      launcher. Where Android allows it, Thor disables the app in place. On some devices a system
-      app cannot be disabled; a separate Shizuku setting then permits removal for the current user
-      while keeping its data files, and Unfreeze reinstalls it.
+      Freezing stops an app from running and removes it from the launcher. Root and Shizuku usually
+      disable the app in place. Dhizuku hides it for the Android user. Both methods preserve app data.
     </p>
     <p>
       To pause several apps together, add them to the Freezer watchlist. If it contains frozen apps,

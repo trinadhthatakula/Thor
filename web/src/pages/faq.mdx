@@ -21,6 +21,7 @@ index:
 ---
 
 import Callout from '../components/Callout.astro'
+import { playListingReferral } from '../lib/site.ts'
 import CodeBlock from '../components/CodeBlock.astro'
 import Fact from '../components/Fact.astro'
 
@@ -126,10 +127,11 @@ and blocked rather than waved through.
 
 <h3 id="can-i-undo-it">Can I undo it?</h3>
 
-Almost always.
+Open the Freezer watchlist, select the app and choose **Unfreeze** with a working privilege
+provider. Check the result in Thor before opening the app.
 
-- **User apps** — unfreezing always works, with no data loss.
-- **System apps** — Thor normally disables them in place. If Shizuku cannot disable one, its
+- **User apps** — Thor re-enables a disabled package or unhides it with Dhizuku. These operations keep the app’s data.
+- **System apps** — Root and Shizuku normally disable them in place. If Shizuku cannot disable one, its
   default-on removal fallback can remove it for the current Android user while keeping its data files;
   Unfreeze reinstalls it. The fallback can be turned off in Settings. Removing an app for the user
   may still affect accounts that app manages.
@@ -138,8 +140,9 @@ Almost always.
 - **Debloated, rather than frozen** — recoverable with `pm install-existing` as long as the APK is
   still on the system partition, which is the normal case: it is the same file that shipped with
   your phone.
-- **Where it cannot be undone** — if a system update removes an app from the system partition while
-  it is frozen, there is nothing left to reinstall from.
+- **After a system update** — recovery through Unfreeze needs the system package to remain on the device.
+
+See the [freezing and recovery guide](/guides/freeze-android-apps) for the watchlist and fallback settings.
 
 <h3 id="uninstall-system-apps">Can Thor uninstall system apps?</h3>
 
@@ -376,7 +379,7 @@ GPL-3.0-or-later. The complete source is
 
 Three channels:
 
-- [Google Play](https://play.google.com/store/apps/details?id=com.valhalla.thor)
+- <a href={playListingReferral('faq')}>Google Play</a>
 - [IzzyOnDroid](https://apt.izzysoft.de/fdroid/index/apk/com.valhalla.thor)
 - [GitHub Releases](https://github.com/trinadhthatakula/Thor/releases)
 
