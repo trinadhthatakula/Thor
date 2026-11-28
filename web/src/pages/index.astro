@@ -8,14 +8,13 @@ import BaseLayout from '../layouts/BaseLayout.astro'
 import Hero from '../components/Hero.astro'
 import FeatureBand from '../components/FeatureBand.astro'
 import DeviceFrame from '../components/DeviceFrame.astro'
-import Fact from '../components/Fact.astro'
 import { SITE } from '../lib/site.ts'
 
 /* Raw device captures. DeviceFrame draws the bezel, so these must stay unframed. */
 import homeBento from '../assets/screenshots/01-home-bento.png'
 import freezerMixed from '../assets/screenshots/02-freezer-active-and-frozen.png'
-import unsafeRefusal from '../assets/screenshots/03-refusal-unsafe-system-app.png'
-import permissionChips from '../assets/screenshots/04-app-list-permission-chips.png'
+import systemGuidance from '../assets/screenshots/03-system-app-guidance.png'
+import systemApps from '../assets/screenshots/04-app-list-system.png'
 import workMode from '../assets/screenshots/05-settings-work-mode.png'
 
 const description =
@@ -24,43 +23,34 @@ const description =
 ---
 <BaseLayout title="Thor App Manager: Freeze & Debloat Android Apps" description={description} bareTitle>
   <Hero
-    title="Turn off the apps your phone won't let you uninstall."
+    title="Freeze Android apps with Thor."
     primary={{ href: '/download', label: 'Download Thor' }}
-    secondary={{ href: '#you-may-not-need-root', label: 'Do I need root?' }}
+    secondary={{ href: '/guides/root-shizuku-dhizuku', label: 'Check my setup' }}
   >
     <p>
-      Thor freezes them: they stop running, stop starting at boot, and leave the launcher. Unfreeze
-      whenever you want. It works through root — or through Shizuku or Dhizuku, neither of which
-      needs root. <strong>You will need one of the three.</strong>
+      Thor is an open-source Android app manager. Browse installed apps without setup. To freeze
+      apps and bring them back from a watchlist, connect Shizuku, set up Dhizuku as Device Owner,
+      or grant root access.
     </p>
-    <p class="source-line">
-      Source: <a href={SITE.repo}>github.com/trinadhthatakula/Thor</a>
-    </p>
+    <p class="source-line"><a href={SITE.repo}>View the source on GitHub</a></p>
 
-    <DeviceFrame slot="media" src={homeBento} alt="Thor's home screen, showing the active, frozen and suspended app counts above the action tiles." />
+    <DeviceFrame slot="media" src={homeBento} eager alt="Thor's home screen, showing the active, frozen and suspended app counts above the action tiles." />
   </Hero>
 
   <FeatureBand id="freeze-it-and-it-stops" title="Freeze it, and it stops.">
     <p>
-      A frozen app doesn't run in the background, doesn't start at boot, and doesn't appear in your
-      launcher. Where Android allows it, Thor disables the app in place. On some devices a system
-      app cannot be disabled; a separate Shizuku setting then permits removal for the current user
-      while keeping its data files, and Unfreeze reinstalls it.
+      Freezing stops an app from running and removes it from the launcher. Root and Shizuku usually
+      disable the app in place. Dhizuku hides it for the Android user. Both methods preserve app data.
     </p>
     <p>
-      Freeze one app, or select forty and freeze them together. Save a group as a profile and put the
-      whole thing behind one tap. Thor keeps a watchlist of what you've frozen, so nothing quietly
-      stays off without your knowing.
+      To pause several apps together, add them to the Freezer watchlist. If it contains frozen apps,
+      the Quick Settings tile offers Unfreeze. Otherwise it offers Freeze for eligible apps.
+      <a href="/guides/freeze-android-apps">See how freezing and recovery work.</a>
     </p>
     <p>
-      And a home-screen shortcut Thor pinned for an app doesn't vanish when you freeze it — the icon
-      turns grey, and tapping it unfreezes the app and opens it.
-    </p>
-    <p>
-      Freezing keeps app data, but removal for the current user can affect accounts managed by that
-      app. The Shizuku removal fallback is on by default and can be turned off in Settings. Thor
-      reports a refusal if the selected mode cannot freeze the app. Unfreeze restores apps that the
-      fallback removed while their system package remains available.
+      The Shizuku removal fallback is enabled by default. It can keep a system app’s data files
+      when Android refuses to disable it, but removal for the current user can affect accounts
+      managed by that app. Unfreeze can reinstall it while its system package remains available.
     </p>
 
     <DeviceFrame
@@ -70,21 +60,17 @@ const description =
     />
   </FeatureBand>
 
-  <FeatureBand id="the-ones-that-would-break-your-phone" title="The ones that would break your phone, it refuses." flip>
+  <FeatureBand id="the-ones-that-would-break-your-phone" title="Check the guidance before freezing a system app." flip>
     <p>
-      Thor ships the Universal Android Debloater safety data: 5,364 packages, each rated Recommended,
-      Advanced, Expert or Unsafe. Freezing a system app rated <strong>Unsafe</strong> is blocked
-      outright — not warned about, blocked, with no confirm button on the dialog. Expert-rated ones
-      warn first. If the list fails to load at all, every system app is blocked until it does.
-    </p>
-    <p>
-      Thor does not make debloating safe. It makes the dangerous cases visible before you touch them.
+      Filter system apps using Universal Android Debloater (UAD) recommendations. Thor blocks
+      freezing apps rated Unsafe and asks for confirmation on Expert targets. Check what a package
+      does on your specific device before acting.
     </p>
 
     <DeviceFrame
       slot="media"
-      src={unsafeRefusal}
-      alt="Thor refusing to freeze a system app rated Unsafe, with no way to continue."
+      src={systemGuidance}
+      alt="System apps on a REDMI phone, filtered to the UAD Recommended category."
     />
   </FeatureBand>
 
@@ -98,34 +84,17 @@ const description =
 
     <DeviceFrame
       slot="media"
-      src={permissionChips}
-      alt="The app list filtered by the Camera permission chip, on a device with no privilege mode enabled."
+      src={systemApps}
+      alt="System app grid with UAD badges on an Android device without a configured privilege provider."
     />
   </FeatureBand>
 
   <FeatureBand id="you-may-not-need-root" title="You may not need root." flip>
-    <p>Thor runs on three privilege engines, and you pick which one is active:</p>
-    <ul>
-      <li><strong>Root</strong> — everything, including the operations below.</li>
-      <li><strong>Shizuku</strong> — no root. Runs Thor's commands through Shizuku's service, which
-        holds the shell user's privilege when you start it over ADB.</li>
-      <li><strong>Dhizuku</strong> — no root. Uses Android's Device Owner API.</li>
-    </ul>
-    <p>
-      <strong>The honest part:</strong> Shizuku and Dhizuku don't need root, but they aren't
-      zero-setup either. Each is a separate app with its own setup, from developer options and an ADB
-      or wireless-debugging step, and Shizuku has to be started again after a reboot unless it was
-      started with root.
-    </p>
-    <p>
-      Root-only work is named rather than faked. Rebooting the device returns an explicit failure
-      without root; per-app cache size simply reads zero.
-    </p>
-    <p>
-      Batch uninstalls, reinstalls, cache and data clears print a line per app as they run, so a
-      failure names the app and the reason; a batch freeze reports a running count of how many were
-      done and how many failed. <Fact name="minSdkAndroidName" /> or newer.
-    </p>
+    <p>Shizuku can freeze apps after its service is running. Dhizuku uses Android’s Device Owner
+      APIs to hide and unhide apps. Root also supports private app-data backup. Check the
+      <a href="/guides/root-shizuku-dhizuku">mode comparison</a> for the action you need.</p>
+    <p>For a backup, first choose whether you need an installable copy or an encrypted archive.
+      The <a href="/guides/android-app-backup">backup and restore guide</a> explains what each contains.</p>
 
     <DeviceFrame
       slot="media"

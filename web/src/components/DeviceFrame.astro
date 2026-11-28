@@ -20,18 +20,26 @@ interface Props {
   src?: ImageMetadata
   /** Required even for the placeholder: it is also the placeholder's label. */
   alt: string
+  eager?: boolean
   caption?: string
   /** Phone screenshots are tall; this keeps two of them side by side on desktop. */
   size?: 'default' | 'wide'
 }
 
-const { src, alt, caption, size = 'default' } = Astro.props
+const { src, alt, caption, eager = false, size = 'default' } = Astro.props
 ---
 <figure class:list={['device', size === 'wide' && 'device--wide']}>
   <div class="bezel">
     {
       src ? (
-        <Image src={src} alt={alt} loading="lazy" decoding="async" />
+        <Image
+          src={src}
+          alt={alt}
+          widths={[320, 640, 960].filter((width) => width < src.width).concat(src.width)}
+          sizes={size === 'wide' ? '(max-width: 34rem) 100vw, 34rem' : '(max-width: 20rem) 100vw, 20rem'}
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+        />
       ) : (
         <div class="placeholder" role="img" aria-label={`Screenshot pending: ${alt}`}>
           <span class="placeholder-tag">Screenshot pending</span>

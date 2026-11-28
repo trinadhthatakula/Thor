@@ -1,0 +1,34 @@
+---
+layout: ../../layouts/PageLayout.astro
+title: Does Thor need root? Compare Root, Shizuku and Dhizuku
+description: See which Android app-management tasks work without setup, which work through Shizuku or Dhizuku, and when Thor needs root access.
+lead: You can browse, search and filter installed apps as soon as you open Thor. Choose an access mode when you want to change an app’s state or back up its private data.
+socialImage: /social/access.png
+---
+
+import DeviceFrame from '../../components/DeviceFrame.astro'
+import modes from '../../assets/screenshots/05-settings-work-mode.png'
+
+| Task | Access to choose |
+|---|---|
+| Browse apps, filter by declared permissions, export a readable APK | No privileged provider needed |
+| Install a supported APK or split bundle with Android’s confirmation | Android’s installer |
+| Freeze and unfreeze eligible apps | Root, Shizuku or Dhizuku |
+| Force stop or run Fix Store for an eligible reinstall | Root or Shizuku |
+| Inspect or change supported App Ops | Root or Shizuku |
+| Back up private app data | Root |
+| Hide and unhide eligible apps using Device Owner APIs | Dhizuku with Device Owner setup |
+
+## Pick a provider
+
+**Shizuku** can run with shell privileges on a stock device. Install Shizuku, start its service using the method for your Android version, then authorize Thor. Wireless debugging is available on Android 11 and newer. Check Shizuku after a reboot. [Shizuku setup instructions](https://shizuku.rikka.app/guide/setup/).
+
+**Dhizuku** needs Device Owner enrollment. Check the project's enrollment prerequisites before changing your device configuration, then authorize Thor. It supports hiding, unhiding and supported data clearing. Thor declines new suspensions through the shared Device Owner because Android cannot distinguish which client owns the pause. [Dhizuku project](https://github.com/iamr0s/Dhizuku).
+
+**Root** gives Thor access to operations such as private app-data backup. If the device already has a root manager, open Thor and review the grant prompt there. Use the Privilege Check control on Home to check availability. When several providers are available, Settings offers an **Active Engine** selector.
+
+<DeviceFrame src={modes} alt="Settings on a phone offering Root and Shizuku in the Active Engine selector." />
+
+Freezing normally keeps the app data. Read the [Freezer guide](/guides/freeze-android-apps) for the Shizuku fallback and the [backup guide](/guides/android-app-backup) for archive scope. A Google Play support subscription is optional for every mode.
+
+Reviewed 29 November 2026 against the [v1.98.0 feature inventory](https://github.com/trinadhthatakula/Thor/blob/v1.98.0/README.md#working-features). [Download Thor](/download).

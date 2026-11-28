@@ -1,0 +1,37 @@
+---
+layout: ../../layouts/PageLayout.astro
+title: Back up and restore Android apps with Thor
+description: Compare APK exports and encrypted .thorbak archives, understand root and non-root backup scope, and find restore results in Guardians.
+lead: Use an APK export when you need an installable copy. To restore an app’s private data, create an encrypted .thorbak archive with root access.
+socialImage: /social/backup.png
+---
+
+import DeviceFrame from '../../components/DeviceFrame.astro'
+import hub from '../../assets/screenshots/07-backup-restore.png'
+import guardians from '../../assets/screenshots/08-guardians.png'
+
+## Choose what to keep
+
+| Goal | What Thor can save |
+|---|---|
+| Reinstall or share the app | Export its readable APK or split bundle. An installer bundle contains the app package. |
+| Back up with non-root Shizuku | APKs and accessible shared storage. Android restricts access to the app’s private directory. |
+| Restore private app data | With root access, select the private data you need for an encrypted archive. |
+
+## Create an archive
+
+Open **Backup & restore** on Home and choose **Backup an app**. Pick the app, check the scope offered by your active provider and keep the archive passphrase somewhere you can find it. Thor cannot recover a lost passphrase. Let the task finish and inspect its result in **Guardians** before relying on the archive.
+
+<DeviceFrame src={hub} alt="Backup and restore Hub with Backup an app, Restore from file, and a search field for saved archives." />
+
+## Restore and check the result
+
+Select a saved archive in the Hub or choose **Restore from file**. Review the package and scope, supply the passphrase when prompted and confirm the restore on the intended device. Restoring private data needs root access.
+
+Thor authenticates each data member before replacing the corresponding class of app data. A damaged member stops the restore before Thor replaces that class. On an existing installation, earlier classes stay restored. If Thor installed the app for this restore, it attempts to remove that new installation on failure. After a successful restore, open the app and check the data you expected.
+
+**Guardians** shows supported tasks, progress and per-task results. If a job was interrupted, check its recorded status before retrying.
+
+<DeviceFrame src={guardians} alt="Guardians showing its running and queued sections and recent task results." />
+
+For provider setup see [Root, Shizuku and Dhizuku](/guides/root-shizuku-dhizuku). Reviewed 29 November 2026 against the [v1.98.0 backup inventory](https://github.com/trinadhthatakula/Thor/blob/v1.98.0/README.md#backup-sharing-and-guardians). [Download Thor](/download).
