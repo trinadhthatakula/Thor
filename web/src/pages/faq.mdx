@@ -462,10 +462,13 @@ What it can ask for. The filter reads declared permissions, so an app appears un
 you denied it. That is the useful question when you are auditing a device — what on here could ask
 for my camera? — but it is not the same question as what has access right now.
 
-<h3 id="cache-size-zero">Why does per-app cache size show 0 under Shizuku?</h3>
+<h3 id="cache-size-zero">How does Thor measure and clear app caches?</h3>
 
-Thor measures it by reading the app's own cache directory, which needs root. Shizuku and Dhizuku
-read zero rather than guess. Clearing the cache still works in every mode.
+With Usage Access, Thor can read an app’s cache size from Android’s storage statistics in any mode.
+If Android cannot supply a reading, the size is unknown.
+
+Clearing one app’s cache requires Root. Root or Shizuku can clear caches across the device.
+Shizuku needs Usage Access for that operation. Dhizuku supports neither clearing operation.
 
 <h3 id="reboot-under-shizuku">Why can't Thor reboot my device under Shizuku?</h3>
 

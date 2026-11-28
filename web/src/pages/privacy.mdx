@@ -231,9 +231,9 @@ turn off in Android's own settings.
 `WRITE_EXTERNAL_STORAGE` carries a `maxSdkVersion` equal to Thor's `minSdk`, so it is requested on
 <Fact name="minSdkAndroidName" /> and on nothing newer.
 
-Root access, where you grant it, is used to run the package-management commands that correspond to
-actions you took in the app, and the one `appops` command that grants Thor its own Usage Access. It
-is not used for anything else.
+When you grant root access, Thor uses it only for actions you choose and for the `appops` command
+that grants Thor its own Usage Access. Those actions include managing packages, reading an app’s
+private data when you back it up, and writing that data back when you restore it.
 
 <h2 id="third-parties">Third parties</h2>
 
@@ -307,4 +307,4 @@ reaches me directly:
 - **Source and issue tracker:** [github.com/trinadhthatakula/Thor](https://github.com/trinadhthatakula/Thor)
 - **Telegram:** [t.me/thorAppDev](https://t.me/thorAppDev)
 
-**Last updated:** 1 August 2026.
+**Last updated:** 29 November 2026.
