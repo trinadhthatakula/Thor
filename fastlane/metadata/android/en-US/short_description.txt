@@ -1,1 +1,1 @@
-Freeze Android apps with Shizuku, Dhizuku or root. Browse apps without setup.
+Freeze Android apps with Shizuku, Dhizuku, or root. Browse apps and export APKs.

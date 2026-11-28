@@ -28,8 +28,9 @@ The November 2026 Home, Freezer, UAD, work-mode, backup and Guardians phone capt
 
 The renderer reads native images from `web/src/assets/screenshots/` and `fastlane/assets/captures/`. Run `python3 fastlane/scripts/build-listing-images.py` with Pillow, Pango’s `pango-view` and a Devanagari-capable font installed. Inspect Hindi conjuncts at full size. Tablet and foldable PNGs retain their native UI. [Capture checklist](../web/docs/screenshot-checklist.md)
 
-Keep titles within 30 characters, short descriptions within 80, and full
-descriptions within 4,000. Use precise terms people search for, but describe
+Play allows 30 characters for the title. The current submission uses all 80
+characters for each short description and all 4,000 for each full description,
+including paragraph breaks. Use precise terms people search for, but describe
 the actual capability: uninstalling a system app removes it for the current
 Android user, not from the system partition; some actions require a configured
 Root, Shizuku or Dhizuku mode. Screenshots must depict the behavior they name.

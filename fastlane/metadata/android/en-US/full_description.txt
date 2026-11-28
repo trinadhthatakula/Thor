@@ -1,18 +1,30 @@
-Use Thor to find installed Android apps and freeze the ones you want to pause. Browse, search and filter apps without setup. To freeze or unfreeze them, connect Shizuku, use Dhizuku with Device Owner setup, or grant root access.
+Want to pause an Android app and use it again later? Freeze it in Thor and keep it on your Freezer watchlist. Open the list to bring it back when you need it. You can browse installed apps and export readable APKs as soon as you open Thor. To freeze or unfreeze an app, connect Shizuku, set up Dhizuku with Device Owner access, or grant root access.
 
-KEEP A FREEZER WATCHLIST
-Track active and frozen apps in one place. Toggle eligible watchlist apps from Quick Settings, or group apps into Freeze Profiles. With frozen apps on the watchlist, the tile offers Unfreeze first.
+Pause one app or a whole group
+Create a Freeze Profile for apps you use together, such as games or work tools. Select apps in the Apps list or Freezer and add them to the profile. To reach your watchlist from the notification shade, add Thor’s Quick Settings tile. If any apps on the watchlist are frozen, the tile offers to unfreeze those first. Otherwise it offers to freeze eligible apps.
 
-REVIEW SYSTEM APPS BEFORE CHANGING THEM
-Check Universal Android Debloater (UAD) guidance. Thor blocks freezing apps rated Unsafe and warns before freezing Expert targets. Removing a system app for the current Android user leaves the system APK on the device. When Android refuses to disable a system app, Shizuku’s configurable removal fallback can retain data files but may affect accounts managed by that app.
+Review preinstalled apps before freezing
+Open a system app’s details to read its Universal Android Debloater (UAD) guidance. Thor blocks freezing packages rated Unsafe and warns you about Expert packages. Root and Shizuku normally disable the app in place. Dhizuku hides it. Both methods keep the app’s data.
 
-FIND, INSTALL AND EXPORT APPS
-Search by app name or package ID. Filter by source, state or declared permissions, and inspect package details. Install APK, APKM, APKS and XAPK files, including supported split bundles. Share apps, export APKs or installer bundles, and export an app list to CSV.
+If Android refuses to disable a system app, Shizuku can fall back to removing it for the current user. The system APK stays on the device. The fallback retains data files but can affect accounts managed by that app. Unfreeze reinstalls the package for that user if it is still on the device. You can turn this fallback off in the Freezer settings.
 
-BACK UP AND RESTORE
-Find, search and sort app bundles and encrypted .thorbak archives in the Backup & Restore Hub. Root can include private app data. Non-root Shizuku can access APKs and accessible shared storage. Keep your passphrase: Thor cannot recover it. Open Guardians to see progress, results and logs for supported tasks.
+Find out what’s installed
+Search by app name or package ID. Filter user or system apps by state or declared permissions. Choose a list or a grid, check which apps are frozen or suspended, and export your filtered list to CSV. In App Info, tap the icon to launch an app or hold it to open Android’s settings for that app.
 
-CHOOSE THE ACCESS YOU NEED
-Shizuku can work without root after separate setup. Dhizuku uses Device Owner access. Root offers the broadest set of tools. Supported actions include suspending apps, managing runtime permissions and inspecting App Ops. Availability depends on your device and mode.
+Install, share and export APKs
+Open an APK, APKM, APKS or XAPK file to install it, including supported split bundles. On a phone without root, Android’s installer asks you to confirm before installing the app. To keep an installable copy, export an app as an APK or split bundle. Select several apps to export their installer bundles or prepare them for sharing.
 
-Thor is open source, with no ads or trackers. Core app-management tools work offline. Optional extensions use the network. All tools are available without subscribing. Google Play subscriptions are an optional way to support development.
+Back up an app and restore its data
+The Backup & Restore Hub brings together installable packages and encrypted .thorbak archives. Export an APK to reinstall the app. Choose an encrypted backup with root when you also need its private data. Without root, Shizuku can back up APKs and accessible shared storage.
+
+Choose Backup an app, review the contents and keep your passphrase somewhere safe. Thor cannot recover a lost passphrase. To restore, choose a saved archive or select Restore from file. Thor checks the archive before applying it. In Guardians you can see which tasks are running or queued, follow their progress and read the result for each app.
+
+Choose access for the task
+Shizuku works on supported devices without root once you start its service and authorize Thor. Dhizuku uses Android’s Device Owner access to hide or unhide eligible apps. Root offers the widest range of actions, including backing up and restoring private app data. On Home, open Privilege Check to see your available providers.
+
+With root or Shizuku, open App Ops to see which operations you’ve changed or return one to its Android default. You can also review the permissions an app declares and grant or revoke supported runtime permissions. The actions you can take depend on your device and access mode.
+
+Make Thor fit your screen
+On a tablet or unfolded phone, turn to landscape to browse the app list alongside the details of the app you select. In App Info, put the actions you use most at the top and hide the ones you rarely need. Turn on biometric lock if you share your device. Thor hides its preview in the recent apps screen while locked.
+
+Thor is open source and has no ads or trackers. Core app management works offline. The optional Extension Manager connects to its catalog when you use it. All tools are available without a subscription. Google Play subscriptions are an optional way to support development.
