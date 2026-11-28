@@ -28,7 +28,7 @@ import Fact from '../components/Fact.astro'
 
 <h3 id="do-i-need-root">Do I need root to use Thor?</h3>
 
-No. Thor works with any one of three privilege engines:
+You can browse installed apps without root or any provider setup. To freeze apps, choose one of these providers.
 
 - **Root** — Magisk, KernelSU, KernelSU Next or APatch. Thor asks for `su` through the standard
   root interface rather than looking for the binary on disk, which is why it works with the
@@ -67,9 +67,11 @@ that means doing it on a freshly set-up or wiped device.
 
 <Fact name="minSdkAndroidName" /> (API <Fact name="minSdk" />) and newer.
 
+Compare [Root, Shizuku and Dhizuku](/guides/root-shizuku-dhizuku) for individual actions.
+
 <h3 id="languages">What languages does Thor speak?</h3>
 
-English, Arabic, Chinese (Simplified), French, Polish, Portuguese, Brazilian Portuguese and Spanish,
+English, Arabic, Chinese (Simplified), French, Japanese, Polish, European Portuguese, Brazilian Portuguese, Russian and Spanish,
 plus a "System default" option. You can set Thor's language independently of your device language.
 Translation contributions are welcome.
 
@@ -79,7 +81,7 @@ Translation contributions are welcome.
 
 | | What you see | Survives reboot? |
 |---|---|---|
-| **Force stop** | Nothing changes | No — the app comes back on its next alarm, job or notification |
+| **Force stop** | Nothing changes | The package stays installed and can run again when launched |
 | **Freeze** | The app vanishes from the launcher | Yes |
 | **Suspend** | The icon stays but greys out; tapping shows Android's "app paused" dialog | Yes |
 
@@ -177,10 +179,10 @@ Settings tile and the launcher shortcuts operate on.
 
 <h3 id="quick-settings-tile">What does the Quick Settings tile do?</h3>
 
-Freezes everything on your watchlist, in one tap from the notification shade. On Android 10 and
-newer, opening the shade shows how many apps are currently freezable; the tile subtitle that count
-sits in does not exist before that. The tile only freezes — unfreeze from the app or from a
-launcher shortcut.
+The Quick Settings tile acts on the Freezer watchlist. If any watchlist apps are frozen, tap
+**Unfreeze** to restore those apps first. Otherwise the tile offers **Freeze** for eligible apps.
+When a task is running, tapping the tile reconnects to it. See the
+[Freezer guide](/guides/freeze-android-apps) for setup and recovery.
 
 <h2 id="components">Component control</h2>
 
@@ -326,19 +328,9 @@ not there, which is why it ships switched off rather than on.
 
 <h3 id="fix-store">What is "Fix Store"?</h3>
 
-It makes Android believe an app came from the Play Store.
-
-Thor reads the app's own installed APK paths — the single APK, or every split if it is a bundle —
-straight off the device, then reinstalls those exact files with the installer record set to
-`com.android.vending`. Nothing is downloaded and nothing is replaced: it is the same app you already
-have, reinstalled from itself with a different name on the receipt.
-
-That matters because plenty of apps ask Android who installed them and behave differently when the
-answer is not Play — licence checks fail, expansion files will not download, some DRM refuses to
-start, some apps simply decline to update. Fix Store makes the system record say what those checks
-expect.
-
-It works in all three privilege modes. Thor refuses to do it to itself.
+Fix Store uses Root or Shizuku to reinstall an eligible app from its installed APKs and set
+Google Play as the installer of record. The app’s purchase and licence status are separate.
+Dhizuku supports ordinary APK replacement. Thor excludes itself from Fix Store.
 
 <h3 id="install-without-privilege">Can Thor install without root or Shizuku?</h3>
 
@@ -415,10 +407,7 @@ feature is the same in both.
 The subscription provides financial support and does not unlock functionality. See the
 [Terms of Service](/terms#optional-support) for billing, renewal, cancellation, and refund details.
 
-They are not byte-for-byte twins otherwise — the FOSS flavour also carries a `-foss` suffix in its
-version name and an extra ProGuard rules file — but nothing you can do with one is missing from the
-other. Both now bundle the same eight locales: the locale filter that used to apply only to the
-FOSS flavour is applied to every variant, because the Play build no longer uses per-locale splits.
+Both flavours use the same version name and bundle the [same app languages](#languages). The FOSS build has an additional ProGuard rules file.
 If you are on the FOSS build, or you would simply rather not send a cut to a payment processor,
 [the direct routes are below](#support-development).
 
@@ -510,8 +499,10 @@ who wants none of it is unaffected by default.
 
 <h3 id="app-data-backup">Can Thor back up app data?</h3>
 
-Not yet — it is planned. Exporting APKs and split bundles works today; backing up actual app data,
-the root-only copy of an app's private storage, is the part still being built.
+Yes, with root access. Thor can back up private app data in an encrypted `.thorbak` archive
+and restore it through Backup & Restore. Non-root Shizuku can include APKs and accessible shared
+storage. Keep the archive passphrase. Thor cannot recover it. See the
+[backup and restore guide](/guides/android-app-backup).
 
 <h2 id="still-stuck">Still stuck?</h2>
 

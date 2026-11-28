@@ -2,7 +2,7 @@
 layout: ../layouts/PageLayout.astro
 title: Download Thor
 description: Where to get Thor, which channel to pick, what an uninstall costs you, and how to check the APK you downloaded is the one I built.
-lead: Thor is free on every channel and stays free. Most people want IzzyOnDroid — but read the box below before you download anything, because Thor needs one more thing before most of it is useful.
+lead: Choose Google Play for automatic updates or download the FOSS build from GitHub or IzzyOnDroid. Check signing compatibility before changing channels.
 index:
   - id: before-you-pick-a-channel
     label: Before you pick a channel
@@ -33,19 +33,10 @@ import DownloadOptions from '../components/DownloadOptions.astro'
 
 <h2 id="before-you-pick-a-channel">Before you pick a channel</h2>
 
-<Callout tone="warning" title="Thor needs Root, Shizuku or Dhizuku">
-  <p>
-    <strong>Freezing, debloating, force-stop, clearing cache and clearing data all go through one
-    of those three.</strong> Without any of them Thor still installs and runs: you can browse,
-    search, filter and export apps, install an APK, and uninstall an ordinary app through Android's
-    own uninstall dialog. Nothing else that changes an app will work.
-  </p>
-  <p>
-    Shizuku and Dhizuku do not require root. They do require developer options and an ADB or
-    wireless-debugging step, and Shizuku has to be re-armed after most reboots. If none of that is
-    something you want to set up, Thor is not the app for you, and that is better to know now than
-    after four downloads.
-  </p>
+<Callout tone="note" title="Choose access for the task you need">
+  <p>Browse, filter and export readable apps without setup. Freezing needs Root, Shizuku or Dhizuku.
+    Private app-data backup needs root access. Compare the <a href="/guides/root-shizuku-dhizuku">available modes</a>
+    before configuring a provider.</p>
 </Callout>
 
 Thor runs on <Fact name="minSdkAndroidName" /> (API <Fact name="minSdk" />) and newer.
@@ -180,20 +171,8 @@ beside the direct links. Play Billing is scoped to `store` with `storeImplementa
 build never links it: it compiles a no-op billing implementation instead, and its sheet offers
 GitHub Sponsors, Patreon and PayPal and nothing else.
 
-Two others worth knowing, both of them in `app/build.gradle.kts`:
-
-- **Version string.** The `foss` build carries a `-foss` suffix, which is how you tell the two apart
-  on-device.
-- **An extra ProGuard file** for the `foss` flavour.
-
-**Locales are no longer one of them.** Both builds now ship the same eight — English, Arabic,
-Spanish, French, Chinese, Portuguese, Brazilian Portuguese and Polish — in a single file, and the
-Play build no longer uses per-locale
-splits. Splitting an app bundle by locale means Play installs only the languages the device's system
-settings ask for, which is exactly the set the in-app language picker is not needed for: choosing
-Français on a phone that never asked for French would have selected resources Play had not
-delivered. Below Android 13 there is no supported way to fetch that split without Play Core, a
-proprietary library the FOSS build must not carry, so the split is off for both.
+Both flavours report the same version name and bundle the same ten [app languages](/faq#languages).
+The FOSS build also has an additional ProGuard rules file.
 
 Everything else is the same code in both: the same privilege engines, the same app-management
 actions, the same behaviour. Which key an APK carries is a property of the channel, not of the

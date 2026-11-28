@@ -1,33 +1,18 @@
-Thor is a free, open-source Android app manager, app freezer, system app uninstaller and APK installer. Search apps, freeze bloatware, debloat with guidance, install APK bundles and run batch actions. Root, Shizuku or Dhizuku unlocks privileged tools; browsing and searching apps needs none of them.
+Use Thor to find installed Android apps and freeze the ones you want to pause. Browse, search and filter apps without setup. To freeze or unfreeze them, connect Shizuku, use Dhizuku with Device Owner setup, or grant root access.
 
-FREEZE APPS AND DEBLOAT
-• Freeze or unfreeze apps to stop them running while keeping their data. Track them in the Freezer or group them into Freeze Profiles.
-• Suspend or unsuspend apps, force stop them, and manage supported background restrictions. Methods vary by mode and device.
-• Review Universal Android Debloater (UAD) advice before changing system apps. Filter by Recommended, Advanced, Expert, Unsafe or Unknown. Thor blocks Unsafe freeze targets and warns about Expert ones. UAD advice is not a guarantee.
-• Uninstall a system app for the current Android user when supported, then restore it if its package remains on the device. Thor does not erase the system APK from the device partition. Shizuku's configurable removal fallback keeps data files when disabling is refused, but may affect app-managed accounts.
+KEEP A FREEZER WATCHLIST
+Track active and frozen apps in one place. Toggle eligible watchlist apps from Quick Settings, or group apps into Freeze Profiles. With frozen apps on the watchlist, the tile offers Unfreeze first.
 
-FIND AND MANAGE INSTALLED APPS
-• Browse user apps, preinstalled system apps and packages removed for the current user. Filter by source, state, permissions and UAD advice.
-• See frozen, suspended, hidden and split-package states. Choose list or grid view and export the app list to CSV.
-• Open App Info for package details and quick actions. Reorder or hide quick actions.
-• Select multiple apps for supported batch freeze, unfreeze, uninstall, reinstall, suspend, unsuspend, force stop, cache clearing, sharing or APK export. Batch install and batch clear data are not available.
+REVIEW SYSTEM APPS BEFORE CHANGING THEM
+Check Universal Android Debloater (UAD) guidance. Thor blocks freezing apps rated Unsafe and warns before freezing Expert targets. Removing a system app for the current Android user leaves the system APK on the device. When Android refuses to disable a system app, Shizuku’s configurable removal fallback can retain data files but may affect accounts managed by that app.
 
-APK INSTALLER, EXPORT AND BACKUP
-• Install APK, APKM, APKS and XAPK files, including supported OBB expansion assets. Use Android's installer or a configured Root, Shizuku or Dhizuku mode, where supported.
-• Export an app as APK, APKS or XAPK; share apps or export selected apps as installer bundles. Fix Store can restore Play installer attribution for eligible reinstalls with Root or Shizuku.
-• Use the Backup & Restore hub to find, inspect, share, back up or restore app bundles and encrypted .thorbak archives. Root can include private app data; non-root modes have narrower access. Backup passphrases cannot be recovered.
-• Guardians shows progress, logs, results and cancellation for supported long-running tasks.
+FIND, INSTALL AND EXPORT APPS
+Search by app name or package ID. Filter by source, state or declared permissions, and inspect package details. Install APK, APKM, APKS and XAPK files, including supported split bundles. Share apps, export APKs or installer bundles, and export an app list to CSV.
 
-PERMISSIONS AND POWER TOOLS
-• Grant or revoke supported runtime permissions per app. With Root or Shizuku, inspect and change supported App Ops modes, search them and reset to platform defaults.
-• Inspect activities, services, receivers and providers. Where your mode allows it, open activities or enable, disable and restore components.
-• Clear app data, clear supported caches and restrict background activity. Availability varies by mode and device.
-• Built-in Sett Edit lets Root or Shizuku users inspect Android settings and preview changes to supported System, Secure and Global values with confirmation and readback.
+BACK UP AND RESTORE
+Find, search and sort app bundles and encrypted .thorbak archives in the Backup & Restore Hub. Root can include private app data. Non-root Shizuku can access APKs and accessible shared storage. Keep your passphrase: Thor cannot recover it. Open Guardians to see progress, results and logs for supported tasks.
 
-ROOT, SHIZUKU OR DHIZUKU
-Root offers the broadest set of actions. Shizuku works without root after its separate service setup; Dhizuku uses Device Owner access and has its own setup. Without privilege, you can still browse, search and filter apps. Thor shows when an action is unavailable instead of silently claiming it worked.
+CHOOSE THE ACCESS YOU NEED
+Shizuku can work without root after separate setup. Dhizuku uses Device Owner access. Root offers the broadest set of tools. Supported actions include suspending apps, managing runtime permissions and inspecting App Ops. Availability depends on your device and mode.
 
-PRIVATE AND PERSONAL
-No ads, analytics or trackers. The optional Extension Manager connects to download a catalogue and verified extensions; the Play build also uses Google Play Billing for optional support. Core app-management tools work offline. Thor is GPL-3.0-or-later free software, with Material 3 themes, AMOLED mode, tablet and foldable layouts, a biometric lock and an in-app language switcher.
-
-Take control of your apps with Thor.
+Thor is open source, with no ads or trackers. Core app-management tools work offline. Optional extensions use the network. All tools are available without subscribing. Google Play subscriptions are an optional way to support development.
