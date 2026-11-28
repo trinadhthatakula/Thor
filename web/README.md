@@ -1,6 +1,6 @@
 # Thor landing page
 
-The static site at **<https://thor.trinadhthatakula.com>** — eight routes plus a 404, built with
+The static site at **<https://thor.trinadhthatakula.com>** — eleven public routes plus a 404, built with
 Astro, deployed on Vercel from the `master` branch. No backend, no forms, no analytics, and no client
 JavaScript except the theme toggle.
 

@@ -1,0 +1,32 @@
+---
+layout: ../../layouts/PageLayout.astro
+title: Freeze and unfreeze Android apps with Thor
+description: Learn how to pause apps with Thor, toggle your Freezer watchlist, review UAD guidance and restore a system app for the current Android user.
+lead: Freeze an app to stop it running while keeping its data. The Freezer watchlist gives you a place to find it again when you want it back.
+socialImage: /social/freezer.png
+---
+
+import DeviceFrame from '../../components/DeviceFrame.astro'
+import freezer from '../../assets/screenshots/02-freezer-active-and-frozen.png'
+
+## Freeze an app for the first time
+
+1. Open Thor and check the active privilege provider. Root, a running Shizuku service, or Dhizuku with Device Owner access can freeze apps. [Compare the modes](/guides/root-shizuku-dhizuku).
+2. Find an app in the Apps list. For a system app, inspect its UAD recommendation and its purpose on your device. Thor blocks freezing an **Unsafe** target and prompts before freezing an **Expert** target.
+3. Add the app to the Freezer watchlist. Open its actions and choose **Freeze**. Check the reported result. Android may refuse an operation on a protected package.
+
+<DeviceFrame src={freezer} alt="Freezer watchlist on a REDMI phone, with greyed-out icons for frozen apps and the watchlist actions below." />
+
+## Unfreeze one app or toggle the watchlist
+
+Open **Freezer**, select the app and choose **Unfreeze**. The app stays on your watchlist so you can freeze it again. To restore it and take it off the list, use **Unfreeze & Remove**.
+
+To act on the whole watchlist from the notification shade, add Thor’s Freezer tile to Quick Settings. When any watchlist apps are frozen, the tile offers to unfreeze those apps first. Otherwise it offers to freeze eligible apps. Tapping during an active task reconnects to its progress.
+
+## What changes on the device?
+
+Root and Shizuku normally disable the package in place. Dhizuku uses Android’s hide/unhide operation. These methods keep the app data. When Android refuses to disable a system app, Shizuku’s configurable removal fallback can remove it for the current user while retaining data files. This can affect accounts the app manages. When the system package is still on the device, **Unfreeze** reinstalls it for the user.
+
+You can turn the removal fallback off in **Settings → Freezer**. For archive-based recovery, see [Back up Android apps](/guides/android-app-backup).
+
+Reviewed 29 November 2026 against [Thor v1.98.0](https://github.com/trinadhthatakula/Thor/releases/tag/v1.98.0). [Download Thor](/download).

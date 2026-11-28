@@ -31,7 +31,6 @@ index:
 ---
 
 import Callout from '../components/Callout.astro'
-import CodeBlock from '../components/CodeBlock.astro'
 import DeviceFrame from '../components/DeviceFrame.astro'
 // Raw device capture. DeviceFrame draws the bezel, so this must stay unframed.
 import extensionManager from '../assets/screenshots/06-extension-manager.png'
@@ -84,19 +83,7 @@ Thor declares the `INTERNET` permission in `app/src/main/AndroidManifest.xml`, s
 it. In Thor's own code it is there for one feature: the optional **Extension Store**, which fetches
 a catalog of add-on packages and downloads the one you choose.
 
-Exactly one source file in Thor's own code opens a connection itself, and you can confirm that
-yourself in a checkout:
-
-<CodeBlock title="Every network call site in Thor's own source">
-```sh
-$ grep -rl openConnection app/src
-app/src/main/java/com/valhalla/thor/data/repository/StoreRepositoryImpl.kt
-```
-</CodeBlock>
-
-That grep covers Thor's code and says nothing about its libraries, which is why the Google Play
-build gets [a section of its own below](#play-billing). The FOSS build has nothing beyond what the
-grep shows.
+The [catalog implementation](https://github.com/trinadhthatakula/Thor/blob/dev/app/src/main/java/com/valhalla/thor/data/repository/StoreRepositoryImpl.kt) opens the HTTPS connections for catalog requests and extension downloads. The Google Play build also uses [Google Play Billing](#play-billing).
 
 <h3 id="when-it-happens">When it happens</h3>
 
@@ -106,8 +93,8 @@ anything. In the FOSS build that is the whole of Thor's network behaviour.
 
 <DeviceFrame
   src={extensionManager}
-  alt="The Extension Manager, the one screen in Thor whose own code reaches the network."
-  caption="This screen is the only place Thor's own code makes a network request."
+  alt="Thor’s Extensions screen showing the confirmation required before using add-ons."
+  caption="Review the extension notice before browsing optional add-ons."
 />
 
 <h3 id="what-is-sent">What is sent</h3>
@@ -188,16 +175,11 @@ One exception to "only locally" is Android's own backup, which is described [bel
 
 <h2 id="other-apps">What Thor does to other apps</h2>
 
-Freezing switches an app off in place. The package stays installed and keeps its data — Thor is
-disabling it, not removing it, and unfreezing brings it back the way you left it. That is true for
-your own apps and for preinstalled system apps alike.
-
-A small number of devices, mostly some OEM builds, refuse to let a preinstalled app be switched off
-at all by anything but root. On those, Shizuku and Dhizuku cannot freeze that app, and Thor reports
-the refusal and leaves the app installed and running. It does not substitute a removal — earlier
-builds did, taking the package away for your Android user with the data kept, and that was withdrawn
-precisely because it is not what a freeze was asked to do. Nothing here removes an app unless you
-asked for an app to be removed.
+Freezing normally disables an app in place or hides it through Dhizuku and keeps its data. If
+Android refuses to disable a system app, Shizuku can use the configurable current-user removal
+fallback. It retains data files, but accounts managed by the app may be affected. Unfreeze
+can reinstall the package for the user while the system APK is still on the device.
+The [Freezer guide](/guides/freeze-android-apps) explains recovery.
 
 Everything else Thor can do to an app — force stop, clear cache, clear the app's storage, uninstall,
 reinstall — happens only when you choose it. Thor never runs a package-management command you did
@@ -205,6 +187,8 @@ not ask for. The one thing that runs without a fresh tap is auto-freeze, which i
 switch it on and Thor freezes the apps already on your watchlist each time the screen goes off.
 
 <h2 id="backup">Android's backup, and the one file it copies</h2>
+
+To back up another app yourself, use the [Backup & Restore Hub](/guides/android-app-backup).
 
 Thor allows Android's Auto Backup. That is a platform feature rather than something Thor implements:
 if you have backup turned on in your device's settings, Android may copy some of an app's data to

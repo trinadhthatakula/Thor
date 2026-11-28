@@ -52,7 +52,7 @@ const hasMedia = Astro.slots.has('media')
   @media (max-width: 48rem) {
     .band,
     .band--flip .band-copy {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       order: 0;
     }
   }
@@ -63,6 +63,10 @@ const hasMedia = Astro.slots.has('media')
     letter-spacing: -0.01em;
     margin: 0 0 var(--space-s);
     text-wrap: balance;
+  }
+
+  .band-copy {
+    overflow-wrap: anywhere;
   }
 
   .band-copy :global(p) {
