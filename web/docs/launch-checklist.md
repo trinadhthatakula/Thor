@@ -72,7 +72,7 @@ gate which exits 0 for the wrong reason looks identical to one that passes.
       `/styleguide` is also kept out of the sitemap, and out of `robots.txt`, independently of this
       exclusion. `check:sitemap` asserts all three agree, so it needs no manual step here.
 
-- [ ] All six screenshots in place and no `DeviceFrame` placeholder left in `dist`:
+- [ ] All required screenshots in place and no `DeviceFrame` placeholder left in `dist`:
 
       cd web && REQUIRE_SCREENSHOTS=1 npm run check:screenshots
 
@@ -92,7 +92,7 @@ gate which exits 0 for the wrong reason looks identical to one that passes.
       since it was turned on, so nothing has yet observed `VERCEL_ENV=production` reaching
       `check-screenshots.mjs`.
 
-      A **passing production build is not the proof**. All six screenshots have landed, so there are
+      A **passing production build is not the proof**. All required screenshots have landed, so there are
       zero placeholders; the strict path has nothing to fail on and exits 0 whether or not the
       variable arrived. The exit code carries no information. What separates the two cases is the
       line `report()` prints on success as well as failure:

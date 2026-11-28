@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://t.me/thorAppDev">Telegram Channel</a>
+  <a href="https://thor.trinadhthatakula.com/">Official website and setup guides</a> · <a href="https://t.me/thorAppDev">Telegram Channel</a>
 </p>
 
 
@@ -42,7 +42,7 @@
 - Per-app permission management can grant or revoke supported runtime permissions. Its **App Ops** tab uses Root or Shizuku to show the device's operations, with Relevant, Changed, and All filters, search, package/UID modes, and a separate reset to the platform default. Changes are read back before confirmation; shared-UID edits warn about affected apps. App Ops modes remain separate from permission grants. See the [scope and validation notes](docs/superpowers/plans/2026-09-24-app-ops-manager.md).
 - Per-component control can open activities, stop running services, and disable, enable, or reset activities, services, receivers, and providers. Thor records its own disables for **Restore all** across apps for the current Android user. Component changes and forced launches require Root or Shizuku running as root; ordinary exported activities can open without privilege.
 - Clear app data through Root, Shizuku, or Dhizuku; clear one app's cache with Root, or clear caches across the device with Root or Shizuku. Background restriction and system-app uninstall are also available where the active privilege mode supports them.
-- **Fix Store** and Play installer attribution for eligible reinstall actions require Root or Shizuku. Dhizuku uses device-owner APIs for ordinary APK replacement, app removal, data clearing, suspension, and hide/unhide; it does not support Fix Store, force-stop, or whole-device cache clearing.
+- **Fix Store** and Play installer attribution for eligible reinstall actions require Root or Shizuku. Dhizuku uses device-owner APIs for ordinary APK replacement, app removal, data clearing, and hide/unhide; it does not support Fix Store, force-stop, or whole-device cache clearing.
 
 ### Freezer and bulk actions
 
@@ -66,7 +66,7 @@
 - Settings → Customization → Navigation bar opens a dedicated page with a live preview of docked or floating navigation, expanding/segmented/standard styles, labels, icons, shapes, and spacing. Tap Apply to save; Cancel or Back discards the preview. The same preferences customize the adaptive navigation rail.
 - Customize App Info actions and, separately, the App list and Freezer multi-app action toolbars. Reorder, hide, or restore their actions.
 - Biometric lock for Thor, with screenshot/recording protection and a hidden Recents preview while locked.
-- Nine app languages: English, Spanish, French, Arabic, Simplified Chinese, Japanese, European Portuguese, Brazilian Portuguese, and Polish, with an in-app language switcher.
+- Ten app languages: English, Spanish, French, Arabic, Simplified Chinese, Japanese, European Portuguese, Brazilian Portuguese, Polish, and Russian, with an in-app language switcher.
 - Work Mode selection between available Root, Shizuku, and Dhizuku providers. The Extension Manager offers an optional catalog of add-ons, with a pinned-signer check for every downloaded APK and a SHA-256 comparison when the catalog provides a digest, both before installation.
 - The Privilege Check bottom sheet recognizes ReSukiSU and SukiSU Ultra, including renamed builds that retain their known launcher activities. For other hidden managers, choose the installed app as a shortcut saved on this device. Root access is checked independently of manager discovery or selection.
 - **Kernel flasher** in Extensions imports AnyKernel3 ZIPs in both FOSS and Store builds. Opening, sharing, or choosing an AnyKernel3 ZIP through Home’s **Install from File** switches the portable installer to **Bolt** after confirming root access; APKs and app bundles keep the existing installer UI without requiring root. Flashing requires root and an existing Magisk, KernelSU or APatch BusyBox, checks the archive, and offers current, inactive or both slot requests for supported A/B packages. Both slots requires an additional warning acknowledgement. Installer output appears in Thor’s shared terminal logger. Only use trusted packages for your exact device; a successful installer exit does not prove the device will boot. See the [requirements, Play policy assessment and pending device checks](docs/kernel-flasher.md).

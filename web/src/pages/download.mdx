@@ -2,7 +2,7 @@
 layout: ../layouts/PageLayout.astro
 title: Download Thor
 description: Where to get Thor, which channel to pick, what an uninstall costs you, and how to check the APK you downloaded is the one I built.
-lead: Thor is free on every channel and stays free. Most people want IzzyOnDroid — but read the box below before you download anything, because Thor needs one more thing before most of it is useful.
+lead: Choose Google Play for automatic updates or download the FOSS build from GitHub or IzzyOnDroid. Check signing compatibility before changing channels.
 index:
   - id: before-you-pick-a-channel
     label: Before you pick a channel
@@ -25,6 +25,7 @@ index:
 ---
 
 import Callout from '../components/Callout.astro'
+import { playListingReferral } from '../lib/site.ts'
 import CodeBlock from '../components/CodeBlock.astro'
 import Fact from '../components/Fact.astro'
 import DownloadOptions from '../components/DownloadOptions.astro'
@@ -33,19 +34,10 @@ import DownloadOptions from '../components/DownloadOptions.astro'
 
 <h2 id="before-you-pick-a-channel">Before you pick a channel</h2>
 
-<Callout tone="warning" title="Thor needs Root, Shizuku or Dhizuku">
-  <p>
-    <strong>Freezing, debloating, force-stop, clearing cache and clearing data all go through one
-    of those three.</strong> Without any of them Thor still installs and runs: you can browse,
-    search, filter and export apps, install an APK, and uninstall an ordinary app through Android's
-    own uninstall dialog. Nothing else that changes an app will work.
-  </p>
-  <p>
-    Shizuku and Dhizuku do not require root. They do require developer options and an ADB or
-    wireless-debugging step, and Shizuku has to be re-armed after most reboots. If none of that is
-    something you want to set up, Thor is not the app for you, and that is better to know now than
-    after four downloads.
-  </p>
+<Callout tone="note" title="Choose access for the task you need">
+  <p>Browse, filter and export readable apps without setup. Freezing needs Root, Shizuku or Dhizuku.
+    Private app-data backup needs root access. Compare the <a href="/guides/root-shizuku-dhizuku">available modes</a>
+    before configuring a provider.</p>
 </Callout>
 
 Thor runs on <Fact name="minSdkAndroidName" /> (API <Fact name="minSdk" />) and newer.
@@ -61,7 +53,7 @@ Thor runs on <Fact name="minSdkAndroidName" /> (API <Fact name="minSdk" />) and 
 - **No F-Droid client, or you want a release the day it lands → GitHub.**
   [`foss-release.apk`](https://github.com/trinadhthatakula/Thor/releases/latest/download/foss-release.apk)
   is the same file IzzyOnDroid republishes. You update it by hand.
-- **You want Play to handle updates → [Google Play](https://play.google.com/store/apps/details?id=com.valhalla.thor).**
+- **You want Play to handle updates → <a href={playListingReferral('download')}>Google Play</a>.**
   Not reproducible, and signed with a key you should assume differs from the others.
 - **You want the newest code, breakage included → the GitHub pre-releases.** Look for GitHub's
   **Pre-release** badge, not the tag name. A tag that looks like a development build is not the
@@ -94,34 +86,19 @@ Thor runs on <Fact name="minSdkAndroidName" /> (API <Fact name="minSdk" />) and 
 This is not a switching-channels problem. It applies to **any** uninstall — a new phone, a factory
 reset, or "I'll put it back later."
 
-**Frozen apps stay frozen.** Removing Thor does not undo a freeze. Thor switches the package off in
-place and its data is kept where it is; Android has no reason to switch it back on just because
-Thor is gone. Unfreeze anything you want back before you uninstall.
+**Before uninstalling Thor**, open Freezer, restore any apps you want to use, and confirm
+they appear in Android again. A disabled or hidden app can stay that way after you remove Thor.
+If you suspended an app, switch back to the provider you used and unsuspend it before uninstalling.
 
-**Suspended apps are not in that position.** The Freezer's optional Suspend mode is a different
-mechanic, and Android only lets the package that recorded a suspension lift it again. Under root
-Thor records its own package as the suspender, so a suspension is tied to this install of Thor in a
-way a freeze is not. Unsuspend before you uninstall.
+**Keep a record of your setup.** The watchlist and saved profiles live in Thor’s local database.
+Android’s backup rules for Thor cover its preferences. Take a screenshot of the lists if you want
+to recreate them after a fresh install.
 
-<Callout tone="danger" title="Unfreeze everything you still want, first">
-  <p>
-    Ten seconds of work before you uninstall, and none of the rest of this section applies to you.
-  </p>
-</Callout>
-
-**What you get back.** The apps themselves. Reinstall Thor and the Freezer offers to import the
-disabled apps it finds. That prompt covers the disabled shape only, because nothing in a package
-read distinguishes "Thor removed this for your user" from "the vendor shipped it that way" — but
-the app list enumerates those packages too, so both shapes of frozen app are still reachable.
-
-**What you do not get back.** Your Freezer watchlist and your saved profiles. Both live in Thor's
-database, and Thor's Auto Backup ruleset covers one file — the preferences store holding your
-settings — so the database is out of scope by design. There is no export for either. **Screenshot
-them before you uninstall.** That is the entire mitigation.
-
-**If you have already uninstalled with apps still frozen:** reinstall Thor, accept the Import
-Disabled Apps prompt, and use the app list, which shows packages uninstalled for your user too. You
-can unfreeze from there. You have not lost them.
+**If Thor is already uninstalled**, reinstall it and reconnect the relevant privilege provider.
+The import prompt can find disabled apps. For a system app removed for the current user by the
+Shizuku fallback, find the package in the Apps list and choose **Unfreeze**. This can reinstall it
+for that user while its system APK remains on the device. See the
+[freezing and recovery guide](/guides/freeze-android-apps) before changing another package.
 
 <h2 id="channels">The channels</h2>
 
@@ -130,6 +107,8 @@ can unfreeze from there. You have not lost them.
 | **IzzyOnDroid** | `foss` | me | yes, checked by IzzyOnDroid | automatic, once IzzyOnDroid has picked the release up |
 | **GitHub Releases** | `foss` and `store` | me | yes for `foss` — the same file | manual |
 | **Google Play** | `store` | Google | no, by design | automatic; promotion is manual and Play review adds an unbounded delay |
+
+The project also lists [PhonePe App Store, formerly Indus Appstore](https://www.phonepeappstore.com/apps/tools/thor/com.valhalla.thor/?page=details&id=com.valhalla.thor) as an official source for `com.valhalla.thor`. Check signing compatibility before switching an existing installation. [Official release channels](https://github.com/trinadhthatakula/Thor/blob/v1.98.0/README.md#%EF%B8%8F-official-builds--unofficial-forks).
 
 <h3 id="izzyondroid">IzzyOnDroid — recommended</h3>
 
@@ -180,20 +159,8 @@ beside the direct links. Play Billing is scoped to `store` with `storeImplementa
 build never links it: it compiles a no-op billing implementation instead, and its sheet offers
 GitHub Sponsors, Patreon and PayPal and nothing else.
 
-Two others worth knowing, both of them in `app/build.gradle.kts`:
-
-- **Version string.** The `foss` build carries a `-foss` suffix, which is how you tell the two apart
-  on-device.
-- **An extra ProGuard file** for the `foss` flavour.
-
-**Locales are no longer one of them.** Both builds now ship the same eight — English, Arabic,
-Spanish, French, Chinese, Portuguese, Brazilian Portuguese and Polish — in a single file, and the
-Play build no longer uses per-locale
-splits. Splitting an app bundle by locale means Play installs only the languages the device's system
-settings ask for, which is exactly the set the in-app language picker is not needed for: choosing
-Français on a phone that never asked for French would have selected resources Play had not
-delivered. Below Android 13 there is no supported way to fetch that split without Play Core, a
-proprietary library the FOSS build must not carry, so the split is off for both.
+Both flavours report the same version name and bundle the same ten [app languages](/faq#languages).
+The FOSS build also has an additional ProGuard rules file.
 
 Everything else is the same code in both: the same privilege engines, the same app-management
 actions, the same behaviour. Which key an APK carries is a property of the channel, not of the
