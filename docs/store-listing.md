@@ -26,7 +26,7 @@ The English and Hindi phone galleries each have eight 1080 × 1920 PNGs, in file
 
 The November 2026 Home, Freezer, UAD, work-mode, backup and Guardians phone captures come from a REDMI Turbo 4 Pro running Play-installed v1.98.1. The screens show functionality shared with public v1.98.0. The unprivileged phone grid, navigation preview, tablet and foldable captures use the released v1.98.0 Store APK in Android emulators. Use a physical phone for the next populated refresh and check the current public build before advertising newer features.
 
-The renderer reads native images from `web/src/assets/screenshots/` and `fastlane/assets/captures/`. Run `python3 fastlane/scripts/build-listing-images.py` with Pillow, Pango’s `pango-view` and a Devanagari-capable font installed. Inspect Hindi conjuncts at full size. Tablet and foldable PNGs retain their native UI. [Capture checklist](../web/docs/screenshot-checklist.md)
+The renderer reads native images from `web/src/assets/screenshots/` and `fastlane/assets/captures/`. Run `python3 fastlane/scripts/build-listing-images.py` with Pillow, Pango’s `pango-view`, Fontconfig and the Medium and ExtraBold faces of Mukta installed. The artwork uses the app’s bundled Outfit for English and the Thor wordmark, and Mukta for Hindi. The helmet comes from the Play icon. Inspect Hindi conjuncts at full size. Tablet and foldable PNGs retain their native UI. [Capture checklist](../web/docs/screenshot-checklist.md)
 
 Play allows 30 characters for the title. The current submission uses all 80
 characters for each short description and all 4,000 for each full description,
