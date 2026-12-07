@@ -2,6 +2,8 @@
 """
 Dependency updater script for Android Gradle Version Catalogs (libs.versions.toml).
 Queries Google Maven, Maven Central, and the Gradle Plugin Portal to find the latest stable/unstable versions.
+Use a trailing `# update_dependencies: ignore` comment to pin a catalog entry.
+On a library or plugin with version.ref, the comment pins the shared version.
 """
 
 import argparse
@@ -10,6 +12,8 @@ import re
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
+
+IGNORE_UPDATE_COMMENT = re.compile(r'^\s*#\s*update_dependencies:\s*ignore(?:\s|$)')
 
 def version_sort_key(v_str):
     """
@@ -185,6 +189,7 @@ def parse_toml_sections(content):
     versions = {}
     libraries = []
     plugins = []
+    ignored = set()
     
     current_section = None
     for line in content.splitlines():
@@ -198,31 +203,29 @@ def parse_toml_sections(content):
         if current_section == "versions":
             m = re.match(r'^([a-zA-Z0-9_\-]+)\s*=\s*"([^"]+)"', line_clean)
             if m:
-                versions[m.group(1)] = m.group(2)
-        elif current_section == "libraries":
+                version_name, version = m.groups()
+                versions[version_name] = version
+                if IGNORE_UPDATE_COMMENT.match(line_clean[m.end():]):
+                    ignored.add(("catalog", version_name))
+        elif current_section in ("libraries", "plugins"):
             m = re.match(r'^([a-zA-Z0-9_\-]+)\s*=\s*\{([^}]+)\}', line_clean)
             if m:
-                lib_name = m.group(1)
-                props_str = m.group(2)
+                alias, props_str = m.groups()
                 props = {}
                 for part in props_str.split(','):
                     if '=' in part:
                         k, v = part.split('=', 1)
                         props[k.strip()] = v.strip().strip('"\'')
-                libraries.append((lib_name, props))
-        elif current_section == "plugins":
-            m = re.match(r'^([a-zA-Z0-9_\-]+)\s*=\s*\{([^}]+)\}', line_clean)
-            if m:
-                plugin_name = m.group(1)
-                props_str = m.group(2)
-                props = {}
-                for part in props_str.split(','):
-                    if '=' in part:
-                        k, v = part.split('=', 1)
-                        props[k.strip()] = v.strip().strip('"\'')
-                plugins.append((plugin_name, props))
+                entries, item_type = (
+                    (libraries, "inline_lib") if current_section == "libraries"
+                    else (plugins, "inline_plugin")
+                )
+                entries.append((alias, props))
+                if IGNORE_UPDATE_COMMENT.match(line_clean[m.end():]):
+                    version_ref = props.get("version.ref")
+                    ignored.add(("catalog", version_ref) if version_ref else (item_type, alias))
                 
-    return versions, libraries, plugins
+    return versions, libraries, plugins, ignored
 
 def main():
     parser = argparse.ArgumentParser(description="Update Android libs.versions.toml dependencies to latest versions.")
@@ -240,7 +243,7 @@ def main():
     with open(args.file, 'r') as f:
         content = f.read()
         
-    versions, libraries, plugins = parse_toml_sections(content)
+    versions, libraries, plugins, ignored = parse_toml_sections(content)
     
     to_check = []
     version_refs_checked = set()
@@ -289,6 +292,15 @@ def main():
             p_id = props.get('id')
             if p_id:
                 to_check.append(("inline_plugin", plugin_name, v_val, True, p_id))
+
+    if ignored:
+        print("Ignoring pinned dependency versions:")
+        for _, key in sorted(ignored):
+            print(f"  [Ignored] {key}")
+        to_check = [item for item in to_check if item[:2] not in ignored]
+        if not to_check:
+            print("\nNo unpinned dependency versions to check.")
+            return
 
     print(f"Checking {len(to_check)} dependency versions...")
     
