@@ -50,7 +50,7 @@ fun tileVisualFor(
     unfreezeCount: Int? = 0,
 ): TileVisual = when {
     !privilege.isReady -> TileVisual.CHECKING
-    !privilege.hasAnyPrivilege -> TileVisual.NO_PRIVILEGE
+    !privilege.active.canManageApps -> TileVisual.NO_PRIVILEGE
     isRunning -> TileVisual.WORKING
     freezableCount == null || unfreezeCount == null -> TileVisual.CHECKING
     unfreezeCount > 0 -> TileVisual.READY_TO_UNFREEZE

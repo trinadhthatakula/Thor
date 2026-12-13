@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.data.repository
 
+import com.valhalla.thor.data.wanda.WandaConnection
 import android.content.Context
 import android.os.Environment
 import android.os.SystemClock
@@ -91,6 +92,7 @@ class SystemRepositoryImpl(
     private val preferenceRepository: PreferenceRepository,
     private val storageStats: StorageStatsProvider,
     rootAvailability: RootAvailabilityProvider,
+    wanda: WandaConnection,
     @Named("io") private val ioDispatcher: CoroutineDispatcher
 ) : SystemRepository, AppDataProbe {
 
@@ -103,6 +105,7 @@ class SystemRepositoryImpl(
         rootAvailability = rootAvailability,
         shizukuAvailable = shizukuGateway::isShizukuAvailable,
         dhizukuAvailable = dhizukuGateway::isDhizukuAvailable,
+        wandaAvailable = { wanda.state.value.connected },
         elapsedRealtimeMs = SystemClock::elapsedRealtime,
     )
 
@@ -120,11 +123,12 @@ class SystemRepositoryImpl(
 
     private suspend fun getActiveGateway(
         execution: PrivilegeExecutionContext,
-    ): Result<SystemGateway> = activeGatewayResolver.resolve().map { mode ->
+    ): Result<SystemGateway> = activeGatewayResolver.resolve().mapCatching { mode ->
         when (mode) {
             PrivilegeMode.ROOT -> rootGateway
             PrivilegeMode.SHIZUKU -> shizukuGateway
             PrivilegeMode.DHIZUKU -> dhizukuGateway
+            PrivilegeMode.WANDA -> error("Wanda supports the package check only")
             PrivilegeMode.NONE -> error("NONE is not an active gateway")
         }
     }
@@ -519,6 +523,7 @@ class SystemRepositoryImpl(
                 PrivilegeMode.ROOT -> rootGateway
                 PrivilegeMode.SHIZUKU -> shizukuGateway
                 PrivilegeMode.DHIZUKU -> dhizukuGateway
+                PrivilegeMode.WANDA -> return@withContext false
                 PrivilegeMode.NONE -> error("A capability measurement requires a selected provider")
             }
             measuredCapability(resultPreservingCancellation {

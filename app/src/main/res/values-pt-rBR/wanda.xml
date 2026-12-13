@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wanda_title">Modo de trabalho Vision · Wanda</string>
+    <string name="wanda_unsupported">O pareamento no Thor requer Android 12 ou superior.</string>
+    <string name="wanda_intro">Nas opções do desenvolvedor, abra a depuração sem fio e escolha o pareamento por código. Responda à notificação do Thor ou digite o código na tela dividida.</string>
+    <string name="wanda_pair">Parear no Thor</string>
+    <string name="wanda_search">Aguardando a janela de pareamento do Android…</string>
+    <string name="wanda_code">Código de pareamento de seis dígitos</string>
+    <string name="wanda_pair_failed">Falha no pareamento. Abra uma nova janela de pareamento e tente novamente.</string>
+    <string name="wanda_paired">Pareado · Pronto para conectar</string>
+    <string name="wanda_connect">Conectar</string>
+    <string name="wanda_verifying">Verificando o shell…</string>
+    <string name="wanda_verified">Conectado · Shell verificado</string>
+    <string name="wanda_attention">Confira o Wi-Fi e a depuração sem fio. Repita a busca ou digite a porta de conexão da tela principal de depuração sem fio.</string>
+    <string name="wanda_port">Porta de conexão (opcional)</string>
+    <string name="wanda_disconnect">Desconectar</string>
+    <string name="wanda_recover">Reconectar após reiniciar</string>
+    <string name="wanda_forget">Excluir a chave local do Thor e desativar a recuperação? Você também pode remover o Thor da lista de dispositivos pareados do Android.</string>
+    <string name="wanda_permission">Permitir rede local nas configurações do app</string>
+    <string name="wanda_preference">Preferido · %1$s / Ativo · %2$s</string>
+    <string name="wanda_check">Verificar com Wanda · Usuário %1$d</string>
+    <string name="wanda_installed">%1$s está instalado para o usuário %2$d.</string>
+    <string name="wanda_absent">%1$s está ausente para o usuário %2$d.</string>
+    <string name="wanda_unverified">Não foi possível verificar %1$s para o usuário %2$d.</string>
+</resources>

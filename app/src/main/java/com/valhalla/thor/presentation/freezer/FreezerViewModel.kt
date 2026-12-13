@@ -239,9 +239,9 @@ class FreezerViewModel(
                                 freezerPackageNames = pkgSet,
                                 freezerApps = freezerApps,
                                 allInstalledApps = allApps,
-                                isRoot = priv.root,
-                                isShizuku = priv.shizuku,
-                                isDhizuku = priv.dhizuku
+                                isRoot = priv.active.canManageApps && priv.root,
+                                isShizuku = priv.active.canManageApps && priv.shizuku,
+                                isDhizuku = priv.active.canManageApps && priv.dhizuku
                             )
                         }
                     }

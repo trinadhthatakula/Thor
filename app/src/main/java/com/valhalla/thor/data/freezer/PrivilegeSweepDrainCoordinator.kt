@@ -124,7 +124,7 @@ internal class RoomPrivilegeSweepDrainRuntime(
     }
 
     override suspend fun hasPrivilege(): Boolean =
-        privilegeState.state.first { it.isReady }.hasAnyPrivilege
+        privilegeState.state.first { it.isReady }.active.canManageApps
 
     override suspend fun blockMissingPrivilege(claim: ClaimedPrivilegeSweepRequest): Boolean =
         store.blockClaimedRequestForMissingPrivilege(
@@ -142,7 +142,7 @@ internal class RoomPrivilegeSweepDrainRuntime(
             currentCoroutineContext().ensureActive()
             // Authorization is checked only between targets, never used to reinterpret a result.
             val active = privilegeState.state.first { it.isReady }.active
-            val authorized = active != PrivilegeMode.NONE && (snapshot.targetUserSerial == null ||
+            val authorized = active.canManageApps && (snapshot.targetUserSerial == null ||
                 active == PrivilegeMode.ROOT || active == PrivilegeMode.SHIZUKU)
             if (!authorized) {
                 check(blockMissingPrivilege(claim)) { "Privilege block did not commit" }

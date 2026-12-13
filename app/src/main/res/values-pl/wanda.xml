@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wanda_title">Tryb pracy Vision · Wanda</string>
+    <string name="wanda_unsupported">Parowanie w Thorze wymaga Androida 12 lub nowszego.</string>
+    <string name="wanda_intro">W opcjach programistycznych otwórz debugowanie bezprzewodowe i wybierz parowanie za pomocą kodu. Odpowiedz na powiadomienie Thora lub wpisz kod na podzielonym ekranie.</string>
+    <string name="wanda_pair">Sparuj w Thorze</string>
+    <string name="wanda_search">Oczekiwanie na okno parowania Androida…</string>
+    <string name="wanda_code">Sześciocyfrowy kod parowania</string>
+    <string name="wanda_pair_failed">Parowanie nie powiodło się. Otwórz nowe okno parowania i spróbuj ponownie.</string>
+    <string name="wanda_paired">Sparowano · Gotowe do połączenia</string>
+    <string name="wanda_connect">Połącz</string>
+    <string name="wanda_verifying">Sprawdzanie powłoki…</string>
+    <string name="wanda_verified">Połączono · Powłoka zweryfikowana</string>
+    <string name="wanda_attention">Sprawdź Wi-Fi i debugowanie bezprzewodowe. Ponów wyszukiwanie lub wpisz port połączenia z ekranu debugowania bezprzewodowego.</string>
+    <string name="wanda_port">Port połączenia (opcjonalny)</string>
+    <string name="wanda_disconnect">Rozłącz</string>
+    <string name="wanda_recover">Połącz ponownie po restarcie</string>
+    <string name="wanda_forget">Usunąć lokalny klucz Thora i wyłączyć odzyskiwanie? Możesz też usunąć Thora z listy sparowanych urządzeń w Androidzie.</string>
+    <string name="wanda_permission">Zezwól na sieć lokalną w ustawieniach aplikacji</string>
+    <string name="wanda_preference">Preferowany · %1$s / Aktywny · %2$s</string>
+    <string name="wanda_check">Sprawdź za pomocą Wandy · Użytkownik %1$d</string>
+    <string name="wanda_installed">%1$s jest zainstalowany dla użytkownika %2$d.</string>
+    <string name="wanda_absent">Brak %1$s u użytkownika %2$d.</string>
+    <string name="wanda_unverified">Nie udało się sprawdzić %1$s dla użytkownika %2$d.</string>
+</resources>

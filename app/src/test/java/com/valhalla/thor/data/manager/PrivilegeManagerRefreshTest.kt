@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.data.manager
 
+import com.valhalla.thor.data.wanda.WandaConnection
 import android.app.Application
 import com.valhalla.thor.data.gateway.root.DefaultRootLaneStatusSource
 import com.valhalla.thor.data.privilege.RootAvailabilityCoordinator
@@ -62,7 +63,7 @@ class PrivilegeManagerRefreshTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val manager = PrivilegeManager(
             FakeSystemRepository(), FakePreferenceRepository(), dispatcher, dispatcher, root,
-            DefaultRootLaneStatusSource(),
+            DefaultRootLaneStatusSource(), WandaConnection(org.robolectric.RuntimeEnvironment.getApplication()),
         )
         runCurrent()
         val waiting = async { manager.refreshAndAwait() }
@@ -192,7 +193,7 @@ class PrivilegeManagerRefreshTest {
         val lanes = DefaultRootLaneStatusSource()
         return Fixture(
             PrivilegeManager(
-                system, preferences, dispatcher, dispatcher, RootAvailabilityCoordinator(probe, dispatcher), lanes,
+                system, preferences, dispatcher, dispatcher, RootAvailabilityCoordinator(probe, dispatcher), lanes, WandaConnection(org.robolectric.RuntimeEnvironment.getApplication()),
             ),
             preferences,
             lanes,

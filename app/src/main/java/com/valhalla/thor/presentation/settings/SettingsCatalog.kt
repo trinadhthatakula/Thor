@@ -282,6 +282,7 @@ internal val PrivilegeMode.labelRes: Int
         PrivilegeMode.SHIZUKU -> R.string.install_mode_shizuku
         PrivilegeMode.DHIZUKU -> R.string.install_mode_dhizuku
         // Never drawn: the engine picker only lists modes that probed available.
+        PrivilegeMode.WANDA -> R.string.wanda_name
         PrivilegeMode.NONE -> R.string.settings_engine_none
     }
 
@@ -290,6 +291,7 @@ internal fun PrivilegeMode.iconRes(): Int = when (this) {
     PrivilegeMode.ROOT -> R.drawable.magisk_icon
     PrivilegeMode.SHIZUKU -> R.drawable.shizuku
     PrivilegeMode.DHIZUKU -> R.drawable.dhizuku
+    PrivilegeMode.WANDA -> R.drawable.bolt
     PrivilegeMode.NONE -> R.drawable.shield
 }
 

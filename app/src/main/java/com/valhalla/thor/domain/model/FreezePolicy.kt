@@ -227,5 +227,5 @@ fun uninstallFreezeFallbackAllowed(
     removalFallbackEnabled: Boolean = false,
 ): Boolean = isSystem && disableRefusedByPolicy && removalFallbackEnabled && when (privilegeMode) {
     PrivilegeMode.SHIZUKU -> true
-    PrivilegeMode.ROOT, PrivilegeMode.DHIZUKU, PrivilegeMode.NONE -> false
+    PrivilegeMode.ROOT, PrivilegeMode.DHIZUKU, PrivilegeMode.WANDA, PrivilegeMode.NONE -> false
 }

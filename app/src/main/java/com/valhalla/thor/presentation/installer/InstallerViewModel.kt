@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.presentation.installer
 
+import com.valhalla.thor.domain.model.PrivilegeMode
 import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
@@ -368,6 +369,7 @@ class InstallerViewModel(
         } else {
             modeSelectedByUser = false
             when {
+                privileges.active == PrivilegeMode.WANDA -> InstallMode.NORMAL
                 modes.contains(InstallMode.DHIZUKU) -> InstallMode.DHIZUKU
                 modes.contains(InstallMode.SHIZUKU) -> InstallMode.SHIZUKU
                 modes.contains(InstallMode.ROOT) -> InstallMode.ROOT

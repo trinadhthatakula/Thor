@@ -80,6 +80,7 @@ class SettingsViewModel(
         val isRootAvailable: Boolean = false,
         val rootRefreshStatus: RootRefreshStatus = RootRefreshStatus.IDLE,
         val isShizukuAvailable: Boolean = false,
+        val isWandaAvailable: Boolean = false,
         val isDhizukuAvailable: Boolean = false,
         val canUseBiometric: Boolean = false,
         val hasBiometricHardware: Boolean = false,
@@ -95,6 +96,7 @@ class SettingsViewModel(
                 isRootAvailable,
                 isShizukuAvailable,
                 isDhizukuAvailable,
+                isWandaAvailable,
             )
 
         val canFixStore: Boolean
@@ -146,6 +148,7 @@ class SettingsViewModel(
             isRootAvailable = status.isReady && status.root,
             rootRefreshStatus = status.rootAvailability.refreshStatus,
             isShizukuAvailable = status.isReady && status.shizuku,
+            isWandaAvailable = status.wanda,
             isDhizukuAvailable = status.isReady && status.dhizuku,
             canUseBiometric = biometricHelper.canAuthenticate(),
             hasBiometricHardware = biometricHelper.hasHardware(),

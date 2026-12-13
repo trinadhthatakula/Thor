@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wanda_title">Режим работы Vision · Wanda</string>
+    <string name="wanda_unsupported">Для сопряжения в Thor нужен Android 12 или новее.</string>
+    <string name="wanda_intro">В настройках разработчика откройте беспроводную отладку и выберите сопряжение по коду. Ответьте на уведомление Thor или введите код в режиме разделённого экрана.</string>
+    <string name="wanda_pair">Сопряжение в Thor</string>
+    <string name="wanda_search">Ожидание окна сопряжения Android…</string>
+    <string name="wanda_code">Шестизначный код сопряжения</string>
+    <string name="wanda_pair_failed">Не удалось выполнить сопряжение. Откройте новое окно сопряжения и повторите попытку.</string>
+    <string name="wanda_paired">Сопряжено · Готово к подключению</string>
+    <string name="wanda_connect">Подключить</string>
+    <string name="wanda_verifying">Проверка оболочки…</string>
+    <string name="wanda_verified">Подключено · Оболочка проверена</string>
+    <string name="wanda_attention">Проверьте Wi-Fi и беспроводную отладку. Повторите поиск или введите порт подключения с главного экрана беспроводной отладки.</string>
+    <string name="wanda_port">Порт подключения (необязательно)</string>
+    <string name="wanda_disconnect">Отключить</string>
+    <string name="wanda_recover">Подключаться после перезагрузки</string>
+    <string name="wanda_forget">Удалить локальный ключ Thor и отключить восстановление? Вы также можете удалить Thor из списка сопряжённых устройств Android.</string>
+    <string name="wanda_permission">Разрешите доступ к локальной сети в настройках приложения</string>
+    <string name="wanda_preference">Предпочтение · %1$s / Активный · %2$s</string>
+    <string name="wanda_check">Проверить через Wanda · Пользователь %1$d</string>
+    <string name="wanda_installed">Пакет %1$s установлен для пользователя %2$d.</string>
+    <string name="wanda_absent">Пакет %1$s отсутствует у пользователя %2$d.</string>
+    <string name="wanda_unverified">Не удалось проверить %1$s для пользователя %2$d.</string>
+</resources>

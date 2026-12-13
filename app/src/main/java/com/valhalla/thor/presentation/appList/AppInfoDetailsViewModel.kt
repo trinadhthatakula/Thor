@@ -115,9 +115,9 @@ class AppInfoDetailsViewModel(
             privilegeState.state.collect { privileges ->
                 _uiState.update {
                     it.copy(
-                        isRoot = privileges.isReady && privileges.root,
-                        isShizuku = privileges.isReady && privileges.shizuku,
-                        isDhizuku = privileges.isReady && privileges.dhizuku,
+                        isRoot = privileges.isReady && privileges.active.canManageApps && privileges.root,
+                        isShizuku = privileges.isReady && privileges.active.canManageApps && privileges.shizuku,
+                        isDhizuku = privileges.isReady && privileges.active.canManageApps && privileges.dhizuku,
                     )
                 }
             }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wanda_title">وضع العمل Vision · Wanda</string>
+    <string name="wanda_unsupported">يتطلب الإقران داخل Thor نظام Android 12 أو أحدث.</string>
+    <string name="wanda_intro">افتح تصحيح الأخطاء اللاسلكي في خيارات المطوّر واختر إقران جهاز باستخدام رمز. رُدّ على إشعار Thor أو أدخل الرمز في وضع تقسيم الشاشة.</string>
+    <string name="wanda_pair">الإقران في Thor</string>
+    <string name="wanda_search">بانتظار نافذة الإقران في Android…</string>
+    <string name="wanda_code">رمز الإقران المكوّن من ستة أرقام</string>
+    <string name="wanda_pair_failed">تعذّر الإقران. افتح نافذة إقران جديدة وحاول مجددًا.</string>
+    <string name="wanda_paired">تم الإقران · جاهز للاتصال</string>
+    <string name="wanda_connect">اتصال</string>
+    <string name="wanda_verifying">جارٍ التحقق من الصدفة…</string>
+    <string name="wanda_verified">متصل · تم التحقق من الصدفة</string>
+    <string name="wanda_attention">تحقّق من اتصال Wi-Fi وتصحيح الأخطاء اللاسلكي. أعد البحث أو أدخل منفذ الاتصال من شاشة تصحيح الأخطاء اللاسلكي الرئيسية.</string>
+    <string name="wanda_port">منفذ الاتصال (اختياري)</string>
+    <string name="wanda_disconnect">قطع الاتصال</string>
+    <string name="wanda_recover">إعادة الاتصال بعد إعادة التشغيل</string>
+    <string name="wanda_forget">هل تريد حذف مفتاح Thor المحلي وإيقاف الاسترداد؟ يمكنك أيضًا إزالة Thor من قائمة الأجهزة المقترنة في Android.</string>
+    <string name="wanda_permission">السماح بالشبكة المحلية في إعدادات التطبيق</string>
+    <string name="wanda_preference">المفضّل · %1$s / النشط · %2$s</string>
+    <string name="wanda_check">التحقق باستخدام Wanda · المستخدم %1$d</string>
+    <string name="wanda_installed">‏%1$s مثبّت للمستخدم %2$d.</string>
+    <string name="wanda_absent">‏%1$s غير مثبّت للمستخدم %2$d.</string>
+    <string name="wanda_unverified">تعذّر التحقق من %1$s للمستخدم %2$d.</string>
+</resources>

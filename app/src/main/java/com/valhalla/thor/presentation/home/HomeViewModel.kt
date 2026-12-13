@@ -59,6 +59,7 @@ data class HomeUiState(
     val isShizukuAvailable: Boolean = false,
     val isShizukuBinderAlive: Boolean = false,
     val isDhizukuAvailable: Boolean = false,
+    val preferredMode: PrivilegeMode? = null,
     val activePrivilegeMode: PrivilegeMode? = null,
     // False until the first privilege probe completes — lets the status icon show a
     // neutral "detecting" state instead of flashing the red "no privilege" icon on cold start.
@@ -140,6 +141,7 @@ class HomeViewModel(
             showReinstallCard = prefs.showReinstallAllCard,
             showInstallerTile = prefs.showInstallerTile,
             showExtensionsTile = prefs.showExtensionsTile,
+            preferredMode = prefs.preferredPrivilegeMode,
             isRootAvailable = priv.root,
             rootAvailability = priv.rootAvailability,
             isShizukuAvailable = priv.shizuku,
@@ -160,7 +162,7 @@ class HomeViewModel(
             activePrivilegeMode = if (priv.isReady) {
                 priv.active.takeIf { it != PrivilegeMode.NONE }
             } else {
-                prefs.preferredPrivilegeMode
+                prefs.preferredPrivilegeMode?.takeUnless { it == PrivilegeMode.WANDA }
             },
             extensionsUnlocked = prefs.extensionsUnlocked
         )

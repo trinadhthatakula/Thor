@@ -256,7 +256,7 @@ internal class RoomSweepTaskActionPort(
         store.acknowledgeTerminalRequest(taskId, clock.nowMs()) != null
 
     override suspend fun refreshPrivilegeAndRead(): Boolean =
-        privilegeManager.refreshAndAwait().hasAnyPrivilege
+        privilegeManager.refreshAndAwait().active.canManageApps
 
     override suspend fun resumeBlocked(
         taskId: UUID,

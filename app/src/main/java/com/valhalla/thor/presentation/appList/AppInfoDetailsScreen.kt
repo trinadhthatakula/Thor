@@ -741,6 +741,7 @@ private fun GeneralTabScreen(details: DetailedAppInfo, obbProbe: ObbProbe?, base
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        item { WandaPackageCheck(appInfo.packageName) }
         appInfo.bloatRecommendation?.let { recommendation ->
             item {
                 InfoCard(

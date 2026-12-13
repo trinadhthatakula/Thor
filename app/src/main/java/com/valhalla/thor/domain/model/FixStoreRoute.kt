@@ -7,5 +7,5 @@ enum class FixStoreRoute { PRIVILEGED, UNAVAILABLE }
 
 fun fixStoreRoute(mode: PrivilegeMode): FixStoreRoute = when (mode) {
     PrivilegeMode.ROOT, PrivilegeMode.SHIZUKU -> FixStoreRoute.PRIVILEGED
-    PrivilegeMode.NONE, PrivilegeMode.DHIZUKU -> FixStoreRoute.UNAVAILABLE
+    PrivilegeMode.WANDA, PrivilegeMode.NONE, PrivilegeMode.DHIZUKU -> FixStoreRoute.UNAVAILABLE
 }

@@ -441,15 +441,15 @@ class AppListViewModel(
                         // await-probe-before-reveal behavior; later Shizuku grants
                         // still update reactively once isReady is true.
                         isLoading = !priv.isReady,
-                        isRoot = priv.root,
-                        isShizuku = priv.shizuku,
-                        isDhizuku = priv.dhizuku,
+                        isRoot = priv.active.canManageApps && priv.root,
+                        isShizuku = priv.active.canManageApps && priv.shizuku,
+                        isDhizuku = priv.active.canManageApps && priv.dhizuku,
                         allUserApps = user,
                         allSystemApps = system,
                         uadLoadFailed = false,
                     )
                 }
-                if (priv.hasAnyPrivilege) {
+                if (priv.active.canManageApps) {
                     launch { usageAccess.maybeAutoGrant() }
                 }
             }

@@ -95,7 +95,7 @@ fun componentCapability(
 ): ComponentCapability {
     if (!isReady) return ComponentCapability(false, ComponentControlBlocker.NOT_READY)
     return when (mode) {
-        null, PrivilegeMode.NONE -> ComponentCapability(false, ComponentControlBlocker.NO_PRIVILEGE)
+        null, PrivilegeMode.WANDA, PrivilegeMode.NONE -> ComponentCapability(false, ComponentControlBlocker.NO_PRIVILEGE)
         PrivilegeMode.ROOT -> ComponentCapability(true, ComponentControlBlocker.NONE)
         PrivilegeMode.SHIZUKU ->
             if (shizukuUid == ROOT_UID) ComponentCapability(true, ComponentControlBlocker.NONE)

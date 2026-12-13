@@ -121,6 +121,7 @@ fun SettingsScreen(
         if (state.isRootAvailable) add(PrivilegeMode.ROOT)
         if (state.isShizukuAvailable) add(PrivilegeMode.SHIZUKU)
         if (state.isDhizukuAvailable) add(PrivilegeMode.DHIZUKU)
+        if (state.isWandaAvailable) add(PrivilegeMode.WANDA)
     }
 
     // Backup and Extensions are privileged surfaces: there is no unprivileged path to another app's

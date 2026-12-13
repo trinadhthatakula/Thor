@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="wanda_title" tools:ignore="Typos">Modo de trabajo Vision · Wanda</string>
+    <string name="wanda_unsupported">La vinculación en Thor requiere Android 12 o posterior.</string>
+    <string name="wanda_intro">En Opciones de desarrollador, abre Depuración inalámbrica y elige vincular mediante código. Responde a la notificación de Thor o introduce el código en pantalla dividida.</string>
+    <string name="wanda_pair">Vincular en Thor</string>
+    <string name="wanda_search">Esperando el diálogo de vinculación de Android…</string>
+    <string name="wanda_code">Código de vinculación de seis dígitos</string>
+    <string name="wanda_pair_failed">No se pudo vincular. Abre un nuevo diálogo de vinculación y vuelve a intentarlo.</string>
+    <string name="wanda_paired">Vinculado · Listo para conectar</string>
+    <string name="wanda_connect">Conectar</string>
+    <string name="wanda_verifying">Verificando el shell…</string>
+    <string name="wanda_verified">Conectado · Shell verificado</string>
+    <string name="wanda_attention">Comprueba el Wi-Fi y la depuración inalámbrica. Repite la búsqueda o introduce el puerto de conexión de la pantalla principal de depuración inalámbrica.</string>
+    <string name="wanda_port">Puerto de conexión (opcional)</string>
+    <string name="wanda_disconnect">Desconectar</string>
+    <string name="wanda_recover">Reconectar tras reiniciar</string>
+    <string name="wanda_forget">¿Eliminar la clave local de Thor y desactivar la recuperación? También puedes quitar Thor de los dispositivos vinculados en Android.</string>
+    <string name="wanda_permission">Permitir la red local en los ajustes de la aplicación</string>
+    <string name="wanda_preference">Preferido · %1$s / Activo · %2$s</string>
+    <string name="wanda_check">Comprobar con Wanda · Usuario %1$d</string>
+    <string name="wanda_installed">%1$s está instalado para el usuario %2$d.</string>
+    <string name="wanda_absent">%1$s no está instalado para el usuario %2$d.</string>
+    <string name="wanda_unverified">No se pudo verificar %1$s para el usuario %2$d.</string>
+</resources>
