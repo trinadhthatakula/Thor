@@ -435,6 +435,7 @@ class AppListViewModel(
                 }
                 _events.send(AppListEvent.ShowMessage(UiText.StringResource(R.string.failed_to_load_apps)))
             }.collect { (user, system, priv) ->
+                val useOtherProviders = priv.active != PrivilegeMode.WANDA && priv.active.canManageApps
                 _rawState.update {
                     it.copy(
                         // Hold the loader until the first privilege probe lands
@@ -443,10 +444,10 @@ class AppListViewModel(
                         // await-probe-before-reveal behavior; later Shizuku grants
                         // still update reactively once isReady is true.
                         isLoading = !priv.isReady,
-                        isRoot = priv.active.canManageApps && priv.root,
-                        isShizuku = priv.active.canManageApps && priv.shizuku,
+                        isRoot = useOtherProviders && priv.root,
+                        isShizuku = useOtherProviders && priv.shizuku,
                         isWanda = priv.isReady && priv.active == PrivilegeMode.WANDA,
-                        isDhizuku = priv.active.canManageApps && priv.dhizuku,
+                        isDhizuku = useOtherProviders && priv.dhizuku,
                         allUserApps = user,
                         allSystemApps = system,
                         uadLoadFailed = false,

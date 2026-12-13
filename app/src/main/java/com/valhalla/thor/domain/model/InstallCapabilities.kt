@@ -7,7 +7,7 @@ import com.valhalla.thor.domain.repository.InstallMode
 
 /** Device-owner permission policies do not grant the install-time `-g` capability. */
 fun supportsInstallTimePermissionGrants(mode: InstallMode): Boolean =
-    mode == InstallMode.ROOT || mode == InstallMode.SHIZUKU
+    mode == InstallMode.ROOT || mode == InstallMode.SHIZUKU || mode == InstallMode.WANDA
 
 fun supportsInstallTimePermissionGrants(mode: PrivilegeMode): Boolean =
-    mode == PrivilegeMode.ROOT || mode == PrivilegeMode.SHIZUKU
+    mode.hasShellAccess

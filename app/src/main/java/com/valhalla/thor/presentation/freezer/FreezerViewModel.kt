@@ -126,6 +126,7 @@ data class FreezerUiState(
     val multiSelection: Set<String> = emptySet(),
     val searchQuery: String = "",
     val manageSheetSearchQuery: String = "",
+    val bulkFreezerBothAppTypes: Boolean = false,
     val autoFreezeEnabled: Boolean = false,
     val freezerMode: FreezerMode = FreezerMode.FREEZE,
     val isDhizuku: Boolean = false,
@@ -232,6 +233,7 @@ class FreezerViewModel(
                     .flowOn(defaultDispatcher)
                     .collect { (appsData, priv) ->
                         val (pkgSet, freezerApps, allApps) = appsData
+                        val useOtherProviders = priv.active != PrivilegeMode.WANDA && priv.active.canManageApps
                         _uiState.update {
                             it.copy(
                                 // Hold the loader until the first privilege probe lands so
@@ -241,10 +243,10 @@ class FreezerViewModel(
                                 freezerPackageNames = pkgSet,
                                 freezerApps = freezerApps,
                                 allInstalledApps = allApps,
-                                isRoot = priv.active.canManageApps && priv.root,
-                                isShizuku = priv.active.canManageApps && priv.shizuku,
+                                isRoot = useOtherProviders && priv.root,
+                                isShizuku = useOtherProviders && priv.shizuku,
                                 isWanda = priv.isReady && priv.active == PrivilegeMode.WANDA,
-                                isDhizuku = priv.active.canManageApps && priv.dhizuku
+                                isDhizuku = useOtherProviders && priv.dhizuku
                             )
                         }
                     }
@@ -908,6 +910,7 @@ class FreezerViewModel(
                         multiSelection = if (it.appListType != it.appListType.forCombinedLists(prefs.combinedAppListsEnabled)) {
                             emptySet()
                         } else it.multiSelection,
+                        bulkFreezerBothAppTypes = prefs.bulkFreezerBothAppTypes,
                         autoFreezeEnabled = prefs.autoFreezeEnabled,
                         freezerMode = prefs.freezerMode,
                         hasShownDisabledAppsPrompt = prefs.hasShownDisabledAppsPrompt,

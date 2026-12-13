@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wanda_title">Tryb pracy Vision · Wanda</string>
+    <string name="vision_work_mode">Tryb pracy Vision</string>
+    <string name="vadb_coming_soon">Wkrótce</string>
+    <string name="vision_wireless_debugging">Debugowanie bezprzewodowe</string>
     <string name="wanda_unsupported">Parowanie w Thorze wymaga Androida 12 lub nowszego.</string>
     <string name="wanda_intro">W opcjach programistycznych otwórz debugowanie bezprzewodowe i wybierz parowanie za pomocą kodu. Odpowiedz na powiadomienie Thora lub wpisz kod na podzielonym ekranie.</string>
+    <string name="wanda_developer_options_off">Opcje programistyczne są wyłączone. Włącz je, aby korzystać z debugowania bezprzewodowego.</string>
+    <string name="wanda_check_developer_options">Sprawdź opcje programistyczne i włącz debugowanie bezprzewodowe, aby się połączyć.</string>
+    <string name="wanda_supported_features">Obsługiwane funkcje</string>
+    <string name="wanda_freeze_actions">Zamrażanie i odmrażanie aplikacji</string>
+    <string name="wanda_suspend_actions">Wstrzymywanie i wznawianie aplikacji</string>
+    <string name="wanda_user_profiles">Zamrażanie aplikacji innych użytkowników i profili służbowych</string>
+    <string name="wanda_pairing">Parowanie…</string>
     <string name="wanda_pair">Sparuj w Thorze</string>
     <string name="wanda_search">Oczekiwanie na okno parowania Androida…</string>
     <string name="wanda_code">Sześciocyfrowy kod parowania</string>
@@ -14,6 +24,11 @@
     <string name="wanda_attention">Sprawdź Wi-Fi i debugowanie bezprzewodowe. Ponów wyszukiwanie lub wpisz port połączenia z ekranu debugowania bezprzewodowego.</string>
     <string name="wanda_port">Port połączenia (opcjonalny)</string>
     <string name="wanda_disconnect">Rozłącz</string>
+    <string name="wanda_auto_connections">Połączenia automatyczne</string>
+    <string name="wanda_auto_connect">Połącz przy uruchamianiu aplikacji</string>
+    <string name="wanda_auto_connect_desc">Połącz ponownie przy otwarciu aplikacji Thor, jeśli debugowanie bezprzewodowe jest włączone.</string>
+    <string name="wanda_auto_connect_only_without_privilege">Łącz tylko wtedy, gdy żaden inny tryb uprzywilejowany nie jest dostępny</string>
+    <string name="wanda_recover_desc">Spróbuj połączyć się ponownie po ponownym uruchomieniu urządzenia.</string>
     <string name="wanda_recover">Połącz ponownie po restarcie</string>
     <string name="wanda_forget">Usunąć lokalny klucz Thora i wyłączyć odzyskiwanie? Możesz też usunąć Thora z listy sparowanych urządzeń w Androidzie.</string>
     <string name="wanda_permission">Zezwól na sieć lokalną w ustawieniach aplikacji</string>
@@ -22,4 +37,7 @@
     <string name="wanda_installed">%1$s jest zainstalowany dla użytkownika %2$d.</string>
     <string name="wanda_absent">Brak %1$s u użytkownika %2$d.</string>
     <string name="wanda_unverified">Nie udało się sprawdzić %1$s dla użytkownika %2$d.</string>
+    <string name="wanda_uninstall_current_user">Odinstalowanie dla użytkownika %1$d</string>
+    <string name="wanda_permissions_ops">Uprawnienia w czasie działania, App Ops i ograniczenia w tle</string>
+    <string name="wanda_shared_files">Kopia zapasowa pamięci współdzielonej i dostępne dane OBB gier</string>
 </resources>

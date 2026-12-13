@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sett_edit">Sett Edit</string>
-    <string name="sett_builtin_desc">Modifiez les paramètres Android et consultez les propriétés de l’appareil. Nécessite Root ou Shizuku.</string>
+    <string name="sett_builtin_desc">Modifiez les paramètres Android et consultez les propriétés de l’appareil. Nécessite Wanda, Root ou Shizuku.</string>
     <string name="sett_builtin">Intégré à Thor</string>
     <string name="sett_open">Ouvrir</string>
-    <string name="sett_unavailable">Sett Edit nécessite Root ou Shizuku. Indisponible lorsque Dhizuku est sélectionné.</string>
+    <string name="sett_unavailable">Sett Edit nécessite Wanda, Root ou Shizuku. Indisponible lorsque Dhizuku est sélectionné.</string>
     <string name="sett_values">Valeurs</string>
     <string name="sett_history">Historique</string>
     <string name="sett_system">Système</string>

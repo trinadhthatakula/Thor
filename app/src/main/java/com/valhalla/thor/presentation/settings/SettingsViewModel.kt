@@ -244,6 +244,10 @@ class SettingsViewModel(
         viewModelScope.launch { preferenceRepository.setPrivilegeMode(mode) }
     }
 
+    fun setShowAppFingerprints(enabled: Boolean) {
+        viewModelScope.launch { preferenceRepository.setShowAppFingerprints(enabled) }
+    }
+
     /** Saves the combined-list opt-in asynchronously through the preference repository. */
     fun setCombinedAppListsEnabled(enabled: Boolean) {
         viewModelScope.launch { preferenceRepository.setCombinedAppListsEnabled(enabled) }
@@ -300,6 +304,10 @@ class SettingsViewModel(
                 _events.send(UiText.StringResource(R.string.language_not_saved))
             }
         }
+    }
+
+    fun setBulkFreezerBothAppTypes(enabled: Boolean) {
+        viewModelScope.launch { preferenceRepository.setBulkFreezerBothAppTypes(enabled) }
     }
 
     fun setAutoFreezeEnabled(enabled: Boolean) {

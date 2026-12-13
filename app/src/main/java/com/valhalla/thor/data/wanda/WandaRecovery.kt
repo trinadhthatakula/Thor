@@ -14,7 +14,6 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import com.trinadhthatakula.wadb.Wadb
 import com.valhalla.thor.HomeActivity
 import com.valhalla.thor.R
@@ -59,9 +58,9 @@ class WandaRecovery : JobService() {
         if (!manager.areNotificationsEnabled()) return
         manager.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.wanda_recover),
             NotificationManager.IMPORTANCE_DEFAULT))
-        val open = PendingIntent.getActivity(this, JOB_ID, Intent(this, HomeActivity::class.java),
+        val open = PendingIntent.getActivity(this, JOB_ID, HomeActivity.wandaSettingsIntent(this),
             PendingIntent.FLAG_IMMUTABLE)
-        manager.notify(JOB_ID, Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.bolt)
+        manager.notify(JOB_ID, Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_wanda_dark)
             .setContentTitle(getString(R.string.wanda_title)).setContentText(getString(R.string.wanda_attention))
             .setStyle(Notification.BigTextStyle().bigText(getString(R.string.wanda_attention)))
             .setContentIntent(open).setAutoCancel(true).build())

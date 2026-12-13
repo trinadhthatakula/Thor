@@ -296,6 +296,12 @@ fun SettingsCategoryScreen(
                         highlighted = lit
                     )
 
+                    SettingsRowId.FONTS -> FontPresetPickerRow(
+                        selectedPreset = prefs.fontPreset,
+                        onPresetSelected = viewModel::setFontPreset,
+                        highlighted = lit,
+                    )
+
                     SettingsRowId.GRID_DENSITY -> SettingsPickerRow(
                         icon = R.drawable.grid_view,
                         title = stringResource(R.string.grid_density),
@@ -405,12 +411,6 @@ fun SettingsCategoryScreen(
                     )
 
                     // ── Customization ───────────────────────────────────────────────────────────
-                    SettingsRowId.FONTS -> FontPresetPickerRow(
-                        selectedPreset = prefs.fontPreset,
-                        onPresetSelected = viewModel::setFontPreset,
-                        highlighted = lit,
-                    )
-
                     SettingsRowId.APP_INFO_ACTIONS -> SettingsClickRow(
                         icon = R.drawable.dashboard_customize,
                         title = stringResource(R.string.customization_app_info_actions),
@@ -418,6 +418,15 @@ fun SettingsCategoryScreen(
                         showChevron = true,
                         highlighted = lit,
                         onClick = onNavigateToCustomizeAppInfoActions
+                    )
+
+                    SettingsRowId.APP_FINGERPRINTS -> SettingsSwitchRow(
+                        icon = R.drawable.round_key,
+                        title = stringResource(R.string.show_app_fingerprints),
+                        subtitle = stringResource(R.string.show_app_fingerprints_desc),
+                        checked = prefs.showAppFingerprints,
+                        highlighted = lit,
+                        onCheckedChange = viewModel::setShowAppFingerprints,
                     )
 
                     SettingsRowId.COMBINED_APP_LISTS -> SettingsSwitchRow(
@@ -458,6 +467,15 @@ fun SettingsCategoryScreen(
                     )
 
                     // ── Freezer ─────────────────────────────────────────────────────────────────
+                    SettingsRowId.BULK_FREEZER_BOTH_APP_TYPES -> SettingsSwitchRow(
+                        icon = R.drawable.frozen,
+                        title = stringResource(R.string.bulk_freezer_both_app_types),
+                        subtitle = stringResource(R.string.bulk_freezer_both_app_types_desc),
+                        checked = prefs.bulkFreezerBothAppTypes,
+                        highlighted = lit,
+                        onCheckedChange = viewModel::setBulkFreezerBothAppTypes,
+                    )
+
                     SettingsRowId.AUTO_FREEZE -> SettingsExpandedSwitchRow(
                         icon = R.drawable.frozen,
                         title = stringResource(R.string.auto_freeze),

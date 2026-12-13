@@ -22,7 +22,7 @@
     <string name="settings_category_about">Sobre e apoio</string>
 
     <string name="allow_legacy_apk_install">Permitir instalações de APK antigas sem perguntar</string>
-    <string name="allow_legacy_apk_install_desc">No instalador do Thor, permitir automaticamente APK destinadas a versões mais antigas do Android. Apenas Root ou Shizuku. Ignora o bloqueio de segurança do Android; as aplicações antigas podem pôr o dispositivo e os dados em risco. Quando desativado, perguntar antes de cada instalação antiga.</string>
+    <string name="allow_legacy_apk_install_desc">No instalador do Thor, permitir automaticamente APK destinadas a versões mais antigas do Android. Apenas Root, Wanda ou Shizuku. Ignora o bloqueio de segurança do Android; as aplicações antigas podem pôr o dispositivo e os dados em risco. Quando desativado, perguntar antes de cada instalação antiga.</string>
     <string name="legacy_install_allowed_by_setting">Permitido pela definição do instalador. A confirmação adicional está desativada.</string>
 
     <!-- ── Index chrome ──────────────────────────────────────────────────────────────────── -->
@@ -76,7 +76,9 @@
     <string name="settings_summary_restore_interrupted">Um restauro não terminou</string>
     <string name="settings_summary_backup">Restaurar um arquivo ou alterar a frase-passe</string>
     <string name="settings_summary_unprivileged">Necessita de root, Shizuku ou Dhizuku</string>
-    <string name="settings_summary_customization">Tipos de letra, navegação e disposição das ações</string>
+    <string name="bulk_freezer_both_app_types">Incluir ambos os tipos de aplicações nas ações em lote</string>
+    <string name="bulk_freezer_both_app_types_desc">Congele ou descongele em conjunto as aplicações de utilizador e do sistema na lista de monitorização. A pesquisa continua a filtrar as aplicações.</string>
+    <string name="settings_summary_customization">Navegação e disposição das ações</string>
 
     <!-- ── Categoria de personalização e ações ─────────────────────────────────────────── -->
     <string name="settings_category_customization">Personalização</string>

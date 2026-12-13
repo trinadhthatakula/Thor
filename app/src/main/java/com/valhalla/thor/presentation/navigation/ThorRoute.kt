@@ -25,6 +25,9 @@ sealed interface ThorRoute : NavKey {
     data object Settings : ThorRoute
 
     @Serializable
+    data object VisionSettings : ThorRoute
+
+    @Serializable
     data object Queue : ThorRoute
 
     @Serializable

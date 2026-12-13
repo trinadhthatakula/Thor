@@ -3,6 +3,9 @@
 
 package com.valhalla.thor.presentation.widgets
 
+import com.valhalla.thor.domain.model.canForceStopApps
+import com.valhalla.thor.domain.model.PrivilegeState
+import com.valhalla.thor.domain.model.PrivilegeMode
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -99,18 +102,21 @@ class MultiAppActionToolbarsTest {
     }
 
     @Test
-    fun wandaAloneOffersReinstallAndBothFreezerModes() {
+    fun wandaOffersForceStopButKeepsPerAppCacheHidden() {
         rule.setContent {
             MaterialTheme {
                 Column {
-                    MultiSelectToolBox(selected = selected, isWanda = true, canForceStop = false)
+                    val wanda = PrivilegeState(
+                        wanda = true, active = PrivilegeMode.WANDA, isReady = true,
+                    )
+                    MultiSelectToolBox(selected = selected, isWanda = true, canForceStop = canForceStopApps(wanda))
                     FreezerSelectToolBox(selected = selected, isWanda = true)
                 }
             }
         }
         listOf(REINSTALL, FREEZE, UNFREEZE, SUSPEND, UNSUSPEND).forEach { app(it).assertExists() }
         app(CLEAR_CACHE).assertDoesNotExist()
-        app(FORCE_STOP).assertDoesNotExist()
+        app(FORCE_STOP).assertExists()
         freezer(FREEZE).assertExists()
         freezer(UNFREEZE).assertExists()
     }

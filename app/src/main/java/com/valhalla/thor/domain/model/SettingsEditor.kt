@@ -52,6 +52,6 @@ data class SettingsEditRecord(
 
 fun settingsEditorMode(state: PrivilegeState, preferred: PrivilegeMode?): PrivilegeMode? =
     if (!state.isReady || preferred == PrivilegeMode.DHIZUKU || state.active == PrivilegeMode.DHIZUKU) null
-    else state.active.takeIf { it == PrivilegeMode.ROOT || it == PrivilegeMode.SHIZUKU }
+    else state.active.takeIf { it.hasShellAccess }
 
 fun editableSettingKey(key: String): Boolean = key.length in 1..256 && Regex("[A-Za-z0-9_.:-]+").matches(key)

@@ -92,7 +92,7 @@ fun AppActionRow(
     onBackup: (() -> Unit)? = null,
     canForceStop: Boolean = rememberCanForceStopApps(),
 ) {
-    val hasPrivilege = isRoot || isShizuku || isDhizuku
+    val hasPrivilege = isRoot || isShizuku || isDhizuku || isWanda
     val isFrozen = !appInfo.enabled
     val isSuspended = appInfo.isSuspended
 
@@ -135,7 +135,7 @@ fun AppActionRow(
                     onClick = onSystemSettings
                 )
 
-                AppInfoActionId.FREEZE -> if (hasPrivilege || isWanda) {
+                AppInfoActionId.FREEZE -> if (hasPrivilege) {
                     val freezeLabel =
                         if (isFrozen) stringResource(R.string.action_unfreeze) else stringResource(R.string.action_freeze)
                     val freezeIcon = if (isFrozen) R.drawable.freeze_off else R.drawable.frozen
@@ -148,7 +148,7 @@ fun AppActionRow(
                     )
                 }
 
-                AppInfoActionId.SUSPEND -> if (hasPrivilege || isWanda) {
+                AppInfoActionId.SUSPEND -> if (hasPrivilege) {
                     val suspendLabel =
                         if (isSuspended) stringResource(R.string.action_unsuspend) else stringResource(R.string.action_suspend)
                     val suspendIcon = if (isSuspended) R.drawable.bolt else R.drawable.warning
@@ -247,7 +247,7 @@ fun AppActionRow(
                     )
                 }
 
-                AppInfoActionId.FIX_STORE -> if ((hasPrivilege || isWanda) && !appInfo.isSystem && appInfo.installerPackageName != PLAY_STORE_PACKAGE) {
+                AppInfoActionId.FIX_STORE -> if (hasPrivilege && !appInfo.isSystem && appInfo.installerPackageName != PLAY_STORE_PACKAGE) {
                     ActionItem(
                         icon = R.drawable.apk_install,
                         label = stringResource(R.string.fix_store),

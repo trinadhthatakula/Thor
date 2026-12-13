@@ -3,15 +3,21 @@
 
 package com.valhalla.thor.data.wanda
 
+import androidx.annotation.MainThread
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.provider.Settings
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.edit
 import androidx.annotation.RequiresApi
 import com.trinadhthatakula.wadb.Wadb
+import com.trinadhthatakula.wadb.WadbShellResult
 import com.trinadhthatakula.wadb.WadbSession
 import com.valhalla.thor.data.source.local.thorUserId
+import com.valhalla.thor.domain.model.PrivilegeState
 import com.valhalla.thor.domain.model.isUsablePackageName
 import java.io.Closeable
 import java.io.IOException
@@ -23,6 +29,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -40,6 +48,8 @@ data class WandaState(
     val connected: Boolean = false,
     val connecting: Boolean = false,
     val needsAttention: Boolean = false,
+    val autoConnect: Boolean = false,
+    val onlyWhenNoPrivilege: Boolean = false,
 )
 
 internal fun packageCheckCommand(packageName: String, user: Int): String {
@@ -52,7 +62,9 @@ class WandaConnection(private val context: Context) {
     // Thor's backup and device-transfer allowlists exclude this install-specific file.
     private val prefs = context.getSharedPreferences("wanda_identity", Context.MODE_PRIVATE)
     private val mutable = MutableStateFlow(WandaState(prefs.getBoolean("paired", false),
-        prefs.getBoolean("recover", false), needsAttention = prefs.getBoolean("attention", false)))
+        prefs.getBoolean("recover", false), needsAttention = prefs.getBoolean("attention", false),
+        autoConnect = prefs.getBoolean("auto_connect", false),
+        onlyWhenNoPrivilege = prefs.getBoolean("only_when_no_privilege", false)))
     val state = mutable.asStateFlow()
     private val lock = Mutex()
     private var session: WadbSession? = null
@@ -60,24 +72,64 @@ class WandaConnection(private val context: Context) {
     private var heartbeat: Job? = null
 
     @RequiresApi(31)
-    suspend fun pair(port: Int, code: String) = withContext(Dispatchers.IO) {
-        lock.withLock {
-            Wadb.pair(port, code, IDENTITY, "Thor", 6_500)
-            closeSession()
-            prefs.edit {
-                putBoolean("paired", true)
-                remove("port")
-                remove("attention")
+    suspend fun pairAndConnect(port: Int, code: String) {
+        withContext(Dispatchers.IO) {
+            lock.withLock {
+                Wadb.pair(port, code, IDENTITY, "Thor", 6_500)
+                closeSession()
+                prefs.edit {
+                    putBoolean("paired", true)
+                    remove("port")
+                    remove("attention")
+                }
+                mutable.update { it.copy(paired = true, needsAttention = false) }
             }
-            mutable.update { it.copy(paired = true, needsAttention = false) }
+        }
+        // Discovery belongs to the connection and can finish after the pairing service stops.
+        scope.launch { connect() }
+    }
+
+    // Both the launcher and the standalone APK installer can start the process.
+    private var checkedOnStart = false
+
+    @MainThread
+    fun onAppOpened(privileges: StateFlow<PrivilegeState>) {
+        if (checkedOnStart || !Wadb.isSupported()) return
+        checkedOnStart = true
+        scope.launch { autoConnectOnStart(privileges) }
+    }
+
+    @RequiresApi(31)
+    private suspend fun autoConnectOnStart(privileges: StateFlow<PrivilegeState>) {
+        if (!state.value.autoConnect || !state.value.paired || state.value.connected) return
+        if (state.value.onlyWhenNoPrivilege) privileges.first { it.isReady }
+        connectIf(null) {
+            val options = state.value
+            val available = privileges.value
+            options.autoConnect && (!options.onlyWhenNoPrivilege || available.isReady && !available.hasAnyPrivilege) &&
+                canUseWirelessDebugging()
+        }
+    }
+
+    private fun canUseWirelessDebugging(): Boolean {
+        if (Build.VERSION.SDK_INT >= 37 && context.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK)
+            != PackageManager.PERMISSION_GRANTED) return false
+        return try {
+            Settings.Global.getInt(context.contentResolver, ADB_WIFI_ENABLED, 0) == 1
+        } catch (_: SecurityException) {
+            false
         }
     }
 
     @RequiresApi(31)
     suspend fun connect(manualPort: Int? = null, recoveryOnly: Boolean = false): Boolean =
+        connectIf(manualPort) { !recoveryOnly || state.value.recover }
+
+    @RequiresApi(31)
+    private suspend fun connectIf(manualPort: Int?, allowed: () -> Boolean): Boolean =
         withContext(Dispatchers.IO) {
             lock.withLock {
-                if (!state.value.paired || recoveryOnly && !state.value.recover) return@withLock false
+                if (!state.value.paired || !allowed()) return@withLock false
                 if (session != null) return@withLock true
                 mutable.update { it.copy(connecting = true, needsAttention = false) }
                 try {
@@ -86,7 +138,12 @@ class WandaConnection(private val context: Context) {
                         try { verified(cached, 2_000) } catch (_: IOException) { null }
                     } else null
                     val port = manualPort ?: if (cachedSession != null) cached else discoverPort()
-                    session = cachedSession ?: verified(port, 5_000)
+                    val candidate = cachedSession ?: verified(port, 5_000)
+                    if (!allowed()) {
+                        candidate.close()
+                        return@withLock false
+                    }
+                    session = candidate
                     prefs.edit {
                         putInt("port", port)
                         remove("attention")
@@ -98,7 +155,7 @@ class WandaConnection(private val context: Context) {
                 } catch (cancel: CancellationException) {
                     throw cancel
                 } catch (_: Exception) {
-                    attention()
+                    if (allowed()) attention()
                     false
                 } finally {
                     mutable.update { it.copy(connecting = false) }
@@ -199,13 +256,21 @@ class WandaConnection(private val context: Context) {
                     attention()
                     throw failure
                 }
-                check(result.exitCode == 0 && !result.truncated) {
-                    "Wireless shell command failed (exit ${result.exitCode}, truncated=${result.truncated})"
-                }
-                result.stdout.trimEnd()
+                check(!result.truncated) { "Wireless shell output was truncated" }
+                result
             }
             shell.action()
         }
+
+    fun setAutoConnect(enabled: Boolean) {
+        prefs.edit { putBoolean("auto_connect", enabled) }
+        mutable.update { it.copy(autoConnect = enabled) }
+    }
+
+    fun setOnlyWhenNoPrivilege(enabled: Boolean) {
+        prefs.edit { putBoolean("only_when_no_privilege", enabled) }
+        mutable.update { it.copy(onlyWhenNoPrivilege = enabled) }
+    }
 
     fun setRecovery(enabled: Boolean) {
         prefs.edit { putBoolean("recover", enabled) }
@@ -249,9 +314,26 @@ class WandaConnection(private val context: Context) {
         }
     }
 
-    private companion object { const val IDENTITY = "thor" }
+    companion object {
+        internal const val ADB_WIFI_ENABLED = "adb_wifi_enabled"
+        private const val IDENTITY = "thor"
+    }
 }
 
-internal class WandaShell(private val execute: (String, Int) -> String) {
-    fun command(command: String, timeoutMillis: Int = 12_000): String = execute(command, timeoutMillis)
+internal class WandaShell(private val execute: (String, Int) -> WadbShellResult) {
+    fun result(command: String, timeoutMillis: Int = 12_000): Pair<Int, String> {
+        val reply = execute(command, timeoutMillis)
+        val output = if (reply.exitCode == 0) reply.stdout.ifBlank { reply.stderr }
+            else reply.stderr.ifBlank { reply.stdout }
+        return reply.exitCode to output.trimEnd()
+    }
+
+    fun command(command: String, timeoutMillis: Int = 12_000): String {
+        val reply = execute(command, timeoutMillis)
+        check(reply.exitCode == 0) {
+            val detail = reply.stderr.ifBlank { reply.stdout }.trim().take(512)
+            "Wireless shell command failed (exit ${reply.exitCode}): $detail"
+        }
+        return reply.stdout.trimEnd()
+    }
 }

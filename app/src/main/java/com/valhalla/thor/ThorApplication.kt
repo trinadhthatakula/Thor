@@ -3,6 +3,7 @@
 
 package com.valhalla.thor
 
+import com.valhalla.thor.data.receivers.AutoReinstallReceiver
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
@@ -195,6 +196,7 @@ open class ThorApplication : Application(), SingletonImageLoader.Factory {
 
     private val preferenceRepository: PreferenceRepository by inject()
     private val localeManager: LocaleManager by inject()
+    private var wandaInstallReceiver: AutoReinstallReceiver? = null
     private val autoFreezeManager: AutoFreezeManager by inject()
     private val freezerShortcutManager: com.valhalla.thor.data.launcher.FreezerShortcutManager by inject()
     private val archiveOrphanSweeper: ArchiveOrphanSweeper by inject()
@@ -309,6 +311,7 @@ open class ThorApplication : Application(), SingletonImageLoader.Factory {
         }
 
         readyShareRetentionStartup.start(appScope)
+        wandaInstallReceiver = AutoReinstallReceiver.registerWandaListener(this)
         autoFreezeManager.startObserving()
 
         // After the Dhizuku init above, not before: that call is what lets the Dhizuku rung of the
@@ -404,6 +407,7 @@ open class ThorApplication : Application(), SingletonImageLoader.Factory {
         if (billingProcessorLazy.isInitialized()) {
             billingProcessor.close()
         }
+        wandaInstallReceiver?.let(::unregisterReceiver)
         appScope.cancel()
         super.onTerminate()
     }

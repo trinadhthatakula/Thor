@@ -21,11 +21,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.valhalla.thor.domain.model.ThemeMode
+import com.valhalla.thor.data.wanda.WandaConnection
 import com.valhalla.thor.data.manager.PrivilegeManager
 import com.valhalla.thor.data.security.promptAuthenticators
 import com.valhalla.thor.domain.repository.PreferenceRepository
@@ -52,10 +55,31 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 class HomeActivity : ComponentActivity() {
 
     private val privilegeManager: PrivilegeManager by inject()
+    private val wandaConnection: WandaConnection by inject()
     private val homeViewModel: HomeViewModel by viewModel()
     private val securityViewModel: SecurityViewModel by viewModel()
     private val preferenceRepository: PreferenceRepository by inject()
     private val billingProcessor: BillingProcessor by inject()
+
+    private var openWadb by mutableStateOf(false)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == ACTION_OPEN_WADB) openWadb = true
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(ACTION_OPEN_WADB, openWadb)
+    }
+
+    companion object {
+        private const val ACTION_OPEN_WADB = "com.valhalla.thor.action.OPEN_WADB"
+
+        internal fun wandaSettingsIntent(context: Context): Intent =
+            Intent(context, HomeActivity::class.java).setAction(ACTION_OPEN_WADB)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    }
 
     private val requestCode = 1001
     private var hasRequestedShizuku = false
@@ -108,6 +132,7 @@ class HomeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openWadb = savedInstanceState?.getBoolean(ACTION_OPEN_WADB) ?: (intent.action == ACTION_OPEN_WADB)
         val splashScreen = installSplashScreen()
         // Start one subscription before composition. The first snapshot pins the start tab;
         // subsequent snapshots update appearance without moving the user's current screen.
@@ -168,6 +193,7 @@ class HomeActivity : ComponentActivity() {
                 dynamicColor = prefs.useDynamicColor,
                 amoledMode = prefs.useAmoled,
                 fontPreset = prefs.fontPreset,
+                showAppFingerprints = prefs.showAppFingerprints,
             ) {
                 when (authState) {
                     AuthState.Loading -> {
@@ -187,9 +213,12 @@ class HomeActivity : ComponentActivity() {
 
                     AuthState.NotRequired,
                     AuthState.Unlocked -> {
+                        LaunchedEffect(Unit) { wandaConnection.onAppOpened(privilegeManager.state) }
                         MainScreen(
                             startDestination = readyPreferences.initialDefaultTab.toDestination(),
                             pendingRestoreUri = pendingRestoreUri,
+                            openWadb = openWadb,
+                            onWadbOpened = { openWadb = false },
                             homeViewModel = homeViewModel,
                             onExit = { finish() }
                         )

@@ -4,6 +4,7 @@
 package com.valhalla.thor.data.repository
 
 import com.valhalla.thor.data.wanda.WandaPackageActions
+import com.valhalla.thor.data.wanda.execute
 import com.valhalla.thor.data.wanda.WandaConnection
 import android.content.Context
 import android.os.Environment
@@ -86,14 +87,14 @@ internal suspend inline fun <T> resultPreservingCancellation(
 
 @Single(binds = [SystemRepository::class, AppDataProbe::class])
 class SystemRepositoryImpl(
-    context: Context,
+    private val context: Context,
     private val rootGateway: RootSystemGateway,
     private val shizukuGateway: ShizukuSystemGateway,
     private val dhizukuGateway: DhizukuSystemGateway,
     private val preferenceRepository: PreferenceRepository,
     private val storageStats: StorageStatsProvider,
     rootAvailability: RootAvailabilityProvider,
-    wanda: WandaConnection,
+    private val wanda: WandaConnection,
     @Named("io") private val ioDispatcher: CoroutineDispatcher
 ) : SystemRepository, AppDataProbe {
 
@@ -143,7 +144,7 @@ class SystemRepositoryImpl(
         packageName: String,
         execution: PrivilegeExecutionContext,
     ): Result<Unit> = withContext(ioDispatcher) {
-        runGatewayAction { it.forceStopApp(packageName, execution) }
+        runGatewayAction(wandaAction = { wandaActions.forceStop(packageName) }) { it.forceStopApp(packageName, execution) }
     }
 
     // Root-gated rather than routed through runGatewayAction, and deliberately so: no other
@@ -158,7 +159,7 @@ class SystemRepositoryImpl(
     ): Result<Long?> = withContext(ioDispatcher) {
         if (!activeGatewayResolver.canSelectRoot()) {
             return@withContext Result.failure(
-                Exception("Clearing one app's cache requires Root. Shizuku can clear caches across the device; Dhizuku cannot clear caches.")
+                Exception("Clearing one app's cache requires Root. Use Clear All Cache on Home to trim device caches with Shizuku or Wanda.")
             )
         }
         measuringCacheFreed({ storageStats.cacheBytes(packageName) }) {
@@ -179,7 +180,7 @@ class SystemRepositoryImpl(
             // `null` is the no-usage-access case. Root goes on to sweep the directories by name;
             // Shizuku has no such rung and fails with a message naming the permission.
             val target = before?.let { storageStats.cacheTrimTargetBytes(it) }
-            runGatewayAction { it.clearAllCaches(target, execution) }
+            runGatewayAction(wandaAction = { wandaActions.clearAllCaches(target) }) { it.clearAllCaches(target, execution) }
         }
     }
 
@@ -221,7 +222,7 @@ class SystemRepositoryImpl(
         packageName: String,
         execution: PrivilegeExecutionContext,
     ): Result<Unit> = withContext(ioDispatcher) {
-        runGatewayAction { it.clearAppData(packageName, execution) }
+        runGatewayAction(wandaAction = { wandaActions.clearData(packageName) }) { it.clearAppData(packageName, execution) }
     }
 
     override suspend fun setAppDisabled(
@@ -261,14 +262,14 @@ class SystemRepositoryImpl(
         isRestricted: Boolean,
         execution: PrivilegeExecutionContext,
     ): Result<Unit> = withContext(ioDispatcher) {
-        runGatewayAction { it.setAppRestricted(packageName, isRestricted, execution) }
+        runGatewayAction(wandaAction = { wandaActions.restrict(packageName, isRestricted) }) { it.setAppRestricted(packageName, isRestricted, execution) }
     }
 
     override suspend fun uninstallApp(
         packageName: String,
         execution: PrivilegeExecutionContext,
     ): Result<Unit> = withContext(ioDispatcher) {
-        runGatewayAction { it.uninstallApp(packageName, execution) }
+        runGatewayAction(wandaAction = { wandaActions.uninstall(packageName) }) { it.uninstallApp(packageName, execution) }
     }
 
     override suspend fun rebootDevice(
@@ -327,12 +328,10 @@ class SystemRepositoryImpl(
     ): Result<Unit> = withContext(ioDispatcher) {
         // Resolve once. A preference/availability change during a copy cannot move its cleanup
         // onto another provider, and a failed or uncertain copy is never replayed elsewhere.
-        runGatewayAction { gateway ->
-            readStaging.copy(
-                sourcePath, destination, maxBytes, execution,
-                isRoot = gateway === rootGateway,
-                execute = gateway::executeShellCommand,
-            )
+        resultPreservingCancellation {
+            val mode = activeGatewayResolver.resolve().getOrThrow()
+            readStaging.copy(sourcePath, destination, maxBytes, execution,
+                isRoot = mode == PrivilegeMode.ROOT, execute = commandsFor(mode))
             Result.success(Unit)
         }
     }
@@ -361,7 +360,7 @@ class SystemRepositoryImpl(
         permissionName: String,
         execution: PrivilegeExecutionContext,
     ): Result<Unit> = withContext(ioDispatcher) {
-        runGatewayAction { it.grantPermission(packageName, permissionName, execution) }
+        runGatewayAction(wandaAction = { wandaActions.permission(packageName, permissionName, true) }) { it.grantPermission(packageName, permissionName, execution) }
     }
 
     override suspend fun revokePermission(
@@ -369,7 +368,7 @@ class SystemRepositoryImpl(
         permissionName: String,
         execution: PrivilegeExecutionContext,
     ): Result<Unit> = withContext(ioDispatcher) {
-        runGatewayAction { it.revokePermission(packageName, permissionName, execution) }
+        runGatewayAction(wandaAction = { wandaActions.permission(packageName, permissionName, false) }) { it.revokePermission(packageName, permissionName, execution) }
     }
 
     // --- Per-component control -------------------------------------------------------------
@@ -427,11 +426,27 @@ class SystemRepositoryImpl(
         }
     }
 
+    private fun commandsFor(mode: PrivilegeMode): suspend (String, PrivilegeExecutionContext) -> Result<Pair<Int, String?>> =
+        when (mode) {
+            PrivilegeMode.ROOT -> rootGateway::executeShellCommand
+            PrivilegeMode.SHIZUKU -> shizukuGateway::executeShellCommand
+            PrivilegeMode.DHIZUKU -> dhizukuGateway::executeShellCommand
+            PrivilegeMode.WANDA -> { command, execution ->
+                val timeout = execution.commandTimeout?.inWholeMilliseconds ?: 120_000L
+                resultPreservingCancellation {
+                    Result.success(wanda.execute(context, command, timeout.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()))
+                }
+            }
+            PrivilegeMode.NONE -> error("No active gateway")
+        }
+
     override suspend fun executeShellCommand(
         command: String,
         execution: PrivilegeExecutionContext,
     ): Result<Pair<Int, String?>> = withContext(ioDispatcher) {
-        runGatewayAction { it.executeShellCommand(command, execution) }
+        resultPreservingCancellation {
+            commandsFor(activeGatewayResolver.resolve().getOrThrow())(command, execution)
+        }
     }
 
     /**
@@ -521,16 +536,7 @@ class SystemRepositoryImpl(
     private suspend fun measureSelectedCapability(mode: PrivilegeMode, command: String): Boolean =
         withContext(ioDispatcher) {
             // The result belongs to this provider; a newer preference must not redirect the probe.
-            val gateway: SystemGateway = when (mode) {
-                PrivilegeMode.ROOT -> rootGateway
-                PrivilegeMode.SHIZUKU -> shizukuGateway
-                PrivilegeMode.DHIZUKU -> dhizukuGateway
-                PrivilegeMode.WANDA -> return@withContext false
-                PrivilegeMode.NONE -> error("A capability measurement requires a selected provider")
-            }
-            measuredCapability(resultPreservingCancellation {
-                gateway.executeShellCommand(command, PrivilegeExecutionContext())
-            })
+            measuredCapability(commandsFor(mode)(command, PrivilegeExecutionContext()))
         }
 
     override suspend fun measureDataClass(

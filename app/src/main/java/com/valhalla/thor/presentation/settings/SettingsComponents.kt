@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
@@ -69,6 +70,7 @@ internal fun SettingsIconBox(
     modifier: Modifier = Modifier,
     /** Error colours, for a row that *does* something destructive rather than storing a preference. */
     destructive: Boolean = false,
+    iconTint: Color? = null,
 ) {
     Box(
         modifier = modifier
@@ -84,7 +86,7 @@ internal fun SettingsIconBox(
             painter = painterResource(icon),
             contentDescription = null,
             modifier = Modifier.size(20.dp),
-            tint = if (destructive) MaterialTheme.colorScheme.onErrorContainer
+            tint = iconTint ?: if (destructive) MaterialTheme.colorScheme.onErrorContainer
             else MaterialTheme.colorScheme.primary
         )
     }
@@ -115,6 +117,7 @@ internal fun SettingsClickRow(
     destructive: Boolean = false,
     /** The `›` affordance. On for a row that navigates, off for one that acts in place. */
     showChevron: Boolean = false,
+    iconTint: Color? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -127,7 +130,7 @@ internal fun SettingsClickRow(
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SettingsIconBox(icon, destructive = destructive)
+        SettingsIconBox(icon, destructive = destructive, iconTint = iconTint)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             RowTitle(title)
@@ -252,6 +255,7 @@ internal fun SettingsPickerRow(
     highlighted: Boolean = false,
     /** Keep the complete copy and choice labels readable at larger text sizes. */
     wrapText: Boolean = false,
+    iconTint: Color? = null,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     Column(
@@ -262,7 +266,7 @@ internal fun SettingsPickerRow(
             .padding(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SettingsIconBox(icon)
+            SettingsIconBox(icon, iconTint = iconTint)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 RowTitle(title, maxLines = if (wrapText) Int.MAX_VALUE else 1)

@@ -71,6 +71,11 @@ enum class SettingsRowId(
 ) {
     // ── Appearance ──────────────────────────────────────────────────────────────────────────────
     THEME(SettingsCategory.APPEARANCE, R.string.theme, R.string.theme_desc),
+    FONTS(
+        SettingsCategory.APPEARANCE,
+        R.string.customization_fonts,
+        R.string.customization_fonts_desc,
+    ),
     GRID_DENSITY(SettingsCategory.APPEARANCE, R.string.grid_density, R.string.grid_density_desc),
     ANIMATION_INTENSITY(
         SettingsCategory.APPEARANCE,
@@ -104,10 +109,8 @@ enum class SettingsRowId(
     ),
 
     // ── Customization ───────────────────────────────────────────────────────────────────────────
-    FONTS(
-        SettingsCategory.CUSTOMIZATION,
-        R.string.customization_fonts,
-        R.string.customization_fonts_desc,
+    APP_FINGERPRINTS(
+        SettingsCategory.CUSTOMIZATION, R.string.show_app_fingerprints, R.string.show_app_fingerprints_desc,
     ),
     COMBINED_APP_LISTS(
         SettingsCategory.CUSTOMIZATION,
@@ -136,6 +139,9 @@ enum class SettingsRowId(
     ),
 
     // ── Freezer ─────────────────────────────────────────────────────────────────────────────────
+    BULK_FREEZER_BOTH_APP_TYPES(
+        SettingsCategory.FREEZER, R.string.bulk_freezer_both_app_types, R.string.bulk_freezer_both_app_types_desc,
+    ),
     AUTO_FREEZE(SettingsCategory.FREEZER, R.string.auto_freeze, R.string.auto_freeze_desc),
     SUSPEND_INSTEAD_OF_FREEZE(
         SettingsCategory.FREEZER,
@@ -286,12 +292,13 @@ internal val PrivilegeMode.labelRes: Int
         PrivilegeMode.NONE -> R.string.settings_engine_none
     }
 
+@androidx.compose.runtime.Composable
 @DrawableRes
 internal fun PrivilegeMode.iconRes(): Int = when (this) {
     PrivilegeMode.ROOT -> R.drawable.magisk_icon
     PrivilegeMode.SHIZUKU -> R.drawable.shizuku
     PrivilegeMode.DHIZUKU -> R.drawable.dhizuku
-    PrivilegeMode.WANDA -> R.drawable.bolt
+    PrivilegeMode.WANDA -> VisionTab.WADB.icon
     PrivilegeMode.NONE -> R.drawable.shield
 }
 

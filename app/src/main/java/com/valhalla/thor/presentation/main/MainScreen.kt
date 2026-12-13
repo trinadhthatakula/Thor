@@ -132,6 +132,7 @@ import com.valhalla.thor.presentation.settings.SettingsCategory
 import com.valhalla.thor.presentation.settings.SettingsCategoryScreen
 import com.valhalla.thor.presentation.settings.SettingsDetailPlaceholder
 import com.valhalla.thor.presentation.settings.SettingsRowId
+import com.valhalla.thor.presentation.settings.VisionSettingsScreen
 import com.valhalla.thor.presentation.settings.SettingsScreen
 import com.valhalla.thor.presentation.settings.SettingsViewModel
 import com.valhalla.thor.presentation.backup.AppBackupSheet
@@ -254,6 +255,8 @@ internal fun replaceRestoredTaskAliases(
 fun MainScreen(
     startDestination: AppDestinations,
     pendingRestoreUri: String?,
+    openWadb: Boolean,
+    onWadbOpened: () -> Unit,
     mainViewModel: MainViewModel = koinViewModel(),
     homeViewModel: HomeViewModel = koinViewModel(),
     appListViewModel: AppListViewModel = koinViewModel(),
@@ -311,6 +314,14 @@ fun MainScreen(
     }
 
     val currentBackStack = backStacks[activeTab] ?: homeBackStack
+    fun openVisionSettings() {
+        if (currentBackStack.lastOrNull() != ThorRoute.VisionSettings) {
+            currentBackStack.add(ThorRoute.VisionSettings)
+        }
+    }
+    LaunchedEffect(openWadb) {
+        if (openWadb) openVisionSettings()
+    }
     val currentBackStackState by rememberUpdatedState(currentBackStack)
     val taskNavigationTargets: TaskNavigationTargets = koinInject()
     val taskQueueRepository: TaskQueueRepository = koinInject()
@@ -717,6 +728,7 @@ fun MainScreen(
                 val entryProvider = entryProvider<NavKey> {
                     entry<ThorRoute.Home> {
                         HomeScreen(
+                            onOpenVisionSettings = ::openVisionSettings,
                             viewModel = homeViewModel,
                             onNavigateToApps = {
                                 activeDestination = AppDestinations.APPS
@@ -877,6 +889,7 @@ fun MainScreen(
                         )
                     ) {
                         SettingsScreen(
+                            onOpenVisionSettings = ::openVisionSettings,
                             viewModel = settingsViewModel,
                             // Gated on the pane directive, never on isWideScreen — the two are in scope
                             // four lines apart above and the comment there exists because this mistake
@@ -916,6 +929,13 @@ fun MainScreen(
                         )
                     }
 
+                    entry<ThorRoute.VisionSettings> {
+                        VisionSettingsScreen(
+                            openWadb = openWadb,
+                            onWadbOpened = onWadbOpened,
+                            onBack = { currentBackStack.removeLastOrNull() },
+                        )
+                    }
                     entry<ThorRoute.Queue> {
                         QueueScreen(
                             onBack = { currentBackStack.removeLastOrNull() },

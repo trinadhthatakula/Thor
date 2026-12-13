@@ -6,8 +6,8 @@ package com.valhalla.thor.data.wanda
 import android.content.pm.PackageManager
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
-import com.valhalla.thor.data.freezer.PrivilegeSweepSurfaceLauncher
 import com.valhalla.thor.data.freezer.CrossUserFreezer
+import com.valhalla.thor.data.freezer.PrivilegeSweepSurfaceLauncher
 import com.valhalla.thor.data.source.local.SuspensionMarkers
 import com.valhalla.thor.data.source.local.thorUserId
 import com.valhalla.thor.domain.model.BulkOp
@@ -49,7 +49,7 @@ class WandaFreezerIntegrationTest {
 
     @Test fun currentUserFreezerAndHomeReinstall() = runBlocking {
         assumeTrue(args.getString("wandaFixture") == "true")
-        withWanda { connection ->
+        withWanda(koin) { connection ->
             val repo = koin.get<SystemRepository>()
             val original = pm.getApplicationEnabledSetting(fixture)
             assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, original)
@@ -81,9 +81,28 @@ class WandaFreezerIntegrationTest {
         }
     }
 
+    @Test fun wandaCanUnfreezeAnAppFrozenByRoot() = runBlocking {
+        assumeTrue(args.getString("wandaRootFixture") == "true")
+        withWanda(koin) {
+            val prefs = koin.get<PreferenceRepository>()
+            val privileges = koin.get<PrivilegeStateProvider>()
+            suspend fun select(mode: PrivilegeMode) {
+                prefs.setPrivilegeMode(mode)
+                withTimeout(20_000) { privileges.state.first { it.isReady && it.active == mode } }
+            }
+            assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, pm.getApplicationEnabledSetting(fixture))
+            select(PrivilegeMode.ROOT)
+            sweep(PrivilegeSweepOperation.FREEZE, FreezerMode.FREEZE)
+            assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER, pm.getApplicationEnabledSetting(fixture))
+            select(PrivilegeMode.WANDA)
+            sweep(PrivilegeSweepOperation.UNFREEZE)
+            assertTrue(pm.getApplicationInfo(fixture, 0).enabled)
+        }
+    }
+
     @Test fun profileShortcutAndTileToggle() = runBlocking {
         assumeTrue(args.getString("wandaWatchlistFixture") == "true")
-        withWanda {
+        withWanda(koin) {
             val watchlist = koin.get<FreezerRepository>()
             check(watchlist.getAllPackageNames().isEmpty()) { "Use an empty emulator watchlist" }
             val profiles = koin.get<FreezeProfileRepository>()
@@ -110,7 +129,7 @@ class WandaFreezerIntegrationTest {
     @Test fun secondaryUserFreezerPreservesPrimaryState() = runBlocking {
         val id = args.getString("wandaSecondaryUser")?.toIntOrNull()
         assumeTrue(id != null && args.getString("wandaFixture") == "true")
-        withWanda {
+        withWanda(koin) {
             val freezer = koin.get<CrossUserFreezer>()
             val workProfile = args.getString("wandaWorkProfile") == "true"
             val profileName = if (workProfile) "WandaWorkProfileTest" else "WandaFreezerTest"
@@ -127,20 +146,6 @@ class WandaFreezerIntegrationTest {
             assertFalse(pm.isPackageSuspended(fixture))
             sweep(PrivilegeSweepOperation.UNSUSPEND, user = user)
             assertFalse(fixtureState().isSuspended)
-        }
-    }
-
-    private suspend fun withWanda(action: suspend (WandaConnection) -> Unit) {
-        val connection = koin.get<WandaConnection>()
-        val prefs = koin.get<PreferenceRepository>()
-        val original = prefs.userPreferences.first().preferredPrivilegeMode
-        assertTrue("Connect the paired test installation", connection.connect())
-        try {
-            prefs.setPrivilegeMode(PrivilegeMode.WANDA)
-            withTimeout(20_000) { koin.get<PrivilegeStateProvider>().state.first { it.isReady && it.active == PrivilegeMode.WANDA } }
-            action(connection)
-        } finally {
-            prefs.setPrivilegeMode(original)
         }
     }
 

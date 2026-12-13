@@ -11,11 +11,14 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
+import com.valhalla.thor.data.wanda.WandaConnection
+import com.valhalla.thor.data.wanda.installApks
 import androidx.core.net.toUri
 import com.valhalla.bypass.Bypass
 import com.valhalla.thor.data.ACTION_INSTALL_STATUS
 import com.valhalla.thor.data.gateway.RootSystemGateway
 import com.valhalla.thor.data.receivers.InstallReceiver
+import com.valhalla.thor.data.source.local.installSessionCreateCommand
 import com.valhalla.thor.data.source.local.SessionApk
 import com.valhalla.thor.data.source.local.installViaSessionCommand
 import com.valhalla.thor.data.source.local.privileged.InstallerHandle
@@ -97,6 +100,7 @@ class InstallerRepositoryImpl(
     // UI hand-off, so it stays on main. Note this is plain Main, not Main.immediate.
     @Named("main") private val mainDispatcher: CoroutineDispatcher,
     private val packageOperationBarrier: PackageOperationBarrier,
+    private val wanda: WandaConnection,
 ) : InstallerRepository {
 
     /** Production uses the primary constructor's required barrier; isolated callers retain this seam. */
@@ -113,7 +117,7 @@ class InstallerRepositoryImpl(
     ) : this(
         context, eventBus, rootGateway, shizukuReflector, preferenceRepository, obbInstaller,
         packageOperationCoordinator, ioDispatcher, mainDispatcher,
-        PackageOperationBarrier { _, _ -> false },
+        PackageOperationBarrier { _, _ -> false }, WandaConnection(context),
     )
 
     // The in-process installer. Its sessions are created by Thor's own uid, so the platform's
@@ -223,6 +227,24 @@ class InstallerRepositoryImpl(
                     }
 
                     when (mode) {
+                        InstallMode.WANDA -> {
+                            eventBus.emit(InstallState.Installing(0f))
+                            val tempDir = File(context.cacheDir, "install_wanda_${UUID.randomUUID()}")
+                            try {
+                                val files = stageInstallSet(staged, tempDir)
+                                check(!files.isNullOrEmpty()) { "Could not stage the selected APKs" }
+                                val create = installSessionCreateCommand(
+                                    thorUserId, canDowngrade, grantAllPermissions
+                                        ?: preferenceRepository.shouldGrantAllPermissionsOnInstall(),
+                                    preferenceRepository.getInstallerArg(), bypassLowTargetSdkBlock,
+                                )
+                                wanda.installApks(context, files.map { it.file }, create)
+                                onSessionTerminal(InstallState.Success)
+                            } finally {
+                                tempDir.deleteRecursively()
+                            }
+                        }
+
                         InstallMode.ROOT -> {
                             installWithRoot(
                                 staged,
@@ -394,14 +416,17 @@ class InstallerRepositoryImpl(
                         when (awaitInstalled(packageName, stampBefore, sessionTerminal)) {
                             InstallWait.INSTALLED ->
                                 when (val placement = obbInstaller.place(staged.file, packageName, execution)) {
-                                    is ObbPlacement.Failed -> eventBus.emit(
-                                        InstallState.Error(
-                                            UiText.DynamicString(
-                                                "$name installed, but its game data could not be " +
-                                                    "placed: ${placement.reason}"
+                                    is ObbPlacement.Failed -> {
+                                        eventBus.emit(
+                                            InstallState.Error(
+                                                UiText.DynamicString(
+                                                    "$name installed, but its game data could not be " +
+                                                        "placed: ${placement.reason}"
+                                                )
                                             )
                                         )
-                                    )
+                                        return@operation
+                                    }
 
                                     is ObbPlacement.Placed, ObbPlacement.NotNeeded -> Unit
                                 }
@@ -412,16 +437,20 @@ class InstallerRepositoryImpl(
                             // under one of its consequences.
                             InstallWait.FAILED -> Unit
 
-                            InstallWait.UNCONFIRMED -> eventBus.emit(
-                                InstallState.Error(
-                                    UiText.DynamicString(
-                                        "Thor could not confirm $name finished installing, so its game " +
-                                            "data was not placed. Install it again to place the game data."
+                            InstallWait.UNCONFIRMED -> {
+                                eventBus.emit(
+                                    InstallState.Error(
+                                        UiText.DynamicString(
+                                            "Thor could not confirm $name finished installing, so its game " +
+                                                "data was not placed. Install it again to place the game data."
+                                        )
                                     )
                                 )
-                            )
+                                return@operation
+                            }
                         }
                     }
+                    if (mode == InstallMode.WANDA) eventBus.emit(InstallState.Success)
                 }
             } catch (e: Throwable) {
                 e.rethrowIfPrivilegeExecutionFailure()

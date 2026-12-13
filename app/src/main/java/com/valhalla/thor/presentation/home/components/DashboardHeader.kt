@@ -40,6 +40,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import com.valhalla.thor.presentation.settings.VisionTab
 import com.valhalla.thor.R
 import com.valhalla.thor.domain.model.AppListType
 import com.valhalla.thor.domain.model.PrivilegeMode
@@ -253,7 +255,7 @@ private fun StatusIcon(
     onClick: () -> Unit
 ) {
     val (icon, color) = when (activeMode) {
-        PrivilegeMode.WANDA -> R.drawable.bolt to MaterialTheme.colorScheme.primary
+        PrivilegeMode.WANDA -> VisionTab.WADB.icon to Color.Unspecified
         PrivilegeMode.ROOT -> R.drawable.magisk_icon to MaterialTheme.colorScheme.primary
         PrivilegeMode.SHIZUKU -> R.drawable.shizuku to MaterialTheme.colorScheme.primary
         PrivilegeMode.DHIZUKU -> R.drawable.dhizuku to MaterialTheme.colorScheme.primary

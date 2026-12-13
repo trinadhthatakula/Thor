@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import com.valhalla.thor.R
+import com.valhalla.thor.presentation.utils.ApkFingerprint
 import com.valhalla.thor.domain.model.AppClickAction
 import com.valhalla.thor.domain.model.AppInfo
 import com.valhalla.thor.domain.model.freezeNeedsConfirmation
@@ -638,7 +639,8 @@ private fun AppHeader(
                     textColor = textColor
                 )
             }
-            AppVersionChip(appInfo, baseApkSha256)
+            AppVersionChip(appInfo)
+            ApkFingerprint(baseApkSha256)
         }
 
         Spacer(Modifier.height(12.dp))

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sett_edit">Sett Edit</string>
-    <string name="sett_builtin_desc">编辑 Android 设置并查看设备属性。需要 Root 或 Shizuku。</string>
+    <string name="sett_builtin_desc">编辑 Android 设置并查看设备属性。需要 Wanda、Root 或 Shizuku。</string>
     <string name="sett_builtin">Thor 内置</string>
     <string name="sett_open">打开</string>
-    <string name="sett_unavailable">Sett Edit 需要 Root 或 Shizuku。选择 Dhizuku 时不可用。</string>
+    <string name="sett_unavailable">Sett Edit 需要 Wanda、Root 或 Shizuku。选择 Dhizuku 时不可用。</string>
     <string name="sett_values">值</string>
     <string name="sett_history">历史记录</string>
     <string name="sett_system">System</string>

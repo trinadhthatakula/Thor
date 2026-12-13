@@ -3,6 +3,8 @@
 
 package com.valhalla.thor.presentation.installer
 
+import com.valhalla.thor.presentation.settings.VisionTab
+import com.valhalla.thor.presentation.utils.ApkFingerprint
 import com.valhalla.thor.presentation.utils.ApkVersionText
 import com.valhalla.thor.presentation.utils.apkVersionCode
 import android.content.BroadcastReceiver
@@ -192,36 +194,42 @@ internal fun LegacyInstallConfirmationDialog(
 
 @Composable
 internal fun InstallerVersions(state: InstallState.ReadyToInstall) {
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (state.isUpdate) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (state.isUpdate) {
+                InstallerVersion(
+                    label = stringResource(R.string.installed_label),
+                    version = state.oldVersion ?: "—",
+                    code = state.oldVersionCode,
+                    incoming = false,
+                )
+            }
             InstallerVersion(
-                label = stringResource(R.string.installed_label),
-                version = state.oldVersion ?: "—",
-                code = state.oldVersionCode,
-                sha256 = state.oldBaseApkSha256,
-                incoming = false,
+                label = stringResource(if (state.isUpdate) R.string.new_version_label else R.string.version_prefix).trim(),
+                version = state.meta.version,
+                code = state.meta.versionCode,
+                incoming = true,
             )
         }
-        InstallerVersion(
-            label = stringResource(if (state.isUpdate) R.string.new_version_label else R.string.version_prefix).trim(),
-            version = state.meta.version,
-            code = state.meta.versionCode,
-            sha256 = state.meta.baseApkSha256,
-            incoming = true,
-        )
+        if (state.isUpdate) {
+            ApkFingerprint(state.oldBaseApkSha256, stringResource(R.string.installed_label) + " · SHA-256")
+            ApkFingerprint(state.meta.baseApkSha256, stringResource(R.string.new_version_label) + " · SHA-256")
+        } else {
+            ApkFingerprint(state.meta.baseApkSha256)
+        }
     }
 }
 
 @Composable
-private fun InstallerVersion(label: String, version: String, code: Long?, sha256: String?, incoming: Boolean) {
+private fun InstallerVersion(label: String, version: String, code: Long?, incoming: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = label,
@@ -231,12 +239,10 @@ private fun InstallerVersion(label: String, version: String, code: Long?, sha256
         ApkVersionText(
             version = version,
             versionCode = apkVersionCode(code),
-            sha256 = sha256,
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = if (incoming) FontWeight.Bold else FontWeight.Medium,
             ),
             color = if (incoming) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            copyChecksum = true,
             centered = true,
         )
     }
@@ -616,6 +622,7 @@ fun PortableInstaller(
                                 availableModes.forEach { mode ->
                                     val selected = mode == installerMode
                                     val icon = when (mode) {
+                                        InstallMode.WANDA -> VisionTab.WADB.icon
                                         InstallMode.ROOT -> R.drawable.magisk_icon
                                         InstallMode.SHIZUKU -> R.drawable.shizuku
                                         InstallMode.DHIZUKU -> R.drawable.dhizuku
@@ -623,6 +630,7 @@ fun PortableInstaller(
                                         InstallMode.EXTERNAL -> R.drawable.open_in
                                     }
                                     val label = when (mode) {
+                                        InstallMode.WANDA -> stringResource(R.string.wanda_name)
                                         InstallMode.NORMAL -> stringResource(R.string.install_mode_normal)
                                         InstallMode.SHIZUKU -> stringResource(R.string.install_mode_shizuku)
                                         InstallMode.DHIZUKU -> stringResource(R.string.install_mode_dhizuku)

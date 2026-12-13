@@ -23,7 +23,7 @@
     <string name="auto_reinstall">Автопереустановка приложений</string>
     <string name="auto_reinstall_desc">Автоматически сохранять Google Play Маркет в качестве официального установщика для работы фоновых обновлений</string>
     <string name="grant_all_permissions">Выдавать все разрешения при установке</string>
-    <string name="grant_all_permissions_desc">Выдавать запрошенные разрешения времени выполнения при установке с помощью Root или Shizuku. По умолчанию выключено; можно изменить для конкретной установки. При обновлениях выданные разрешения сохраняются.</string>
+    <string name="grant_all_permissions_desc">Выдавать запрошенные разрешения времени выполнения при установке с помощью Root, Wanda или Shizuku. По умолчанию выключено; можно изменить для конкретной установки. При обновлениях выданные разрешения сохраняются.</string>
     <string name="grant_all_permissions_install">Выдать все запрошенные разрешения</string>
     <string name="default_tab">Вкладка по умолчанию</string>
     <string name="default_tab_desc">Экран, который Thor открывает при запуске</string>
@@ -244,7 +244,7 @@
     <string name="action_permissions">Разрешения</string>
     <string name="permissions_search">Поиск разрешений…</string>
     <string name="permissions_read_only_title">Режим только для чтения</string>
-    <string name="permissions_read_only_desc">Для переключения разрешений требуется расширенный доступ (Root, Shizuku или Dhizuku). Сейчас разрешения открыты только для просмотра.</string>
+    <string name="permissions_read_only_desc">Для переключения разрешений требуется расширенный доступ (Wanda, Root, Shizuku или Dhizuku). Сейчас разрешения открыты только для просмотра.</string>
     <string name="permissions_sensitive_category">Конфиденциальные и времени выполнения</string>
     <string name="permissions_normal_category">Стандартные и обычные</string>
     <string name="permissions_signature_category">Системные и с проверкой подписи</string>
@@ -536,7 +536,7 @@
     <string name="legacy_install_confirm_title">Разрешить установку устаревшего APK?</string>
     <string name="legacy_install_confirm_message">%1$s (%2$s) предназначено для SDK %3$d, что ниже минимального SDK %4$d для установки. Обход этой защиты может поставить под угрозу устройство и данные. Старые приложения могут получать разрешения при установке согласно прежней модели разрешений. Продолжайте, только если доверяете этому APK. Исключение действует только для этой установки; проверки подписи, совместимости устройства и другие проверки Android сохраняются.</string>
     <string name="legacy_install_allow_once">Установить только сейчас</string>
-    <string name="legacy_install_unsupported">Установка устаревших APK требует Android 14 или новее и наличие Root или Shizuku. Обычный режим, Dhizuku и внешний установщик не поддерживают этот обход.</string>
+    <string name="legacy_install_unsupported">Установка устаревших APK требует Android 14 или новее и наличие Root, Wanda или Shizuku. Обычный режим, Dhizuku и внешний установщик не поддерживают этот обход.</string>
     <string name="install_downgrade_warning">Это понизит версию приложения.</string>
     <string name="install_downgrade_code_explainer">Код версии %1$s ниже установленного %2$s. Android определяет порядок обновлений по коду версии, а не по её названию — приложение может выглядеть новее, но всё равно считаться понижением версии.</string>
     <string name="install_update_warning">Существующее приложение будет обновлено.</string>
@@ -601,7 +601,7 @@
     <string name="error_unsafe_skipped">Пропущено: системное приложение НЕБЕЗОПАСНО или проверка безопасности не пройдена</string>
     <string name="error_self_skipped">Пропущено: Thor не может применить это к самому себе</string>
     <string name="error_parse_package">Не удалось проанализировать пакет.</string>
-    <string name="error_downgrade_privilege">Понижение версии поддерживается только при наличии привилегированного доступа (Root, Shizuku или Dhizuku).</string>
+    <string name="error_downgrade_privilege">Понижение версии поддерживается только при наличии привилегированного доступа (Root, Wanda, Shizuku или Dhizuku).</string>
     <string name="support_thor">Поддержать Thor</string>
     <string name="support_already_support">Я уже поддерживаю Thor</string>
     <string name="support_developer">Поддержать разработчика</string>
@@ -718,8 +718,8 @@
     <string name="export_list_share">Поделиться списком</string>
     <string name="export_list_empty">В этом списке нет приложений для экспорта</string>
     <string name="export_list_failed">Не удалось сохранить список</string>
-    <string name="clear_all_caches_requires_usage_access">Shizuku не может очистить кэш всех приложений без доступа к статистике использования. Системе Android нужно указать, сколько байт освободить, и только это разрешение позволяет измерить объём кэша. Предоставьте Thor доступ к статистике использования в настройках и повторите попытку.</string>
-    <string name="clear_all_caches_unsupported_dhizuku">Dhizuku не может очищать кэш. У его процесса владельца устройства нет системного разрешения Android на очистку кэша, а в Device Owner API нет аналога. Переключитесь на Root или Shizuku.</string>
+    <string name="clear_all_caches_requires_usage_access">Предоставьте Thor доступ к статистике использования в настройках, чтобы измерить объём кэша для очистки.</string>
+    <string name="clear_all_caches_unsupported_dhizuku">Dhizuku не может очищать кэш. У его процесса владельца устройства нет системного разрешения Android на очистку кэша, а в Device Owner API нет аналога. Переключитесь на Wanda, Root или Shizuku.</string>
     <string name="sweep_notification_title">Применение действий к приложениям</string>
     <string name="sweep_queued">Действия с приложениями добавлены в очередь</string>
     <string name="sweep_running">Выполняется %1$d из %2$d</string>
@@ -889,8 +889,8 @@
     <string name="task_log_item_cancelled">Отменено %1$s.</string>
     <string name="task_log_item_busy">Пропущено %1$s, так как оно используется другой операцией.</string>
     <string name="task_log_item_unknown">Не удалось подтвердить итоговое состояние %1$s.</string>
-    <string name="setting_requires_root_or_shizuku">Неактивно в текущем режиме. Требуется Root или Shizuku.</string>
-    <string name="force_stop_unsupported_dhizuku">Dhizuku не может принудительно останавливать приложения. Переключитесь на Root или Shizuku.</string>
+    <string name="setting_requires_root_or_shizuku">Неактивно в текущем режиме. Требуется Wanda, Root или Shizuku.</string>
+    <string name="force_stop_unsupported_dhizuku">Dhizuku не может принудительно останавливать приложения. Переключитесь на Wanda, Root или Shizuku.</string>
     <string name="dhizuku_clear_data_failed">Не удалось очистить данные этого приложения с помощью Dhizuku.</string>
     <string name="dhizuku_uninstall_failed">Не удалось удалить это приложение с помощью Dhizuku.</string>
     <string name="profile_assignment_also_freezer">Также добавить в заморозку</string>
@@ -963,4 +963,6 @@
     <string name="freezer_user_confirmation">Применить действие к %1$s в профиле «%2$s»?</string>
     <string name="freezer_user_unavailable">Выбранный пользователь недоступен. Показан текущий пользователь.</string>
     <string name="freezer_user_action_failed">Не удалось выполнить действие для этого пользователя.</string>
+    <string name="show_app_fingerprints">Показывать отпечатки приложений</string>
+    <string name="show_app_fingerprints_desc">Показывать отпечаток SHA-256 базового APK отдельно от версии.</string>
 </resources>

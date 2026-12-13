@@ -87,7 +87,7 @@ class PerUserCommandsTest {
         }
     }
 
-    // --- pm disable / pm enable ---
+    // --- pm disable-user / pm enable ---
 
     @Test
     fun `disabling and enabling both name the user`() {
@@ -102,20 +102,8 @@ class PerUserCommandsTest {
      */
     @Test
     fun `the verb follows the requested state`() {
-        assertTrue(setAppEnabledCommand(pkg, 10, isDisabled = true).startsWith("pm disable "))
-        assertTrue(setAppEnabledCommand(pkg, 10, isDisabled = false).startsWith("pm enable "))
-    }
-
-    /**
-     * `disable`, never `disable-user`. Only the root gateway builds this line and uid 0 may set the
-     * stronger COMPONENT_ENABLED_STATE_DISABLED; the Shizuku and Dhizuku helpers build their own
-     * `pm disable-user` because a shell-uid or device-owner caller is refused the stronger state.
-     * `startsWith("pm disable ")` above would pass for `pm disable-user` if the trailing space ever
-     * went missing, so the distinction is asserted rather than implied.
-     */
-    @Test
-    fun `disable is the strong state and not disable-user`() {
-        assertFalse(setAppEnabledCommand(pkg, 10, isDisabled = true).contains("disable-user"))
+        assertEquals("pm disable-user --user 10 $pkg", setAppEnabledCommand(pkg, 10, isDisabled = true))
+        assertEquals("pm enable --user 10 $pkg", setAppEnabledCommand(pkg, 10, isDisabled = false))
     }
 
     // --- pm uninstall: the one that used to hit every user at once ---

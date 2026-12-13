@@ -11,5 +11,7 @@ enum class PrivilegeMode {
     DHIZUKU,
     WANDA;
 
-    val canManageApps: Boolean get() = this == ROOT || this == SHIZUKU || this == DHIZUKU
+    val canManageApps: Boolean get() = this != NONE
+
+    val hasShellAccess: Boolean get() = this == ROOT || this == SHIZUKU || this == WANDA
 }

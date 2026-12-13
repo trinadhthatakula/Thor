@@ -12,7 +12,8 @@ enum class InstallMode {
     SHIZUKU,
     DHIZUKU,
     ROOT,
-    EXTERNAL
+    EXTERNAL,
+    WANDA
 }
 
 /**

@@ -115,12 +115,13 @@ class AppInfoDetailsViewModel(
         // root-shell lease, and grants made while this sheet is open must update its controls.
         viewModelScope.launch {
             privilegeState.state.collect { privileges ->
+                val useOtherProviders = privileges.isReady && privileges.active != PrivilegeMode.WANDA && privileges.active.canManageApps
                 _uiState.update {
                     it.copy(
-                        isRoot = privileges.isReady && privileges.active.canManageApps && privileges.root,
-                        isShizuku = privileges.isReady && privileges.active.canManageApps && privileges.shizuku,
+                        isRoot = useOtherProviders && privileges.root,
+                        isShizuku = useOtherProviders && privileges.shizuku,
                         isWanda = privileges.isReady && privileges.active == PrivilegeMode.WANDA,
-                        isDhizuku = privileges.isReady && privileges.active.canManageApps && privileges.dhizuku,
+                        isDhizuku = useOtherProviders && privileges.dhizuku,
                     )
                 }
             }

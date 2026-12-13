@@ -86,6 +86,7 @@ import com.valhalla.thor.presentation.widgets.FreezerPromptSnackbar
 import com.valhalla.thor.presentation.widgets.StatusChip
 import com.valhalla.thor.presentation.widgets.appHeaderIconGlowInset
 import com.valhalla.thor.R
+import com.valhalla.thor.presentation.utils.ApkFingerprint
 import com.valhalla.thor.presentation.common.OperationFeedbackHost
 import com.valhalla.thor.presentation.common.rememberOperationFeedback
 import com.valhalla.thor.domain.model.AppClickAction
@@ -104,7 +105,6 @@ import com.valhalla.thor.presentation.utils.getBloatRecommendationColors
 import com.valhalla.thor.presentation.utils.rememberBaseApkSha256
 import com.valhalla.thor.presentation.utils.ApkVersionText
 import com.valhalla.thor.presentation.utils.apkVersionCode
-import com.valhalla.thor.presentation.utils.shortApkFingerprint
 import com.valhalla.thor.presentation.widgets.AppVersionChip
 import com.valhalla.thor.util.AppLocale
 import kotlinx.coroutines.launch
@@ -726,7 +726,8 @@ private fun AppDetailsHeader(
                         textColor = chipTextColor
                     )
                 }
-                AppVersionChip(appInfo, baseApkSha256)
+                AppVersionChip(appInfo)
+                ApkFingerprint(baseApkSha256)
             }
         }
     }
@@ -777,12 +778,11 @@ private fun GeneralTabScreen(details: DetailedAppInfo, obbProbe: ObbProbe?, base
         item {
             InfoCard(
                 title = stringResource(R.string.info_app_version),
-                value = "${apkVersion(appInfo.versionName, appInfo.versionCode)} ${shortApkFingerprint(baseApkSha256)}",
+                value = apkVersion(appInfo.versionName, appInfo.versionCode),
             ) {
                 ApkVersionText(
                     version = appInfo.versionName,
                     versionCode = apkVersionCode(appInfo.versionCode),
-                    sha256 = baseApkSha256,
                     style = MaterialTheme.typography.bodyMedium.copy(fontFamily = LocalTechnicalFontFamily.current),
                     color = MaterialTheme.colorScheme.onSurface,
                 )

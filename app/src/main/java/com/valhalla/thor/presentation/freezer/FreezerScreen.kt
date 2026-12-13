@@ -143,8 +143,9 @@ fun FreezerScreen(
         val selected = users.selected
         key(selected?.serial) {
             if (selected == null) {
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
                 CurrentUserFreezerScreen(
-                    Modifier, viewModel, sharedTransitionScope, onAppAction, onMultiAppAction, onNavigateToQueue,
+                    Modifier, state, viewModel, sharedTransitionScope, onAppAction, onMultiAppAction, onNavigateToQueue,
                     userPicker = {
                         FreezerUserPicker(users.users, null, onScopeSelected,
                             Modifier.padding(horizontal = 24.dp))
@@ -170,16 +171,16 @@ fun FreezerScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CurrentUserFreezerScreen(
+internal fun CurrentUserFreezerScreen(
     modifier: Modifier,
-    viewModel: FreezerViewModel,
+    state: FreezerUiState,
+    viewModel: FreezerViewModel = koinViewModel(),
     sharedTransitionScope: SharedTransitionScope?,
     onAppAction: (AppClickAction) -> Unit,
     onMultiAppAction: (MultiAppAction) -> Unit,
     onNavigateToQueue: () -> Unit,
     userPicker: @Composable () -> Unit,
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val operationFeedback = rememberOperationFeedback()
     val profileAssignment: ProfileAssignmentViewModel = koinViewModel(key = "freezer-profile-assignment")
@@ -262,35 +263,37 @@ private fun CurrentUserFreezerScreen(
         }
     }
 
-    val displayedApps = remember(state.freezerApps, state.searchQuery, state.appListType) {
-        val filteredByType =
-            state.freezerApps.filter(state.appListType::includes)
-        val filtered = if (state.searchQuery.isBlank()) filteredByType
-        else filteredByType.filter {
+    val matchingApps = remember(state.freezerApps, state.searchQuery) {
+        val filtered = if (state.searchQuery.isBlank()) state.freezerApps
+        else state.freezerApps.filter {
             it.appName?.contains(state.searchQuery, ignoreCase = true) == true ||
                     it.packageName.contains(state.searchQuery, ignoreCase = true)
         }
         filtered.sortedBy { it.appName }
     }
 
+    val displayedApps = remember(matchingApps, state.appListType) {
+        matchingApps.filter(state.appListType::includes)
+    }
+
     // The bottom toolbar stays over the list; reserve its measured height for the thumb so it
     // remains draggable at the end of a long list. The minimum avoids a one-frame overlap while
     // the selected toolbar is first measured.
     val navigationClearance = LocalFloatingNavigationClearance.current
-    val hasSelection = state.multiSelection.isNotEmpty()
+    val selectedApps = remember(displayedApps, state.multiSelection) {
+        displayedApps.filter { it.packageName in state.multiSelection }
+    }
+    val hasSelection = selectedApps.isNotEmpty()
     var bottomToolbarHeightPx by remember(hasSelection) { mutableIntStateOf(0) }
     val scrollbarBottomInset = maxOf(
         if (hasSelection) 120.dp else 64.dp,
         with(LocalDensity.current) { bottomToolbarHeightPx.toDp() }
     ) + 24.dp + navigationClearance
 
-    // Apps the "Freeze all" / "Unfreeze all" toolbar acts on. These route through the
-    // shared batch action (MultiAppAction), which owns durable task navigation; the unsafe/UAD
-    // eligibility skip is applied once, centrally, by
-    // MainViewModel.performCountedFreeze. Unfreeze restores by each app's actual state.
-    // "Active" = freezable (enabled & not suspended); "frozen" = disabled OR suspended (GH#239).
-    val appsToFreeze = remember(state.freezerApps) { state.freezerApps.filter { it.isActive } }
-    val appsToUnfreeze = remember(state.freezerApps) { state.freezerApps.filter { it.isFrozen } }
+    // Only the unselected toolbar can span app types. Search and watchlist membership still apply.
+    val bulkTargets = if (state.bulkFreezerBothAppTypes) matchingApps else displayedApps
+    val appsToFreeze = remember(bulkTargets) { bulkTargets.filter { it.isActive } }
+    val appsToUnfreeze = remember(bulkTargets) { bulkTargets.filter { it.isFrozen } }
     val hasEnabled = appsToFreeze.isNotEmpty()
     val hasDisabled = appsToUnfreeze.isNotEmpty()
 
@@ -300,7 +303,7 @@ private fun CurrentUserFreezerScreen(
             is FreezerEvent.ShowToast ->
                 operationFeedback.show(
                     OperationMessage(event.message, event.isSuccess),
-                    allowSupport = freezerPrompt == null && state.multiSelection.isEmpty(),
+                    allowSupport = freezerPrompt == null && !hasSelection,
                 )
 
             is FreezerEvent.ShowFreezerPrompt ->
@@ -318,7 +321,7 @@ private fun CurrentUserFreezerScreen(
         }
     }
 
-    BackHandler(state.multiSelection.isNotEmpty()) {
+    BackHandler(hasSelection) {
         viewModel.clearSelection()
     }
 
@@ -326,7 +329,7 @@ private fun CurrentUserFreezerScreen(
         snackbarHost = {
             OperationFeedbackHost(
                 operationFeedback,
-                enabled = freezerPrompt == null && state.multiSelection.isEmpty(),
+                enabled = freezerPrompt == null && !hasSelection,
                 modifier = Modifier.padding(bottom = navigationClearance),
             )
         },
@@ -341,7 +344,7 @@ private fun CurrentUserFreezerScreen(
             Column(modifier = Modifier.fillMaxSize()) {
 
                 // --- Header ---
-                if (state.multiSelection.isNotEmpty()) {
+                if (hasSelection) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -357,7 +360,7 @@ private fun CurrentUserFreezerScreen(
                         Text(
                             text = stringResource(
                                 R.string.selected_count,
-                                state.multiSelection.size
+                                selectedApps.size
                             ),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
@@ -511,7 +514,7 @@ private fun CurrentUserFreezerScreen(
                                     app = app,
                                     isSelected = app.packageName in state.multiSelection,
                                     onClick = {
-                                        if (state.multiSelection.isNotEmpty())
+                                        if (hasSelection)
                                             viewModel.toggleSelection(app.packageName)
                                         else
                                             selectedPackageName = app.packageName
@@ -562,7 +565,7 @@ private fun CurrentUserFreezerScreen(
                                     app = app,
                                     isSelected = app.packageName in state.multiSelection,
                                     onClick = {
-                                        if (state.multiSelection.isNotEmpty())
+                                        if (hasSelection)
                                             viewModel.toggleSelection(app.packageName)
                                         else
                                             selectedPackageName = app.packageName
@@ -599,10 +602,7 @@ private fun CurrentUserFreezerScreen(
             )
 
             // Floating multi-select toolbar
-            if (state.multiSelection.isNotEmpty()) {
-                val selectedApps = remember(state.freezerApps, state.multiSelection) {
-                    state.freezerApps.filter { it.packageName in state.multiSelection }
-                }
+            if (hasSelection) {
                 FreezerSelectToolBox(
                     selected = selectedApps,
                     actionOrder = state.multiActionsOrder,
@@ -621,10 +621,10 @@ private fun CurrentUserFreezerScreen(
                         { profileAssignment.open(selectedApps) }
                     } else null,
                     onRemoveFromFreezer = {
-                        viewModel.removeFromFreezer(state.multiSelection)
+                        viewModel.removeFromFreezer(selectedApps.mapTo(mutableSetOf()) { it.packageName })
                     },
                     onSaveAsProfile = {
-                        openProfileEditor(NEW_PROFILE_ID, state.multiSelection, false)
+                        openProfileEditor(NEW_PROFILE_ID, selectedApps.mapTo(mutableSetOf()) { it.packageName }, false)
                         // Clear the selection only once the editor has the seed: the editor is a
                         // separate sheet, so leaving the Freezer in multi-select behind it means
                         // backing out lands on a toolbar for a selection the user has moved on from.
@@ -638,7 +638,7 @@ private fun CurrentUserFreezerScreen(
             }
 
             // Floating toolbar for Add, Freeze, Unfreeze
-            if (state.multiSelection.isEmpty()) {
+            if (!hasSelection) {
                 HorizontalFloatingToolbar(
                     expanded = true,
                     colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
@@ -858,7 +858,8 @@ private fun CurrentUserFreezerScreen(
             freezerMode = state.freezerMode,
             onFreezerModeChange = viewModel::setFreezerMode,
             onDismiss = { showSettingsSheet = false },
-            onUnfreezeAll = { onMultiAppAction(MultiAppAction.UnFreeze(appsToUnfreeze)) },
+            // This settings command explicitly restores the whole watchlist.
+            onUnfreezeAll = { onMultiAppAction(MultiAppAction.UnFreeze(state.freezerApps.filter { it.isFrozen })) },
             onPinAllToLauncher = viewModel::pinAllToLauncher,
             pinAllCount = state.freezerApps.count { !it.isSystem },
             onPinFreezeAllShortcut = { viewModel.pinBulkShortcut(freeze = true) },

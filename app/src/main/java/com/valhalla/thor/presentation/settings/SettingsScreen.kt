@@ -33,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -75,12 +76,13 @@ import org.koin.compose.koinInject
 fun SettingsScreen(
     onOpenCategory: (SettingsCategory, SettingsRowId?) -> Unit,
     onNavigateToQueue: () -> Unit,
+    onOpenVisionSettings: () -> Unit,
     selectedCategory: SettingsCategory? = null,
     viewModel: SettingsViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val prefs = state.prefs
-    val hasPrivilege = state.isRootAvailable || state.isShizukuAvailable || state.isDhizukuAvailable
+    val hasPrivilege = state.isRootAvailable || state.isShizukuAvailable || state.isDhizukuAvailable || state.isWandaAvailable
     val context = LocalContext.current
 
     val versionName = remember(context) {
@@ -240,6 +242,7 @@ fun SettingsScreen(
                     ?: availableModes.first()
                 SettingsPickerRow(
                     icon = activeMode.iconRes(),
+                    iconTint = if (activeMode == PrivilegeMode.WANDA) Color.Unspecified else null,
                     title = stringResource(R.string.active_engine),
                     subtitle = stringResource(R.string.active_engine_desc),
                     items = availableModes.map {
@@ -252,6 +255,7 @@ fun SettingsScreen(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                VisionSettingsRow(onClick = onOpenVisionSettings)
                 visibleCategories.forEach { category ->
                     SettingsClickRow(
                         icon = category.icon,
@@ -274,6 +278,7 @@ fun SettingsScreen(
             SettingsSearchResults(
                 query = query,
                 visibleCategories = visibleCategories,
+                onOpenVisionSettings = onOpenVisionSettings,
                 onOpenRow = { row -> onOpenCategory(row.category, row) }
             )
         }
@@ -349,7 +354,7 @@ private fun categorySummary(
             stringResource(R.string.settings_summary_customization)
         )
 
-        SettingsCategory.FREEZER -> if (!hasPrivilege && !state.isWandaAvailable) {
+        SettingsCategory.FREEZER -> if (!hasPrivilege) {
             listOf(stringResource(R.string.settings_summary_unprivileged))
         } else {
             buildList {
@@ -409,6 +414,7 @@ private fun categorySummary(
 private fun SettingsSearchResults(
     query: String,
     visibleCategories: List<SettingsCategory>,
+    onOpenVisionSettings: () -> Unit,
     onOpenRow: (SettingsRowId) -> Unit,
 ) {
     val matches = visibleCategories
@@ -418,7 +424,11 @@ private fun SettingsSearchResults(
             title.contains(query, ignoreCase = true) || keywords.contains(query, ignoreCase = true)
         }
 
-    if (matches.isEmpty()) {
+    val matchesVision = listOf(
+        R.string.vision_work_mode, R.string.vision_wireless_debugging, R.string.wanda_name,
+        R.string.vision_name, R.string.wadb_name, R.string.vadb_name,
+    ).any { stringResource(it).contains(query, ignoreCase = true) }
+    if (matches.isEmpty() && !matchesVision) {
         Text(
             text = stringResource(R.string.settings_search_no_results, query),
             style = MaterialTheme.typography.bodyMedium,
@@ -429,6 +439,7 @@ private fun SettingsSearchResults(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (matchesVision) VisionSettingsRow(onClick = onOpenVisionSettings)
         matches.forEach { (row, title, _) ->
             SettingsClickRow(
                 icon = row.category.icon,

@@ -86,6 +86,7 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun HomeScreen(
     onNavigateToApps: () -> Unit,
+    onOpenVisionSettings: () -> Unit,
     onNavigateToFreezer: () -> Unit,
     onNavigateToSuspendedApps: () -> Unit,
     onNavigateToQueue: () -> Unit,
@@ -126,13 +127,8 @@ fun HomeScreen(
     val isWideScreen = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val isExpanded = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
     val hasPrivilege = state.activePrivilegeMode?.canManageApps == true
-    // Root *or* Shizuku, which is wider than the `isRoot` this used to be. The tile no longer clears
-    // one app at a time — it runs `pm trim-caches`, and PackageManagerService gates that on
-    // CLEAR_APP_CACHE, a permission the shell uid holds. Dhizuku commands run as the owner app,
-    // which lacks that permission, and the device-owner API has no equivalent.
-    val canClearCache = state.activePrivilegeMode == PrivilegeMode.ROOT ||
-        state.activePrivilegeMode == PrivilegeMode.SHIZUKU
-    val reinstallVisible = (hasPrivilege || state.activePrivilegeMode == PrivilegeMode.WANDA) &&
+    val canClearCache = state.activePrivilegeMode?.hasShellAccess == true
+    val reinstallVisible = hasPrivilege &&
         state.unknownInstallerCount > 0 && state.showReinstallCard
     // Both optional tiles hidden with no privilege leaves the bento with nothing to draw, so the
     // spacer that separates it from the summary row goes with it rather than leaving a bare gap.
@@ -443,7 +439,10 @@ fun HomeScreen(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    WandaModePanel(state, viewModel::onPrivilegeModeChanged)
+                    WandaModePanel(state, viewModel::onPrivilegeModeChanged) {
+                        showPrivilegeSheet = false
+                        onOpenVisionSettings()
+                    }
                     if (!Wadb.isSupported()) Text(stringResource(R.string.privilege_check_desc))
                     RootRefreshNotice(status = state.rootAvailability.refreshStatus)
 

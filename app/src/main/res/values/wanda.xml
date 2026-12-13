@@ -2,8 +2,21 @@
 <resources>
     <string name="wanda_name" translatable="false">Wanda</string>
     <string name="wanda_title">Vision work mode · Wanda</string>
+    <string name="vision_work_mode">Vision work mode</string>
+    <string name="vadb_coming_soon">Coming soon</string>
+    <string name="vision_wireless_debugging">Wireless debugging</string>
+    <string name="wadb_name" translatable="false">WADB</string>
+    <string name="vadb_name" translatable="false">VADB</string>
+    <string name="vision_name" translatable="false">Vision</string>
     <string name="wanda_unsupported">Pairing in Thor requires Android 12 or later.</string>
     <string name="wanda_intro">In Developer options, open Wireless debugging and choose Pair device with pairing code. Reply to the Thor notification or enter the code in split screen.</string>
+    <string name="wanda_developer_options_off">Developer options are off. Turn them on to use wireless debugging.</string>
+    <string name="wanda_check_developer_options">Check Developer options and turn on Wireless debugging to connect.</string>
+    <string name="wanda_supported_features">Supported features</string>
+    <string name="wanda_freeze_actions">Freeze and unfreeze apps</string>
+    <string name="wanda_suspend_actions">Suspend and unsuspend apps</string>
+    <string name="wanda_user_profiles">Freezer for other users and work profiles</string>
+    <string name="wanda_pairing">Pairing…</string>
     <string name="wanda_pair">Pair in Thor</string>
     <string name="wanda_search">Waiting for the Android pairing dialog…</string>
     <string name="wanda_code">Six-digit pairing code</string>
@@ -15,6 +28,11 @@
     <string name="wanda_attention">Check Wi-Fi and Wireless debugging. Retry discovery or enter the connection port from the main Wireless debugging screen.</string>
     <string name="wanda_port">Connection port (optional)</string>
     <string name="wanda_disconnect">Disconnect</string>
+    <string name="wanda_auto_connections">Automatic connections</string>
+    <string name="wanda_auto_connect">Auto-connect on app start</string>
+    <string name="wanda_auto_connect_desc">Reconnect when Thor opens and wireless debugging is on.</string>
+    <string name="wanda_auto_connect_only_without_privilege">Connect only when no other privilege is available</string>
+    <string name="wanda_recover_desc">Try to reconnect after the device restarts.</string>
     <string name="wanda_recover">Reconnect after restart</string>
     <string name="wanda_forget">Delete Thor’s local key and turn off recovery? You can also remove Thor from Android’s list of paired devices.</string>
     <string name="wanda_permission">Allow local network in app settings</string>
@@ -23,4 +41,7 @@
     <string name="wanda_installed">%1$s is installed for user %2$d.</string>
     <string name="wanda_absent">%1$s is absent for user %2$d.</string>
     <string name="wanda_unverified">Could not verify %1$s for user %2$d.</string>
+    <string name="wanda_uninstall_current_user">Uninstall for user %1$d</string>
+    <string name="wanda_permissions_ops">Runtime permissions, App Ops and background restrictions</string>
+    <string name="wanda_shared_files">Shared-storage backup and OBB game data, where accessible</string>
 </resources>

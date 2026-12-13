@@ -103,10 +103,13 @@ class WandaPairingService : Service() {
             return
         }
         current.value = PairingPrompt(R.string.wanda_code, port, submitting = true, active = true)
-        manager.cancel(PROMPT_ID)
+        // Android extends an inline reply's lifetime until the app posts an update. A bare
+        // cancel here can leave System UI showing the submitted code even after pairing ends.
+        manager.notify(PROMPT_ID, notification(PROMPT, R.string.wanda_pairing)
+            .setOnlyAlertOnce(true).setTimeoutAfter(10_000).build())
         scope.launch {
             try {
-                connection.pair(port, code)
+                connection.pairAndConnect(port, code)
                 finish()
             } catch (cancel: CancellationException) {
                 throw cancel
@@ -118,9 +121,9 @@ class WandaPairingService : Service() {
 
     private fun notification(channel: String, message: Int): Notification.Builder {
         val open = PendingIntent.getActivity(this, STATUS_ID,
-            Intent(this, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            HomeActivity.wandaSettingsIntent(this),
             PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, channel).setSmallIcon(R.drawable.bolt)
+        return Notification.Builder(this, channel).setSmallIcon(R.drawable.ic_wanda_dark)
             .setContentTitle(getString(R.string.wanda_title)).setContentText(getString(message))
             .setStyle(Notification.BigTextStyle().bigText(getString(message))).setContentIntent(open)
             .setVisibility(Notification.VISIBILITY_PRIVATE)

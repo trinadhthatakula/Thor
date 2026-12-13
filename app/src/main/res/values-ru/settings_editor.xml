@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sett_edit">Sett Edit</string>
-    <string name="sett_builtin_desc">Редактирование системных параметров Android и просмотр свойств устройства. Требуется Root или Shizuku.</string>
+    <string name="sett_builtin_desc">Редактирование системных параметров Android и просмотр свойств устройства. Требуется Wanda, Root или Shizuku.</string>
     <string name="sett_builtin">Встроено в Thor</string>
     <string name="sett_open">Открыть</string>
-    <string name="sett_unavailable">Для работы Sett Edit требуется Root или Shizuku. Функция недоступна при выборе Dhizuku.</string>
+    <string name="sett_unavailable">Для работы Sett Edit требуется Wanda, Root или Shizuku. Функция недоступна при выборе Dhizuku.</string>
     <string name="sett_values">Значения</string>
     <string name="sett_history">История</string>
     <string name="sett_system">System</string>

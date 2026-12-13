@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="wanda_title" tools:ignore="Typos">Modo de trabajo Vision · Wanda</string>
+    <string name="vision_work_mode" tools:ignore="Typos">Modo de trabajo Vision</string>
+    <string name="vadb_coming_soon">Próximamente</string>
+    <string name="vision_wireless_debugging">Depuración inalámbrica</string>
     <string name="wanda_unsupported">La vinculación en Thor requiere Android 12 o posterior.</string>
     <string name="wanda_intro">En Opciones de desarrollador, abre Depuración inalámbrica y elige vincular mediante código. Responde a la notificación de Thor o introduce el código en pantalla dividida.</string>
+    <string name="wanda_developer_options_off">Las opciones de desarrollador están desactivadas. Actívalas para usar la depuración inalámbrica.</string>
+    <string name="wanda_check_developer_options">Comprueba las opciones de desarrollador y activa la depuración inalámbrica para conectarte.</string>
+    <string name="wanda_supported_features">Funciones compatibles</string>
+    <string name="wanda_freeze_actions">Congelar y descongelar aplicaciones</string>
+    <string name="wanda_suspend_actions">Suspender y reanudar aplicaciones</string>
+    <string name="wanda_user_profiles">Congelador para otros usuarios y perfiles de trabajo</string>
+    <string name="wanda_pairing">Vinculando…</string>
     <string name="wanda_pair">Vincular en Thor</string>
     <string name="wanda_search">Esperando el diálogo de vinculación de Android…</string>
     <string name="wanda_code">Código de vinculación de seis dígitos</string>
@@ -14,6 +24,11 @@
     <string name="wanda_attention">Comprueba el Wi-Fi y la depuración inalámbrica. Repite la búsqueda o introduce el puerto de conexión de la pantalla principal de depuración inalámbrica.</string>
     <string name="wanda_port">Puerto de conexión (opcional)</string>
     <string name="wanda_disconnect">Desconectar</string>
+    <string name="wanda_auto_connections">Conexiones automáticas</string>
+    <string name="wanda_auto_connect">Conectar al abrir la aplicación</string>
+    <string name="wanda_auto_connect_desc">Volver a conectar al abrir Thor si la depuración inalámbrica está activada.</string>
+    <string name="wanda_auto_connect_only_without_privilege">Conectar solo si no hay otro modo con privilegios disponible</string>
+    <string name="wanda_recover_desc">Intenta volver a conectar después de reiniciar el dispositivo.</string>
     <string name="wanda_recover">Reconectar tras reiniciar</string>
     <string name="wanda_forget">¿Eliminar la clave local de Thor y desactivar la recuperación? También puedes quitar Thor de los dispositivos vinculados en Android.</string>
     <string name="wanda_permission">Permitir la red local en los ajustes de la aplicación</string>
@@ -22,4 +37,7 @@
     <string name="wanda_installed">%1$s está instalado para el usuario %2$d.</string>
     <string name="wanda_absent">%1$s no está instalado para el usuario %2$d.</string>
     <string name="wanda_unverified">No se pudo verificar %1$s para el usuario %2$d.</string>
+    <string name="wanda_uninstall_current_user">Desinstalar para el usuario %1$d</string>
+    <string name="wanda_permissions_ops">Permisos en tiempo de ejecución, App Ops y restricciones en segundo plano</string>
+    <string name="wanda_shared_files">Copias de seguridad del almacenamiento compartido y datos OBB accesibles</string>
 </resources>
