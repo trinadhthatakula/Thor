@@ -219,6 +219,7 @@ fun AppInfoDetailsScreen(
                                 isRoot = state.isRoot,
                                 isShizuku = state.isShizuku,
                                 isDhizuku = state.isDhizuku,
+                                isWanda = state.isWanda,
                                 isInFreezer = state.isInFreezer,
                                 profileMembership = state.profileMembership,
                                 skipRoutineFreezeConfirmation =
@@ -301,6 +302,7 @@ fun AppInfoHeaderAndActions(
     onManagePermissions: () -> Unit,
     onUninstallTriggered: () -> Unit,
     modifier: Modifier = Modifier,
+    isWanda: Boolean = false,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     profileMembership: AppProfileMembership? = null,
@@ -335,6 +337,7 @@ fun AppInfoHeaderAndActions(
             isRoot = isRoot,
             isShizuku = isShizuku,
             isDhizuku = isDhizuku,
+            isWanda = isWanda,
             isInFreezer = isInFreezer,
             onLaunch = onLaunchApp,
             onSystemSettings = onOpenSystemSettings,

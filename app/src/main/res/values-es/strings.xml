@@ -1,6 +1,6 @@
 <resources>
-    <string name="fix_store_requires_privilege">Reparar tienda requiere Root o Shizuku. No se modificó ninguna aplicación.</string>
-    <string name="fix_store_unsupported_dhizuku">Reparar tienda requiere Root o Shizuku. Android no permite que Dhizuku registre Google Play como instalador de una aplicación. No se modificó ninguna aplicación.</string>
+    <string name="fix_store_requires_privilege">Reparar tienda requiere Wanda, Root o Shizuku. No se modificó ninguna aplicación.</string>
+    <string name="fix_store_unsupported_dhizuku">Reparar tienda requiere Wanda, Root o Shizuku. Android no permite que Dhizuku registre Google Play como instalador de una aplicación. No se modificó ninguna aplicación.</string>
 
     <!-- Navigation -->
     <string name="home">Inicio</string>
@@ -230,7 +230,7 @@
         <item quantity="one">%1$d aplicación · toca para descongelar</item>
         <item quantity="other">%1$d aplicaciones · toca para descongelar</item>
     </plurals>
-    <string name="tile_grant_privilege_toast">Concede Root / Shizuku / Dhizuku primero</string>
+    <string name="tile_grant_privilege_toast">Concede Wanda / Root / Shizuku / Dhizuku primero</string>
     <string name="tile_no_apps_toast">No hay aplicaciones en el Congelador</string>
     <string name="tile_checking">Comprobando…</string>
     <string name="tile_freezing">Congelando…</string>
@@ -243,7 +243,7 @@
     <string name="unfreeze_all_apps">Descongelar todo en el Congelador</string>
     <string name="auto_freeze">Congelación automática</string>
     <string name="auto_freeze_desc">Congelar aplicaciones automáticamente al bloquear la pantalla</string>
-    <string name="privilege_required_warning">Se requiere privilegio (Root, Shizuku o Dhizuku)</string>
+    <string name="privilege_required_warning">Se requiere privilegio (Wanda, Root, Shizuku o Dhizuku)</string>
     <string name="unfreeze_all_confirmation_title">¿Descongelar las aplicaciones del Congelador?</string>
     <string name="unfreeze_all_confirmation_desc">Esto descongelará las aplicaciones de tu lista del Congelador. No incluye las aplicaciones gestionadas solo mediante perfiles.</string>
     <plurals name="bulk_freeze_confirm_desc">

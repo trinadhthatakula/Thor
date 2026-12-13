@@ -116,7 +116,7 @@ fun SettingsCategoryScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val prefs = state.prefs
-    val hasPrivilege = state.isRootAvailable || state.isShizukuAvailable || state.isDhizukuAvailable
+    val canUseFreezer = state.isRootAvailable || state.isShizukuAvailable || state.isDhizukuAvailable || state.isWandaAvailable
     val context = LocalContext.current
 
     var showLanguageSheet by remember { mutableStateOf(false) }
@@ -461,9 +461,9 @@ fun SettingsCategoryScreen(
                     SettingsRowId.AUTO_FREEZE -> SettingsExpandedSwitchRow(
                         icon = R.drawable.frozen,
                         title = stringResource(R.string.auto_freeze),
-                        subtitle = privilegeAwareSubtitle(hasPrivilege, R.string.auto_freeze_desc),
+                        subtitle = privilegeAwareSubtitle(canUseFreezer, R.string.auto_freeze_desc),
                         checked = prefs.autoFreezeEnabled,
-                        enabled = hasPrivilege,
+                        enabled = canUseFreezer,
                         highlighted = lit,
                         onCheckedChange = { viewModel.setAutoFreezeEnabled(it) }
                     )
@@ -472,11 +472,11 @@ fun SettingsCategoryScreen(
                         icon = R.drawable.frozen,
                         title = stringResource(R.string.suspend_instead_of_freeze),
                         subtitle = privilegeAwareSubtitle(
-                            hasPrivilege,
+                            canUseFreezer,
                             R.string.suspend_instead_of_freeze_desc
                         ),
                         checked = prefs.freezerMode == FreezerMode.SUSPEND,
-                        enabled = hasPrivilege,
+                        enabled = canUseFreezer,
                         highlighted = lit,
                         onCheckedChange = {
                             viewModel.setFreezerMode(
@@ -501,11 +501,11 @@ fun SettingsCategoryScreen(
                         icon = R.drawable.danger,
                         title = stringResource(R.string.skip_routine_freeze_confirmation),
                         subtitle = privilegeAwareSubtitle(
-                            hasPrivilege,
+                            canUseFreezer,
                             R.string.skip_routine_freeze_confirmation_desc
                         ),
                         checked = prefs.skipRoutineFreezeConfirmation,
-                        enabled = hasPrivilege,
+                        enabled = canUseFreezer,
                         highlighted = lit,
                         onCheckedChange = { viewModel.setSkipRoutineFreezeConfirmation(it) }
                     )
@@ -526,10 +526,10 @@ fun SettingsCategoryScreen(
                         icon = R.drawable.unfreeze,
                         title = stringResource(R.string.unfreeze_managed_apps),
                         subtitle = privilegeAwareSubtitle(
-                            hasPrivilege,
+                            canUseFreezer,
                             R.string.unfreeze_managed_apps_desc
                         ),
-                        enabled = hasPrivilege,
+                        enabled = canUseFreezer,
                         destructive = true,
                         highlighted = lit,
                         onClick = { showUnfreezeConfirmation = true }

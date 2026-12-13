@@ -188,7 +188,7 @@ private fun CurrentUserFreezerScreen(
         viewModel.clearSelection()
         operationFeedback.show(message)
     }
-    val hasPrivilege = state.isRoot || state.isShizuku || state.isDhizuku
+    val hasPrivilege = state.isRoot || state.isShizuku || state.isDhizuku || state.isWanda
     val noDisabledAppsFoundMessage = stringResource(R.string.no_disabled_apps_found)
 
     var selectedPackageName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -610,6 +610,7 @@ private fun CurrentUserFreezerScreen(
                     isRoot = state.isRoot,
                     isShizuku = state.isShizuku,
                     isDhizuku = state.isDhizuku,
+                    isWanda = state.isWanda,
                     freezerMode = state.freezerMode,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -714,6 +715,7 @@ private fun CurrentUserFreezerScreen(
             isRoot = state.isRoot,
             isShizuku = state.isShizuku,
             isDhizuku = state.isDhizuku,
+            isWanda = state.isWanda,
             isInFreezer = app.packageName in state.freezerPackageNames,
             freezerRemoveLabelRes = R.string.action_unfreeze_and_remove,
             onDismiss = { selectedPackageName = null },

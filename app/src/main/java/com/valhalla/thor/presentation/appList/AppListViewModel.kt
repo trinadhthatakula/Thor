@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.valhalla.thor.R
 import com.valhalla.thor.data.freezer.PrivilegeSweepTargetResolver
+import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.APP_LIST_MIME
 import com.valhalla.thor.domain.model.AppGridDensity
 import com.valhalla.thor.domain.model.AppInfo
@@ -85,6 +86,7 @@ data class AppListUiState(
     val isRoot: Boolean = false,
     val isShizuku: Boolean = false,
     val isDhizuku: Boolean = false,
+    val isWanda: Boolean = false,
     // Raw Data
     val allUserApps: List<AppInfo> = emptyList(),
     val allSystemApps: List<AppInfo> = emptyList(),
@@ -443,6 +445,7 @@ class AppListViewModel(
                         isLoading = !priv.isReady,
                         isRoot = priv.active.canManageApps && priv.root,
                         isShizuku = priv.active.canManageApps && priv.shizuku,
+                        isWanda = priv.isReady && priv.active == PrivilegeMode.WANDA,
                         isDhizuku = priv.active.canManageApps && priv.dhizuku,
                         allUserApps = user,
                         allSystemApps = system,

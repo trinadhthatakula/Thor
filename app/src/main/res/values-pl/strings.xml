@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="fix_store_requires_privilege">Naprawa sklepu wymaga Root lub Shizuku. Żadna aplikacja nie została zmieniona.</string>
-    <string name="fix_store_unsupported_dhizuku">Naprawa sklepu wymaga Root lub Shizuku. Android nie pozwala Dhizuku ustawić Google Play jako instalatora aplikacji. Żadna aplikacja nie została zmieniona.</string>
+    <string name="fix_store_requires_privilege">Naprawa sklepu wymaga Wanda, Root lub Shizuku. Żadna aplikacja nie została zmieniona.</string>
+    <string name="fix_store_unsupported_dhizuku">Naprawa sklepu wymaga Wanda, Root lub Shizuku. Android nie pozwala Dhizuku ustawić Google Play jako instalatora aplikacji. Żadna aplikacja nie została zmieniona.</string>
 
     <!-- Navigation -->
     <string name="home">Start</string>
@@ -371,7 +371,7 @@
         <item quantity="many">%1$d aplikacji · dotknij, aby odmrozić</item>
         <item quantity="other">%1$d aplikacji · dotknij, aby odmrozić</item>
     </plurals>
-    <string name="tile_grant_privilege_toast">Najpierw przyznaj Root / Shizuku / Dhizuku</string>
+    <string name="tile_grant_privilege_toast">Najpierw przyznaj Wanda / Root / Shizuku / Dhizuku</string>
     <string name="tile_no_apps_toast">Brak aplikacji w Zamrażarce</string>
     <!-- Composite "x/y apps (z failed)" — no single count drives the plural, so not a <plurals>. -->
     <!-- Third result bucket: neither confirmed success nor confirmed failure — the deadline
@@ -424,7 +424,7 @@
     </plurals>
     <string name="freezer_launch_failed">Nie udało się uruchomić tej aplikacji</string>
     <string name="shortcut_no_longer_frozen">Już nie jest zamrożona</string>
-    <string name="privilege_required_warning">Wymagane uprawnienia (Root, Shizuku lub Dhizuku)</string>
+    <string name="privilege_required_warning">Wymagane uprawnienia (Wanda, Root, Shizuku lub Dhizuku)</string>
     <string name="unfreeze_all_confirmation_title">Odmrozić aplikacje z Zamrażarki?</string>
     <string name="unfreeze_all_confirmation_desc">Spowoduje to odmrożenie aplikacji z listy Zamrażarki. Nie obejmuje aplikacji zarządzanych wyłącznie przez profile.</string>
     <plurals name="bulk_freeze_confirm_desc">

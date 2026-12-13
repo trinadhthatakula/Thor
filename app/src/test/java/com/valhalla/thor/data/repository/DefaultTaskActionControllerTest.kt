@@ -708,7 +708,7 @@ class DefaultTaskActionControllerTest {
             return true
         }
 
-        override suspend fun refreshPrivilegeAndRead(): Boolean {
+        override suspend fun refreshPrivilegeAndRead(task: StoredPrivilegeSweep): Boolean {
             events += "refresh"
             return refreshedPrivilege
         }

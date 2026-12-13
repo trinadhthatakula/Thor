@@ -4,6 +4,7 @@
 package com.valhalla.thor.data.wanda
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.edit
@@ -180,6 +181,32 @@ class WandaConnection(private val context: Context) {
         }
     }
 
+    /** Hold one verified transport across read, mutation and postcondition. Never replay a command. */
+    internal suspend fun <T> withShell(action: suspend WandaShell.() -> T): T = withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) error("Wanda requires Android 12")
+        withVerifiedSession(action)
+    }
+
+    @RequiresApi(31)
+    private suspend fun <T> withVerifiedSession(action: suspend WandaShell.() -> T): T =
+        lock.withLock {
+            val current = checkNotNull(session) { "Wanda is disconnected" }
+            val shell = WandaShell { cmd, timeout ->
+                val result = try {
+                    current.shell(cmd, timeout)
+                } catch (failure: IOException) {
+                    closeSession()
+                    attention()
+                    throw failure
+                }
+                check(result.exitCode == 0 && !result.truncated) {
+                    "Wireless shell command failed (exit ${result.exitCode}, truncated=${result.truncated})"
+                }
+                result.stdout.trimEnd()
+            }
+            shell.action()
+        }
+
     fun setRecovery(enabled: Boolean) {
         prefs.edit { putBoolean("recover", enabled) }
         mutable.update { it.copy(recover = enabled) }
@@ -223,4 +250,8 @@ class WandaConnection(private val context: Context) {
     }
 
     private companion object { const val IDENTITY = "thor" }
+}
+
+internal class WandaShell(private val execute: (String, Int) -> String) {
+    fun command(command: String, timeoutMillis: Int = 12_000): String = execute(command, timeoutMillis)
 }

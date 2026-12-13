@@ -349,7 +349,7 @@ private fun categorySummary(
             stringResource(R.string.settings_summary_customization)
         )
 
-        SettingsCategory.FREEZER -> if (!hasPrivilege) {
+        SettingsCategory.FREEZER -> if (!hasPrivilege && !state.isWandaAvailable) {
             listOf(stringResource(R.string.settings_summary_unprivileged))
         } else {
             buildList {

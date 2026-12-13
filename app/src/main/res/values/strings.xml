@@ -1,6 +1,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="fix_store_requires_privilege">Fix Store requires Root or Shizuku. No apps were changed.</string>
-    <string name="fix_store_unsupported_dhizuku">Fix Store requires Root or Shizuku. Android does not allow Dhizuku to record Google Play as an app\'s installer. No apps were changed.</string>
+    <string name="fix_store_requires_privilege">Fix Store requires Wanda, Root or Shizuku. No apps were changed.</string>
+    <string name="fix_store_unsupported_dhizuku">Fix Store requires Wanda, Root or Shizuku. Android does not allow Dhizuku to record Google Play as an app\'s installer. No apps were changed.</string>
 
     <!-- Navigation -->
     <string name="home">Home</string>
@@ -364,7 +364,7 @@
         <item quantity="one">%1$d app · tap to unfreeze</item>
         <item quantity="other">%1$d apps · tap to unfreeze</item>
     </plurals>
-    <string name="tile_grant_privilege_toast">Grant Root / Shizuku / Dhizuku first</string>
+    <string name="tile_grant_privilege_toast">Grant Wanda / Root / Shizuku / Dhizuku first</string>
     <string name="tile_no_apps_toast">No apps in Freezer</string>
     <string name="tile_checking">Checking…</string>
     <string name="tile_freezing">Freezing…</string>
@@ -412,7 +412,7 @@
     </plurals>
     <string name="freezer_launch_failed">Couldn\'t launch this app</string>
     <string name="shortcut_no_longer_frozen">No longer frozen</string>
-    <string name="privilege_required_warning">Privilege required (Root, Shizuku or Dhizuku)</string>
+    <string name="privilege_required_warning">Privilege required (Wanda, Root, Shizuku or Dhizuku)</string>
     <string name="unfreeze_all_confirmation_title">Unfreeze Freezer apps?</string>
     <string name="unfreeze_all_confirmation_desc">This will unfreeze apps in your Freezer list. Apps managed only through profiles are not included.</string>
     <plurals name="bulk_freeze_confirm_desc">

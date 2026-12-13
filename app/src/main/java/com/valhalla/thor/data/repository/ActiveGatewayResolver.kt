@@ -84,7 +84,7 @@ internal class ActiveGatewayResolver(
             dhizukuAvailable() -> Result.success(PrivilegeMode.DHIZUKU)
             wanda -> Result.success(PrivilegeMode.WANDA)
             else -> Result.failure(IllegalStateException(
-                "No privileged gateway available (Root, Shizuku or Dhizuku required)",
+                "No privileged gateway available",
             ))
         }
     }

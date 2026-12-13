@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="fix_store_requires_privilege">Fix StoreにはRootまたはShizukuが必要です。アプリは変更されていません。</string>
-    <string name="fix_store_unsupported_dhizuku">Fix StoreにはRootまたはShizukuが必要です。Androidでは、Dhizukuを使ってGoogle Playをアプリのインストール元として記録できません。アプリは変更されていません。</string>
+    <string name="fix_store_requires_privilege">Fix StoreにはWanda、RootまたはShizukuが必要です。アプリは変更されていません。</string>
+    <string name="fix_store_unsupported_dhizuku">Fix StoreにはWanda、RootまたはShizukuが必要です。Androidでは、Dhizukuを使ってGoogle Playをアプリのインストール元として記録できません。アプリは変更されていません。</string>
     <string name="home">ホーム</string>
     <string name="home_desc">ホーム画面</string>
     <string name="apps">アプリ一覧</string>
@@ -269,7 +269,7 @@
     <plurals name="tile_unfreeze_subtitle_format">
         <item quantity="other">%1$d件のアプリ · タップして凍結解除</item>
     </plurals>
-    <string name="tile_grant_privilege_toast">先にRoot、Shizuku、またはDhizukuへのアクセスを許可してください。</string>
+    <string name="tile_grant_privilege_toast">先にWanda、Root、Shizuku、またはDhizukuへのアクセスを許可してください。</string>
     <string name="tile_no_apps_toast">フリーザーにアプリがありません</string>
     <string name="tile_checking">確認中…</string>
     <string name="tile_freezing">凍結中…</string>
@@ -314,7 +314,7 @@
     </plurals>
     <string name="freezer_launch_failed">このアプリを起動できませんでした</string>
     <string name="shortcut_no_longer_frozen">凍結ではなくなりました</string>
-    <string name="privilege_required_warning">必要な権限 (Root、Shizuku、または Dhizuku)</string>
+    <string name="privilege_required_warning">必要な権限 (Wanda、Root、Shizuku、または Dhizuku)</string>
     <string name="unfreeze_all_confirmation_title">フリーザーアプリを凍結解除しますか?</string>
     <string name="unfreeze_all_confirmation_desc">これにより、フリーザー リスト内のアプリの凍結が解除されます。プロファイルのみで管理されるアプリは含まれません。</string>
     <plurals name="bulk_freeze_confirm_desc">

@@ -99,6 +99,23 @@ class MultiAppActionToolbarsTest {
     }
 
     @Test
+    fun wandaAloneOffersReinstallAndBothFreezerModes() {
+        rule.setContent {
+            MaterialTheme {
+                Column {
+                    MultiSelectToolBox(selected = selected, isWanda = true, canForceStop = false)
+                    FreezerSelectToolBox(selected = selected, isWanda = true)
+                }
+            }
+        }
+        listOf(REINSTALL, FREEZE, UNFREEZE, SUSPEND, UNSUSPEND).forEach { app(it).assertExists() }
+        app(CLEAR_CACHE).assertDoesNotExist()
+        app(FORCE_STOP).assertDoesNotExist()
+        freezer(FREEZE).assertExists()
+        freezer(UNFREEZE).assertExists()
+    }
+
+    @Test
     fun hidingEveryActionStillAllowsCancellingBothToolbars() {
         var appCancelled = false
         var freezerCancelled = false

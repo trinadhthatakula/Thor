@@ -327,6 +327,7 @@ fun AppListScreen(
                     isRoot = state.isRoot,
                     isShizuku = state.isShizuku,
                     isDhizuku = state.isDhizuku,
+                    isWanda = state.isWanda,
                     isGrid = state.isGrid,
                     gridDensity = state.gridDensity,
                     multiActionsOrder = state.multiActionsOrder,
@@ -419,6 +420,7 @@ fun AppListScreen(
                 isRoot = state.isRoot,
                 isShizuku = state.isShizuku,
                 isDhizuku = state.isDhizuku,
+                isWanda = state.isWanda,
                 isInFreezer = app.packageName in state.freezerPackageNames,
                 onDismiss = { selectedPackageForSheet = null },
                 onAppAction = { action ->

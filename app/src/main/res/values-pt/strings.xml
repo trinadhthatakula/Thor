@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="fix_store_requires_privilege">A reparação da loja requer Root ou Shizuku. Nenhuma aplicação foi alterada.</string>
-    <string name="fix_store_unsupported_dhizuku">A reparação da loja requer Root ou Shizuku. O Android não permite que o Dhizuku registe o Google Play como instalador de uma aplicação. Nenhuma aplicação foi alterada.</string>
+    <string name="fix_store_requires_privilege">A reparação da loja requer Wanda, Root ou Shizuku. Nenhuma aplicação foi alterada.</string>
+    <string name="fix_store_unsupported_dhizuku">A reparação da loja requer Wanda, Root ou Shizuku. O Android não permite que o Dhizuku registe o Google Play como instalador de uma aplicação. Nenhuma aplicação foi alterada.</string>
 
     <!-- Navigation -->
     <string name="home">Início</string>
@@ -368,7 +368,7 @@
         <item quantity="one">%1$d aplicação · tocar para descongelar</item>
         <item quantity="other">%1$d aplicações · tocar para descongelar</item>
     </plurals>
-    <string name="tile_grant_privilege_toast">Conceda primeiro Root / Shizuku / Dhizuku</string>
+    <string name="tile_grant_privilege_toast">Conceda primeiro Wanda / Root / Shizuku / Dhizuku</string>
     <string name="tile_no_apps_toast">Não há aplicações no Congelador</string>
     <!-- Composite "x/y apps (z failed)" — no single count drives the plural, so not a <plurals>. -->
     <!-- Third result bucket: neither confirmed success nor confirmed failure — the deadline
@@ -419,7 +419,7 @@
     </plurals>
     <string name="freezer_launch_failed">Não foi possível abrir esta aplicação</string>
     <string name="shortcut_no_longer_frozen">Já não está congelada</string>
-    <string name="privilege_required_warning">É necessário privilégio (Root, Shizuku ou Dhizuku)</string>
+    <string name="privilege_required_warning">É necessário privilégio (Wanda, Root, Shizuku ou Dhizuku)</string>
     <string name="unfreeze_all_confirmation_title">Descongelar aplicações do Congelador?</string>
     <string name="unfreeze_all_confirmation_desc">Isto vai descongelar as aplicações na sua lista do Congelador. Não inclui as aplicações geridas apenas através de perfis.</string>
     <plurals name="bulk_freeze_confirm_desc">

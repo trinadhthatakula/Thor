@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.valhalla.thor.R
 import com.valhalla.thor.data.launcher.FreezerShortcutContract
+import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.AppGridDensity
 import com.valhalla.thor.domain.model.AppInfo
 import com.valhalla.thor.domain.model.MultiAppActionId
@@ -128,6 +129,7 @@ data class FreezerUiState(
     val autoFreezeEnabled: Boolean = false,
     val freezerMode: FreezerMode = FreezerMode.FREEZE,
     val isDhizuku: Boolean = false,
+    val isWanda: Boolean = false,
     val hasShownDisabledAppsPrompt: Boolean = false,
     val appListType: AppListType = AppListType.USER,
     val combinedAppListsEnabled: Boolean = false,
@@ -241,6 +243,7 @@ class FreezerViewModel(
                                 allInstalledApps = allApps,
                                 isRoot = priv.active.canManageApps && priv.root,
                                 isShizuku = priv.active.canManageApps && priv.shizuku,
+                                isWanda = priv.isReady && priv.active == PrivilegeMode.WANDA,
                                 isDhizuku = priv.active.canManageApps && priv.dhizuku
                             )
                         }

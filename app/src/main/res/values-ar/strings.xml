@@ -1,6 +1,6 @@
 <resources>
-    <string name="fix_store_requires_privilege">يتطلب إصلاح المتجر Root أو Shizuku. لم يتم تغيير أي تطبيقات.</string>
-    <string name="fix_store_unsupported_dhizuku">يتطلب إصلاح المتجر Root أو Shizuku. لا يسمح Android لـ Dhizuku بتسجيل Google Play كمثبّت للتطبيق. لم يتم تغيير أي تطبيقات.</string>
+    <string name="fix_store_requires_privilege">يتطلب إصلاح المتجر Wanda، Root أو Shizuku. لم يتم تغيير أي تطبيقات.</string>
+    <string name="fix_store_unsupported_dhizuku">يتطلب إصلاح المتجر Wanda، Root أو Shizuku. لا يسمح Android لـ Dhizuku بتسجيل Google Play كمثبّت للتطبيق. لم يتم تغيير أي تطبيقات.</string>
 
     <!-- Navigation -->
     <string name="home">الرئيسية</string>
@@ -239,7 +239,7 @@
         <item quantity="many">%1$d تطبيقًا · اضغط لإلغاء التجميد</item>
         <item quantity="other">%1$d تطبيق · اضغط لإلغاء التجميد</item>
     </plurals>
-    <string name="tile_grant_privilege_toast">امنح صلاحية Root / Shizuku / Dhizuku أولاً</string>
+    <string name="tile_grant_privilege_toast">امنح صلاحية Wanda / Root / Shizuku / Dhizuku أولاً</string>
     <string name="tile_no_apps_toast">لا توجد تطبيقات في المجمد</string>
     <!-- ar plural forms seeded from the base translation; pending native review -->
     <string name="tile_checking">جارٍ التحقق…</string>
@@ -253,7 +253,7 @@
     <string name="unfreeze_all_apps">إلغاء تجميد الكل في المجمد</string>
     <string name="auto_freeze">تجميد تلقائي</string>
     <string name="auto_freeze_desc">تجميد التطبيقات تلقائياً عند قفل الشاشة</string>
-    <string name="privilege_required_warning">الصلاحية مطلوبة (Root أو Shizuku أو Dhizuku)</string>
+    <string name="privilege_required_warning">الصلاحية مطلوبة (Wanda، Root أو Shizuku أو Dhizuku)</string>
     <string name="unfreeze_all_confirmation_title">إلغاء تجميد تطبيقات المجمد؟</string>
     <string name="unfreeze_all_confirmation_desc">سيؤدي هذا إلى إلغاء تجميد التطبيقات في قائمة المجمد. لا يشمل التطبيقات التي تُدار عبر الملفات فقط.</string>
     <plurals name="bulk_freeze_confirm_desc">

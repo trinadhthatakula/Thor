@@ -1,6 +1,6 @@
 <resources>
-    <string name="fix_store_requires_privilege">La réparation du magasin nécessite Root ou Shizuku. Aucune application n’a été modifiée.</string>
-    <string name="fix_store_unsupported_dhizuku">La réparation du magasin nécessite Root ou Shizuku. Android ne permet pas à Dhizuku de définir Google Play comme installateur d\'une application. Aucune application n\'a été modifiée.</string>
+    <string name="fix_store_requires_privilege">La réparation du magasin nécessite Wanda, Root ou Shizuku. Aucune application n’a été modifiée.</string>
+    <string name="fix_store_unsupported_dhizuku">La réparation du magasin nécessite Wanda, Root ou Shizuku. Android ne permet pas à Dhizuku de définir Google Play comme installateur d\'une application. Aucune application n\'a été modifiée.</string>
 
     <!-- Navigation -->
     <string name="home">Accueil</string>
@@ -230,7 +230,7 @@
         <item quantity="one">%1$d appli · appuyer pour dégeler</item>
         <item quantity="other">%1$d applis · appuyer pour dégeler</item>
     </plurals>
-    <string name="tile_grant_privilege_toast">Accordez Root / Shizuku / Dhizuku d\'abord</string>
+    <string name="tile_grant_privilege_toast">Accordez Wanda / Root / Shizuku / Dhizuku d\'abord</string>
     <string name="tile_no_apps_toast">Aucune application dans le Congélateur</string>
     <string name="tile_checking">Vérification…</string>
     <string name="tile_freezing">Gel en cours…</string>
@@ -243,7 +243,7 @@
     <string name="unfreeze_all_apps">Tout dégeler dans le Congélateur</string>
     <string name="auto_freeze">Gel automatique</string>
     <string name="auto_freeze_desc">Geler automatiquement les applications lorsque l\'écran est verrouillé</string>
-    <string name="privilege_required_warning">Privilège requis (Root, Shizuku ou Dhizuku)</string>
+    <string name="privilege_required_warning">Privilège requis (Wanda, Root, Shizuku ou Dhizuku)</string>
     <string name="unfreeze_all_confirmation_title">Dégeler les applis du Congélateur ?</string>
     <string name="unfreeze_all_confirmation_desc">Cela dégèlera les applications de votre liste du Congélateur. Les applications gérées uniquement via des profils ne sont pas incluses.</string>
     <plurals name="bulk_freeze_confirm_desc">

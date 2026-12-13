@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.valhalla.thor.R
 import com.valhalla.thor.presentation.common.OperationMessage
+import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.DetailedAppInfo
 import com.valhalla.thor.domain.model.FreezeProfile
 import com.valhalla.thor.domain.model.FreezeTier
@@ -60,6 +61,7 @@ data class AppInfoDetailsUiState(
     val isRoot: Boolean = false,
     val isShizuku: Boolean = false,
     val isDhizuku: Boolean = false,
+    val isWanda: Boolean = false,
     val detailedInfo: DetailedAppInfo? = null,
     val isInFreezer: Boolean = false,
     val profileMembership: AppProfileMembership? = null,
@@ -117,6 +119,7 @@ class AppInfoDetailsViewModel(
                     it.copy(
                         isRoot = privileges.isReady && privileges.active.canManageApps && privileges.root,
                         isShizuku = privileges.isReady && privileges.active.canManageApps && privileges.shizuku,
+                        isWanda = privileges.isReady && privileges.active == PrivilegeMode.WANDA,
                         isDhizuku = privileges.isReady && privileges.active.canManageApps && privileges.dhizuku,
                     )
                 }

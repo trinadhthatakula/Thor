@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="fix_store_requires_privilege">Для исправления привязки к магазину требуется Root или Shizuku. Приложения не были изменены.</string>
-    <string name="fix_store_unsupported_dhizuku">Для исправления привязки к магазину требуется Root или Shizuku. Android не позволяет Dhizuku указывать Google Play в качестве установщика. Приложения не были изменены.</string>
+    <string name="fix_store_requires_privilege">Для исправления привязки к магазину требуется Wanda, Root или Shizuku. Приложения не были изменены.</string>
+    <string name="fix_store_unsupported_dhizuku">Для исправления привязки к магазину требуется Wanda, Root или Shizuku. Android не позволяет Dhizuku указывать Google Play в качестве установщика. Приложения не были изменены.</string>
     <string name="home">Главная</string>
     <string name="home_desc">Главный экран</string>
     <string name="apps">Список приложений</string>
@@ -280,7 +280,7 @@
         <item quantity="many">%1$d приложений · нажмите для разморозки</item>
         <item quantity="other">%1$d приложений · нажмите для разморозки</item>
     </plurals>
-    <string name="tile_grant_privilege_toast">Сначала предоставьте права Root / Shizuku / Dhizuku</string>
+    <string name="tile_grant_privilege_toast">Сначала предоставьте права Wanda / Root / Shizuku / Dhizuku</string>
     <string name="tile_no_apps_toast">В списке заморозки нет приложений</string>
     <string name="tile_checking">Проверка…</string>
     <string name="tile_freezing">Заморозка…</string>
@@ -327,7 +327,7 @@
     </plurals>
     <string name="freezer_launch_failed">Не удалось запустить это приложение</string>
     <string name="shortcut_no_longer_frozen">Больше не заморожено</string>
-    <string name="privilege_required_warning">Требуются права доступа (Root, Shizuku или Dhizuku)</string>
+    <string name="privilege_required_warning">Требуются права доступа (Wanda, Root, Shizuku или Dhizuku)</string>
     <string name="unfreeze_all_confirmation_title">Разморозить приложения из списка заморозки?</string>
     <string name="unfreeze_all_confirmation_desc">Будут разморожены приложения из вашего списка заморозки. Приложения, управляемые только через профили, не затрагиваются.</string>
     <plurals name="bulk_freeze_confirm_desc">

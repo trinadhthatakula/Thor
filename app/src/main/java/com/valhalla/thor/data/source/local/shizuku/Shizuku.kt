@@ -330,15 +330,10 @@ object Shizuku {
             asInterface("android.content.pm.IPackageManager", "package"), packageName, userId,
         )
 
-    @SuppressLint("PrivateApi")
-    internal fun freezerSuspensionMarker(packageName: String, userId: Int): String? {
-        val type = Class.forName("android.content.pm.ILauncherApps")
-        val launcher = asInterface(type.name, "launcherapps")
-        val user = android.os.UserHandle.getUserHandleForUid(userId * 100_000)
-        val extras = type.getMethod("getSuspendedPackageLauncherExtras", String::class.java, user.javaClass)
-            .invoke(launcher, packageName, user) as? android.os.Bundle
-        return extras?.getString(SuspensionMarkers.KEY)
-    }
+    internal fun freezerSuspensionMarker(packageName: String, userId: Int): String? =
+        com.valhalla.thor.data.source.local.freezerPlatformMarker(
+            asInterface("android.content.pm.ILauncherApps", "launcherapps"), packageName, userId,
+        )
 
     internal fun setFreezerSuspension(
         context: Context, packageName: String, targetUser: Int, actor: SuspensionOwner, suspended: Boolean,

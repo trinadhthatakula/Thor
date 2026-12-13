@@ -1,6 +1,6 @@
 <resources>
-    <string name="fix_store_requires_privilege">修复商店需要 Root 或 Shizuku。未更改任何应用。</string>
-    <string name="fix_store_unsupported_dhizuku">修复商店需要 Root 或 Shizuku。Android 不允许 Dhizuku 将 Google Play 设为应用的安装来源。未更改任何应用。</string>
+    <string name="fix_store_requires_privilege">修复商店需要 Wanda、Root 或 Shizuku。未更改任何应用。</string>
+    <string name="fix_store_unsupported_dhizuku">修复商店需要 Wanda、Root 或 Shizuku。Android 不允许 Dhizuku 将 Google Play 设为应用的安装来源。未更改任何应用。</string>
     <!-- Navigation -->
     <string name="home">主页</string>
     <string name="home_desc">主页</string>
@@ -227,7 +227,7 @@
     <plurals name="tile_unfreeze_subtitle_format">
         <item quantity="other">%1$d 个应用 · 点击解冻</item>
     </plurals>
-    <string name="tile_grant_privilege_toast">请先授予 Root / Shizuku / Dhizuku 权限</string>
+    <string name="tile_grant_privilege_toast">请先授予 Wanda / Root / Shizuku / Dhizuku 权限</string>
     <string name="tile_no_apps_toast">应用冻结中无应用</string>
     <string name="tile_checking">正在检查…</string>
     <string name="tile_freezing">正在冻结…</string>
@@ -240,7 +240,7 @@
     <string name="unfreeze_all_apps">解冻冻结列表中的全部应用</string>
     <string name="auto_freeze">自动冻结</string>
     <string name="auto_freeze_desc">屏幕锁定后自动冻结应用</string>
-    <string name="privilege_required_warning">需要权限（Root、Shizuku 或 Dhizuku）</string>
+    <string name="privilege_required_warning">需要权限（Wanda、Root、Shizuku 或 Dhizuku）</string>
     <string name="unfreeze_all_confirmation_title">解冻冻结列表中的应用？</string>
     <string name="unfreeze_all_confirmation_desc">这将解冻冻结列表中的应用，不包括仅通过配置管理的应用。</string>
     <plurals name="bulk_freeze_confirm_desc">

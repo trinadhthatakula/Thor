@@ -64,7 +64,7 @@ internal fun shortcutBulkMessageRes(
 internal suspend fun shortcutPrivilegeFailureRes(privilege: PrivilegeStateProvider): Int? {
     val ready = withTimeoutOrNull(10_000L) { privilege.state.first { it.isReady } }
         ?: return R.string.freezer_launch_failed
-    return if (ready.active.canManageApps) null else R.string.tile_grant_privilege_toast
+    return if (ready.hasAnyPrivilege) null else R.string.tile_grant_privilege_toast
 }
 
 @SuppressLint("CustomSplashScreen")
