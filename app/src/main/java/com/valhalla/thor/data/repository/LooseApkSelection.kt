@@ -104,7 +104,20 @@ internal suspend fun analyzeLooseApks(
                 result += InstallGroup(pkg, problem = R.string.install_conflicting_files)
                 continue
             }
-            val meta = metadata(info, files.first())
+            val meta = try {
+                metadata(info, files.first())
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: OutOfMemoryError) {
+                // An APK icon can exhaust the bitmap heap during preview.
+                null
+            } catch (_: Exception) {
+                null
+            }
+            if (meta == null) {
+                result += InstallGroup(pkg, problem = R.string.error_parse_package)
+                continue
+            }
             val output = File.createTempFile("staged_", if (files.size == 1) ".apk" else ".apks", staging)
             owned.add(output)
             val entries = if (files.size == 1) {

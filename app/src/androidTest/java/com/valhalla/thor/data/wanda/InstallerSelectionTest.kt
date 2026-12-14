@@ -5,6 +5,8 @@ package com.valhalla.thor.data.wanda
 import android.content.Intent
 import android.content.Context
 import com.valhalla.thor.R
+import com.valhalla.thor.data.repository.analyzeLooseApks
+import com.valhalla.thor.domain.model.AppMetadata
 import com.valhalla.thor.domain.repository.AppAnalyzer
 import com.valhalla.thor.domain.model.InstallOptions
 import com.valhalla.thor.domain.model.InstallReason
@@ -60,6 +62,25 @@ class InstallerSelectionTest {
             }
         } finally {
             duplicate.delete()
+        }
+        Unit
+    }
+
+    @Test fun failedIconDoesNotDiscardOtherPackages() = runBlocking {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("installerFixtures") == "true")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val staging = java.nio.file.Files.createTempDirectory(context.cacheDir.toPath(), "icon-test").toFile()
+        try {
+            val inputs = listOf("test.apk", "base.apk").map { context.fixture(it) }
+            val groups = analyzeLooseApks(context, inputs, staging) { info, _ ->
+                if (info.packageName.endsWith(".testonly")) throw OutOfMemoryError("simulated icon decode failure")
+                AppMetadata("Fixture", info.packageName, "1", 1, null)
+            }
+            assertEquals(R.string.error_parse_package, groups.single { it.name.endsWith(".testonly") }.problem)
+            val ready = requireNotNull(groups.single { it.name == "com.valhalla.wandafixture" }.analysis)
+            assertEquals(listOf(ready.staged.file), staging.listFiles().orEmpty().toList())
+        } finally {
+            staging.deleteRecursively()
         }
         Unit
     }

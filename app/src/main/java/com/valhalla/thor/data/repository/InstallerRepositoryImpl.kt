@@ -183,8 +183,7 @@ class InstallerRepositoryImpl(
     }
 
     override suspend fun installTargets(mode: InstallMode, staged: StagedPackage): List<FreezerUser> = withContext(ioDispatcher) {
-        val hasGameData = ZipFile(staged.file).use { zip -> zip.entries().asSequence().any { it.name.endsWith(".obb", true) } }
-        if (hasGameData) emptyList() else targets(mode)
+        if (hasExternalExpansions(staged)) emptyList() else targets(mode)
     }
 
     override suspend fun installedRecord(mode: InstallMode, target: FreezerUser?, pkg: String): InstalledPackageRecord? = withContext(ioDispatcher) {

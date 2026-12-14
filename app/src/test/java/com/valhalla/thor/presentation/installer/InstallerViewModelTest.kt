@@ -8,6 +8,7 @@ import com.valhalla.thor.domain.model.InstallGroup
 import com.valhalla.thor.domain.model.InstallSessionUnresolved
 import android.app.Application
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
@@ -67,6 +68,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -855,6 +857,100 @@ class InstallerViewModelTest {
         assertEquals(groups[1].analysis!!.staged, fixture.repository.calls.last().staged)
         assertEquals(4, fixture.repository.calls.size)
         assertFalse(fixture.repository.calls.any { it.allowTestOnly })
+    }
+
+    private fun Fixture.reviewBatch(vararg metas: AppMetadata) {
+        analyzer.groups = metas.map { meta ->
+            val staged = StagedPackage(temporaryFolder.newFile("${meta.packageName}.apk"), null)
+            InstallGroup(meta.packageName, AnalyzedPackage(meta, staged), 1)
+        }
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val uris = metas.map { "content://fixture/${it.packageName}.apk".toUri() }
+        viewModel.receivePortableIntent(createPortableInstallerIntent(context, uris))
+        mainDispatcherRule.dispatcher.scheduler.runCurrent()
+    }
+
+    @Test fun `batch legacy consent is per row and must be given again on retry`() = runTest {
+        val fixture = fixture()
+        val vm = fixture.viewModel
+        val legacy = fixture.analyzed.metadata.copy(targetSdk = 22)
+        fixture.reviewBatch(legacy, legacy.copy(packageName = "other.legacy"),
+            legacy.copy(packageName = "other.modern", targetSdk = 36))
+        fixture.repository.onInstall = { if (fixture.repository.calls.size == 1) throw IOException("fixture failure") }
+        vm.installBatch(false)
+        runCurrent()
+        val first = requireNotNull(vm.legacyInstallConfirmation.value)
+        assertEquals(legacy.packageName, first.meta.packageName)
+        vm.confirmLegacyInstallation(first.id)
+        runCurrent()
+        val second = requireNotNull(vm.legacyInstallConfirmation.value)
+        assertEquals("other.legacy", second.meta.packageName)
+        vm.confirmLegacyInstallation(first.id)
+        vm.dismissLegacyInstallConfirmation(second.id)
+        runCurrent()
+        assertEquals(listOf(GroupStatus.FAILED, GroupStatus.READY, GroupStatus.INSTALLED), vm.batch.value.map { it.status })
+        assertEquals(listOf(true, false), fixture.repository.calls.map { it.bypassLowTargetSdkBlock })
+
+        vm.installBatch(true)
+        runCurrent()
+        val retry = requireNotNull(vm.legacyInstallConfirmation.value)
+        assertEquals(legacy.packageName, retry.meta.packageName)
+        vm.confirmLegacyInstallation(retry.id)
+        runCurrent()
+        assertEquals(listOf(true, false, true), fixture.repository.calls.map { it.bypassLowTargetSdkBlock })
+        assertSame(fixture.repository.calls.first().staged, fixture.repository.calls.last().staged)
+        assertEquals(0, fixture.preferences.legacyWrites)
+    }
+
+    @Test fun `saved legacy consent applies only to eligible batch packages`() = runTest {
+        val fixture = fixture(allowLegacyApkInstall = true)
+        val meta = fixture.analyzed.metadata
+        fixture.reviewBatch(meta.copy(targetSdk = 22), meta.copy(packageName = "other.current", targetSdk = 36))
+        fixture.viewModel.installBatch(false)
+        runCurrent()
+        assertNull(fixture.viewModel.legacyInstallConfirmation.value)
+        assertEquals(listOf(true, false), fixture.repository.calls.map { it.bypassLowTargetSdkBlock })
+        assertEquals(1, fixture.preferences.legacyReadCalls)
+    }
+
+    @Test fun `losing the batch provider invalidates a waiting legacy decision`() = runTest {
+        val privileges = FakePrivilegeStateProvider(PrivilegeState(root = true, active = PrivilegeMode.ROOT, isReady = true))
+        val fixture = fixture(privileges = privileges)
+        val vm = fixture.viewModel
+        val meta = fixture.analyzed.metadata
+        fixture.reviewBatch(meta.copy(targetSdk = 22), meta.copy(packageName = "other.modern", targetSdk = 36))
+        vm.installBatch(false)
+        runCurrent()
+        val warning = requireNotNull(vm.legacyInstallConfirmation.value)
+        privileges.emit(PrivilegeState(isReady = true))
+        runCurrent()
+        vm.confirmLegacyInstallation(warning.id)
+        runCurrent()
+        assertFalse(vm.isInstallCallActive.value)
+        assertNull(vm.legacyInstallConfirmation.value)
+        assertTrue(fixture.repository.calls.isEmpty())
+    }
+
+    @Test fun `normal batch refuses a downgrade and privileged retry uses this row's installed version`() = runTest {
+        val fixture = fixture()
+        val vm = fixture.viewModel
+        val meta = fixture.analyzed.metadata
+        val pm = ApplicationProvider.getApplicationContext<Application>().packageManager
+        shadowOf(pm).installPackage(PackageInfo().apply {
+            packageName = meta.packageName
+            longVersionCode = 10L
+        })
+        fixture.reviewBatch(meta.copy(versionCode = 2), meta.copy(packageName = "other.new", versionCode = 1))
+        vm.setInstallMode(InstallMode.NORMAL)
+        vm.installBatch(false)
+        runCurrent()
+        assertEquals(UiText.StringResource(R.string.error_downgrade_privilege), vm.batch.value.first().error)
+        assertFalse(fixture.repository.calls.single().canDowngrade)
+        vm.setInstallMode(InstallMode.ROOT)
+        vm.installBatch(true)
+        runCurrent()
+        assertEquals(listOf(false, true), fixture.repository.calls.map { it.canDowngrade })
+        assertTrue(vm.batch.value.all { it.status == GroupStatus.INSTALLED })
     }
 
     private fun fixture(

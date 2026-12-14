@@ -41,8 +41,12 @@ class WandaRecovery : JobService() {
         if (!Wadb.isSupported() || !connection.state.value.recover || !connection.state.value.paired) return false
         running = scope.launch {
             val attempt = withContext(Dispatchers.IO) { claimAttempt() }
-            val result = if (attempt <= MAX_ATTEMPTS) connection.recover(lastAttempt = attempt == MAX_ATTEMPTS)
-                else WandaConnectResult.FAILED
+            val result = if (attempt <= MAX_ATTEMPTS) {
+                connection.recover(lastAttempt = attempt == MAX_ATTEMPTS)
+            } else {
+                connection.markRecoveryExhausted()
+                WandaConnectResult.FAILED
+            }
             val retry = result == WandaConnectResult.DISCOVERY_UNAVAILABLE && attempt < MAX_ATTEMPTS &&
                 connection.state.value.recover
             if (!retry && connection.state.value.recover && connection.state.value.paired && !connection.state.value.connected) {

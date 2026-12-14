@@ -7,6 +7,7 @@ import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.PrivilegeState
 
 import com.valhalla.thor.R
+import com.valhalla.thor.domain.model.Installers
 import com.valhalla.thor.data.privilege.DefaultPackageOperationCoordinator
 import com.valhalla.thor.domain.model.AnimationIntensity
 import com.valhalla.thor.domain.model.AppFilterPreferences
@@ -362,6 +363,20 @@ class AppListViewModelTest {
         runCurrent()
         assertEquals(FilterType.Uad, recreated.uiState.value.filterType)
         assertEquals("Recommended", recreated.uiState.value.selectedFilter)
+    }
+
+    @Test
+    fun `missing installer uses a localized label and still filters by the stored key`() = runTest {
+        appRepository.apps.value = listOf(
+            userApp("missing").copy(installerPackageName = null),
+            userApp("store").copy(installerPackageName = Installers.PLAY_STORE),
+        )
+        val vm = viewModel(intensity = AnimationIntensity.LOW)
+        vm.showAppsFromInstaller(AppListType.USER, Installers.UNKNOWN)
+        runCurrent()
+        val state = vm.uiState.value
+        assertEquals(UiText.StringResource(R.string.fix_store_installer_none), state.installerNameMap[Installers.UNKNOWN])
+        assertEquals(listOf("missing"), state.displayedApps.map { it.packageName })
     }
 
     @Test

@@ -3,6 +3,8 @@
 
 package com.valhalla.thor.data.repository
 
+import com.valhalla.thor.domain.model.StagedPackage
+
 /** The external-storage-relative directory the platform reserves for one package's expansions. */
 internal fun expansionDirFor(packageName: String): String = "Android/obb/$packageName"
 
@@ -135,6 +137,26 @@ internal fun resolveExpansions(
         }
     }
     return out
+}
+
+/** Only expansions destined for shared Android/obb storage restrict a profile install. */
+internal fun hasExternalExpansions(staged: StagedPackage): Boolean {
+    val archive = BundleZip.read(staged.file, setOf("manifest.json"))
+    if (isMonolithicApk(archive.entryNames, staged.displayName)) return false
+    val manifest = archive.bytes["manifest.json"]?.let { parseXapkManifest(it.decodeToString()) }
+    val declared = manifest?.expansions.orEmpty()
+    manifest?.packageName?.takeIf(::isUsablePackageName)?.let { pkg ->
+        return resolveExpansions(pkg, declared, archive.entryNames).isNotEmpty()
+    }
+    // Bundles without a package sidecar can still carry Android/obb/<package>/<leaf>.
+    val present = archive.entryNames.toSet()
+    val paths = if (declared.isEmpty()) present.asSequence() else
+        declared.asSequence().filter { it.file in present }.mapNotNull { it.installPath }
+    return paths.any { path ->
+        val parent = path.substringBeforeLast('/', "")
+        val pkg = parent.substringAfterLast('/')
+        isUsablePackageName(pkg) && parent == expansionDirFor(pkg) && isSafeObbLeafName(path.substringAfterLast('/'))
+    }
 }
 
 /**

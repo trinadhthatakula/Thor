@@ -1136,6 +1136,7 @@ class AppListViewModel(
         // this runs on every search keystroke.
         val installerNames: Map<String, UiText> = installers.associateWith { pkg ->
             when (pkg) {
+                Installers.UNKNOWN -> UiText.StringResource(R.string.fix_store_installer_none)
                 Installers.PLAY_STORE -> UiText.StringResource(R.string.installer_play_store)
                 Installers.F_DROID -> UiText.StringResource(R.string.installer_fdroid)
                 // Sideloaded via the system package-installer UI: Google ships

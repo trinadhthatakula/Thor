@@ -141,6 +141,11 @@ class WandaConnection(private val context: Context) {
         connectIf(null, recovery = true, showDiscoveryFailure = lastAttempt) { state.value.recover }
 
     @RequiresApi(31)
+    internal suspend fun markRecoveryExhausted() = lock.withLock {
+        if (state.value.paired && state.value.recover && session == null) attention()
+    }
+
+    @RequiresApi(31)
     private suspend fun connectIf(
         manualPort: Int?,
         recovery: Boolean = false,

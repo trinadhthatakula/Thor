@@ -6,6 +6,7 @@ package com.valhalla.thor.presentation.installer
 import com.valhalla.thor.domain.model.ShellTransportDied
 import com.valhalla.thor.domain.model.ShellCommandTimedOut
 import com.valhalla.thor.domain.model.PrivilegeMode
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
@@ -40,6 +41,7 @@ import com.valhalla.thor.util.UiText
 import com.valhalla.thor.R
 import com.valhalla.thor.domain.model.supportsInstallTimePermissionGrants
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,6 +94,14 @@ internal data class InstallGroupRow(
         return status in setOf(GroupStatus.READY, GroupStatus.FAILED) &&
             (!meta.testOnly || (mode.supportsReviewedShellOptions && allowTest))
     }
+}
+
+/** The OS can decide an unknown incoming version on a privileged route. */
+private class InstallVersion(incoming: Long?, installed: Long?) {
+    val downgrade = installed != null && isVersionDowngrade(incoming, installed)
+    private val unknownUpdate = installed != null && incoming == null
+
+    fun requestDowngrade(mode: InstallMode) = mode != InstallMode.NORMAL && (downgrade || unknownUpdate)
 }
 
 @KoinViewModel
@@ -181,6 +191,7 @@ class InstallerViewModel(
     private var selectionRevision = 0L
     private var nextConfirmationId = 0L
     private var pendingLegacyRequest: InstallRequest? = null
+    private var batchLegacyAnswer: CompletableDeferred<Boolean>? = null
     private var installationJob: Job? = null
 
     /**
@@ -229,24 +240,41 @@ class InstallerViewModel(
         }
         if (targets.isEmpty()) return
         modeSelectedByUser = true
+        val revision = selectionRevision
         _isInstallCallActive.value = true
         installationJob = viewModelScope.launch {
             try {
                 for (i in targets) {
                     // A provider can disappear while the previous package waits for Android.
                     // Leave unstarted rows for a fresh review of their route and consent.
-                    if (mode != _installMode.value || mode !in _availableModes.value) break
+                    if (selectionRevision != revision || mode !in _availableModes.value) break
                     val row = _batch.value[i]
                     if (!row.eligible(mode)) continue
                     val apk = requireNotNull(row.group.analysis)
                     fun update(status: GroupStatus, error: UiText? = null) {
                         _batch.value = _batch.value.toMutableList().apply { this[i] = this[i].copy(status = status, error = error) }
                     }
-                    update(GroupStatus.INSTALLING)
                     try {
+                        val meta = apk.metadata
+                        val installedCode = installedPackage(meta.packageName)?.let(PackageInfoCompat::getLongVersionCode)
+                        val version = InstallVersion(meta.versionCode, installedCode)
+                        if (selectionRevision != revision) break
+                        if (version.downgrade && mode == InstallMode.NORMAL) {
+                            update(GroupStatus.FAILED, UiText.StringResource(R.string.error_downgrade_privilege))
+                            continue
+                        }
+                        val legacy = requiresLegacyOverride(meta, mode)
+                        if (legacy && !legacyAllowedBySetting()) {
+                            if (selectionRevision != revision) break
+                            if (!awaitBatchLegacyConsent(meta)) continue
+                        }
+                        if (selectionRevision != revision) break
+                        update(GroupStatus.INSTALLING)
                         var installed = false
                         val error = eventBus.captureInstallError {
                             repository.installPackage(apk.staged, Uri.EMPTY, mode,
+                                canDowngrade = version.requestDowngrade(mode),
+                                bypassLowTargetSdkBlock = legacy,
                                 onInstallSucceeded = { installed = true },
                                 allowTestOnly = row.allowTest && apk.metadata.testOnly,
                             )
@@ -288,15 +316,17 @@ class InstallerViewModel(
     // discard had already run.
     private var analysisJob: Job? = null
 
-    private var isUpdateOperation: Boolean = false
-    private var isDowngrade: Boolean = false
+    private var reviewedVersion = InstallVersion(null, null)
 
-    // True when there IS something installed but we could not read a version code out of the
-    // picked file, so we can neither prove nor rule out a downgrade. Distinct from isDowngrade:
-    // that one is a verdict (it drives the warning and the NORMAL-mode veto) and must only be
-    // true when we can prove one. This one only ever widens the install *permission* — see
-    // startInstallation().
-    private var versionCodeUnknown: Boolean = false
+    private suspend fun installedPackage(name: String): PackageInfo? = withContext(ioDispatcher) {
+        try {
+            packageManager.getPackageInfo(name, 0)
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     // True once THIS ViewModel has driven a parse/install on the shared @Single bus. Only an
     // owning VM may reset the bus in onCleared(), so tearing down a non-owning installer screen
@@ -466,12 +496,7 @@ class InstallerViewModel(
                     modeSelectionReady = true
 
                     // PackageManager is synchronous binder IPC; keep it off the main thread.
-                    val existing = withContext(ioDispatcher) {
-                        runCatching {
-                            packageManager.getPackageInfo(meta.packageName, 0)
-                        }.getOrNull()
-                    }
-
+                    val existing = installedPackage(meta.packageName)
                     val installedVersionCode =
                         existing?.let { PackageInfoCompat.getLongVersionCode(it) }
 
@@ -479,19 +504,13 @@ class InstallerViewModel(
                         withContext(ioDispatcher) { baseApkSha256(path) }
                     }
 
-                    isUpdateOperation = existing != null
-                    // isVersionDowngrade itself gates on a KNOWN version code: the analyzer yields
-                    // null when it could not read one out of the file, and any number we
-                    // substituted would lose against every installed app.
-                    isDowngrade = installedVersionCode != null &&
-                        isVersionDowngrade(meta.versionCode, installedVersionCode)
-                    versionCodeUnknown = installedVersionCode != null && meta.versionCode == null
+                    reviewedVersion = InstallVersion(meta.versionCode, installedVersionCode)
 
                     eventBus.emit(
                         InstallState.ReadyToInstall(
                             meta = meta,
-                            isUpdate = isUpdateOperation,
-                            isDowngrade = isDowngrade,
+                            isUpdate = existing != null,
+                            isDowngrade = reviewedVersion.downgrade,
                             oldVersion = existing?.versionName,
                             oldVersionCode = installedVersionCode,
                             oldBaseApkSha256 = installedDigest,
@@ -577,17 +596,23 @@ class InstallerViewModel(
         selectionRevision++
         pendingLegacyRequest = null
         _legacyInstallConfirmation.value = null
+        batchLegacyAnswer?.complete(false)
     }
 
     fun dismissLegacyInstallConfirmation(confirmationId: Long) {
         if (_legacyInstallConfirmation.value?.id != confirmationId) return
         pendingLegacyRequest = null
         _legacyInstallConfirmation.value = null
+        batchLegacyAnswer?.complete(false)
     }
 
     /** Consumes this warning once, without ever changing the saved preference. */
     fun confirmLegacyInstallation(confirmationId: Long) {
         if (_legacyInstallConfirmation.value?.id != confirmationId) return
+        batchLegacyAnswer?.let { answer ->
+            answer.complete(true)
+            return
+        }
         val request = pendingLegacyRequest ?: return
         dismissLegacyInstallConfirmation(confirmationId)
         if (!requestIsCurrent(request)) return
@@ -641,6 +666,30 @@ class InstallerViewModel(
         _grantAllOverride.value = enabled
     }
 
+    private fun requiresLegacyOverride(meta: AppMetadata, mode: InstallMode): Boolean =
+        supportsLowTargetSdkBypass(mode, Build.VERSION.SDK_INT) &&
+            requiresLowTargetSdkBypass(meta.targetSdk, Build.VERSION.SDK_INT)
+
+    private suspend fun legacyAllowedBySetting(): Boolean = try {
+        withContext(ioDispatcher) { preferenceRepository.shouldAllowLegacyApkInstall() }
+    } catch (cancel: CancellationException) {
+        throw cancel
+    } catch (_: Exception) {
+        false
+    }
+
+    private suspend fun awaitBatchLegacyConsent(meta: AppMetadata): Boolean {
+        val answer = CompletableDeferred<Boolean>()
+        batchLegacyAnswer = answer
+        _legacyInstallConfirmation.value = LegacyInstallConfirmation(++nextConfirmationId, meta)
+        return try {
+            answer.await()
+        } finally {
+            batchLegacyAnswer = null
+            _legacyInstallConfirmation.value = null
+        }
+    }
+
     fun startInstallation() {
         // Repeated taps must not queue installs while the preference read or an install is active.
         if (installationJob?.isActive == true || pendingLegacyRequest != null) return
@@ -652,7 +701,7 @@ class InstallerViewModel(
         ownsInstall = true
         val mode = _installMode.value
 
-        if (isDowngrade && mode == InstallMode.NORMAL) {
+        if (reviewedVersion.downgrade && mode == InstallMode.NORMAL) {
             viewModelScope.launch {
                 eventBus.emit(InstallState.Error(UiText.StringResource(R.string.error_downgrade_privilege)))
             }
@@ -667,7 +716,7 @@ class InstallerViewModel(
         // privileged path; in NORMAL mode the flag needs a privilege we do not have, so it would
         // buy nothing and merely put a reflective setRequestDowngrade call on the unprivileged
         // happy path for the first time.
-        val allowDowngrade = isDowngrade || (versionCodeUnknown && mode != InstallMode.NORMAL)
+        val allowDowngrade = reviewedVersion.requestDowngrade(mode)
 
         // The override, not `grantAllPermissions.value`. They agree whenever the user has touched
         // the box, and where they differ the override is the safe one: [grantAllPermissions] is a
@@ -688,21 +737,10 @@ class InstallerViewModel(
         val options = _options.value
         val request = InstallRequest(selectionRevision, analysis, uri, mode,
             allowDowngrade && options.target == null, grantAll, allowTest, options)
-        val legacyInstall = supportsLowTargetSdkBypass(mode, Build.VERSION.SDK_INT) &&
-            requiresLowTargetSdkBypass(analysis.metadata.targetSdk, Build.VERSION.SDK_INT)
+        val legacyInstall = requiresLegacyOverride(analysis.metadata, mode)
 
         installationJob = viewModelScope.launch {
-            val automaticallyAllowed = if (legacyInstall) {
-                try {
-                    withContext(ioDispatcher) { preferenceRepository.shouldAllowLegacyApkInstall() }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    // An unreadable setting is not standing consent. The ordinary warning remains
-                    // available even if a repository implementation fails outside its read guard.
-                    false
-                }
-            } else false
+            val automaticallyAllowed = legacyInstall && legacyAllowedBySetting()
             // The read may suspend while a new APK, mode, permission answer or dismissal supersedes
             // this request. Never publish an old warning or install the old staged copy afterwards.
             if (!requestIsCurrent(request)) return@launch
