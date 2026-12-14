@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -77,7 +78,7 @@ class WandaFreezerIntegrationTest {
             sweep(PrivilegeSweepOperation.REINSTALL)
             assertEquals(splits, pm.getPackageInfo(fixture, 0).splitNames.toList())
             assertEquals("com.android.vending", pm.getInstallSourceInfo(fixture).installingPackageName)
-            assertTrue(repo.executeShellCommand("id -u").isFailure)
+            assertEquals(0 to "2000", repo.executeShellCommand("id -u").getOrThrow())
         }
     }
 
@@ -129,11 +130,21 @@ class WandaFreezerIntegrationTest {
     @Test fun secondaryUserFreezerPreservesPrimaryState() = runBlocking {
         val id = args.getString("wandaSecondaryUser")?.toIntOrNull()
         assumeTrue(id != null && args.getString("wandaFixture") == "true")
-        withWanda(koin) {
+        withWanda(koin) { connection ->
             val freezer = koin.get<CrossUserFreezer>()
             val workProfile = args.getString("wandaWorkProfile") == "true"
             val profileName = if (workProfile) "WandaWorkProfileTest" else "WandaFreezerTest"
             val user = freezer.users().single { it.id == id && it.name == profileName && it.workProfile == workProfile }
+            // Both users have the same fixture APKs. Check the list and the single-app readback.
+            val expected = pm.getApplicationInfo(fixture, 0)
+            assertFalse(expected.splitSourceDirs.isNullOrEmpty())
+            val readback = WandaUserReadback(context, connection)
+            for (actual in listOf(readback.apps(user).single { it.packageName == fixture }, requireNotNull(readback.info(fixture, user)))) {
+                assertArrayEquals(expected.splitPublicSourceDirs, actual.splitPublicSourceDirs)
+                assertArrayEquals(expected.splitSourceDirs, actual.splitSourceDirs)
+                assertEquals(expected.publicSourceDir, actual.publicSourceDir)
+                assertEquals(expected.labelRes, actual.labelRes)
+            }
             suspend fun fixtureState() = freezer.apps(user).single { it.packageName == fixture }
             assertFalse(fixtureState().isDisabled)
             sweep(PrivilegeSweepOperation.FREEZE, FreezerMode.FREEZE, user)

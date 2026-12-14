@@ -26,6 +26,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
@@ -159,6 +160,10 @@ class WandaPairingService : Service() {
         private const val PROMPT_ID = 48111
         private val current = MutableStateFlow(PairingPrompt())
         internal val prompt = current.asStateFlow()
+        internal fun clearFinishedFeedback() {
+            current.update { if (it.active) it else PairingPrompt() }
+        }
+
         internal fun intent(context: Context, action: String) =
             Intent(context, WandaPairingService::class.java).setAction(action)
     }

@@ -62,9 +62,14 @@ internal class WandaUserReadback(context: Context, private val connection: Wanda
         it.enabled = getBoolean("enabled")
         it.publicSourceDir = optString("apk")
         it.sourceDir = it.publicSourceDir
+        it.splitPublicSourceDirs = splitPaths("splitPublicSourceDirs")
+        it.splitSourceDirs = splitPaths("splitSourceDirs")
         it.labelRes = optInt("labelRes")
         it.nonLocalizedLabel = optString("label").ifEmpty { null }
     }
+
+    private fun JSONObject.splitPaths(key: String): Array<String>? =
+        optJSONArray(key)?.let { paths -> Array(paths.length()) { paths.getString(it) } }
 }
 
 /** Reads the same package, user and launcher services as the Shizuku adapter. No listening endpoint. */
@@ -103,6 +108,8 @@ internal object WandaFreezerQuery {
 
     private fun ApplicationInfo.asJson() = JSONObject().put("name", packageName).put("enabled", enabled)
         .put("flags", flags).put("apk", publicSourceDir).put("labelRes", labelRes).put("label", nonLocalizedLabel?.toString())
+        .put("splitPublicSourceDirs", splitPublicSourceDirs?.let { JSONArray(it.toList()) })
+        .put("splitSourceDirs", splitSourceDirs?.let { JSONArray(it.toList()) })
 
     @SuppressLint("PrivateApi")
     private fun service(name: String, type: String): Any {

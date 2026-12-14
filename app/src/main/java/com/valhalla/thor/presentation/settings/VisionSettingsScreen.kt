@@ -162,7 +162,8 @@ private fun WandaControls(visible: Boolean) {
     val state by connection.state.collectAsStateWithLifecycle()
     val prompt by WandaPairingService.prompt.collectAsStateWithLifecycle()
     var code by remember(prompt.port) { mutableStateOf("") }
-    var port by rememberSaveable { mutableStateOf("") }
+    var port by rememberSaveable(state.paired, state.connected) { mutableStateOf("") }
+    val portEditable = state.paired && state.needsAttention && !state.connecting && !state.connected && !prompt.active
     var forget by rememberSaveable { mutableStateOf(false) }
     var denied by rememberSaveable { mutableStateOf(false) }
     var pairRequested by rememberSaveable { mutableStateOf(false) }
@@ -174,13 +175,15 @@ private fun WandaControls(visible: Boolean) {
         catch (_: android.content.ActivityNotFoundException) { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
     }
     fun startPairing() {
+        port = ""
         context.startForegroundService(WandaPairingService.intent(context, WandaPairingService.START))
         openSettings()
     }
     val notification = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { startPairing() }
     fun perform() {
         if (!pairRequested) {
-            scope.launch { connection.connect(port.toIntOrNull()) }
+            val manualPort = if (portEditable) port.toIntOrNull() else null
+            scope.launch { connection.connect(manualPort) }
         } else if (Build.VERSION.SDK_INT >= 33 && !context.granted(Manifest.permission.POST_NOTIFICATIONS)) {
             notification.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else startPairing()
@@ -205,8 +208,8 @@ private fun WandaControls(visible: Boolean) {
         prompt.active -> prompt.message
         state.connected -> R.string.wanda_verified
         state.connecting -> R.string.wanda_verifying
-        state.needsAttention -> R.string.wanda_attention
         prompt.message != 0 -> prompt.message
+        state.needsAttention -> R.string.wanda_attention
         state.paired -> R.string.wanda_paired
         else -> R.string.wanda_intro
     }
@@ -233,7 +236,7 @@ private fun WandaControls(visible: Boolean) {
         } else if (!state.paired) {
             Button(onClick = { request(true) }) { Text(stringResource(R.string.wanda_pair)) }
         } else {
-            if (state.needsAttention && !state.connected) WandaNumberField(port, R.string.wanda_port, 5) { port = it }
+            if (portEditable) WandaNumberField(port, R.string.wanda_port, 5) { port = it }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -245,7 +248,7 @@ private fun WandaControls(visible: Boolean) {
                     ) { Text(stringResource(R.string.wanda_disconnect)) }
                 } else {
                     Button(
-                        enabled = !state.connecting && (port.isEmpty() || port.toIntOrNull() in 1..65535),
+                        enabled = !state.connecting && (!portEditable || port.isEmpty() || port.toIntOrNull() in 1..65535),
                         onClick = { request(false) },
                     ) { Text(stringResource(R.string.wanda_connect)) }
                 }

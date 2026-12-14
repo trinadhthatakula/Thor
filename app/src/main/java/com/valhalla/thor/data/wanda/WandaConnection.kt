@@ -28,7 +28,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -130,6 +132,7 @@ class WandaConnection(private val context: Context) {
         withContext(Dispatchers.IO) {
             lock.withLock {
                 if (!state.value.paired || !allowed()) return@withLock false
+                WandaPairingService.clearFinishedFeedback()
                 if (session != null) return@withLock true
                 mutable.update { it.copy(connecting = true, needsAttention = false) }
                 try {
@@ -293,13 +296,16 @@ class WandaConnection(private val context: Context) {
         lock.withLock {
             closeSession()
             Wadb.forgetIdentity(IDENTITY)
+            WandaPairingService.clearFinishedFeedback()
             WandaRecovery.cancel(context)
             prefs.edit { clear() }
             mutable.value = WandaState(paired = false, recover = false)
         }
     }
 
+    @RequiresApi(31)
     private fun attention() {
+        WandaPairingService.clearFinishedFeedback()
         prefs.edit { putBoolean("attention", true) }
         mutable.update { it.copy(needsAttention = true) }
     }
@@ -320,15 +326,20 @@ class WandaConnection(private val context: Context) {
     }
 }
 
-internal class WandaShell(private val execute: (String, Int) -> WadbShellResult) {
-    fun result(command: String, timeoutMillis: Int = 12_000): Pair<Int, String> {
+internal class WandaShell(private val send: (String, Int) -> WadbShellResult) {
+    private suspend fun execute(command: String, timeoutMillis: Int): WadbShellResult {
+        currentCoroutineContext().ensureActive()
+        return send(command, timeoutMillis)
+    }
+
+    suspend fun result(command: String, timeoutMillis: Int = 12_000): Pair<Int, String> {
         val reply = execute(command, timeoutMillis)
         val output = if (reply.exitCode == 0) reply.stdout.ifBlank { reply.stderr }
             else reply.stderr.ifBlank { reply.stdout }
         return reply.exitCode to output.trimEnd()
     }
 
-    fun command(command: String, timeoutMillis: Int = 12_000): String {
+    suspend fun command(command: String, timeoutMillis: Int = 12_000): String {
         val reply = execute(command, timeoutMillis)
         check(reply.exitCode == 0) {
             val detail = reply.stderr.ifBlank { reply.stdout }.trim().take(512)

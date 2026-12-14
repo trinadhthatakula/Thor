@@ -14,6 +14,8 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import com.trinadhthatakula.wadb.Wadb
 import com.valhalla.thor.HomeActivity
 import com.valhalla.thor.R
@@ -74,7 +76,7 @@ class WandaRecovery : JobService() {
             val prefs = context.getSharedPreferences("wanda_identity", Context.MODE_PRIVATE)
             if (!Wadb.isSupported() || !prefs.getBoolean("recover", false) || !prefs.getBoolean("paired", false)) return
             val job = JobInfo.Builder(JOB_ID, ComponentName(context, WandaRecovery::class.java))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setRequiredNetwork(NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build())
                 .build()
             scheduler(context).schedule(job)
         }

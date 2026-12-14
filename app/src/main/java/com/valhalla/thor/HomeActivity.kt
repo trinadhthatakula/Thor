@@ -291,10 +291,8 @@ class HomeActivity : ComponentActivity() {
      * bimodality the #22 measurement found — a root probe taking 62-85ms in four cold starts out of
      * ten and 627-789ms in the other six, with nothing in between.
      *
-     * Waiting on `isReady` costs nothing extra: the probe was already running, this is the same
-     * result the rest of the app is waiting for, and `hasRequestedShizuku` still latches so the
-     * request fires once per activity. The early return keeps repeated `onResume` calls from
-     * stacking collectors on `lifecycleScope`, which outlives each pause.
+     * A connected, preferred Wanda can make the UI ready before root answers. Wait for the
+     * existing root probe as well before deciding whether to request Shizuku.
      */
     override fun onResume() {
         super.onResume()
@@ -311,20 +309,14 @@ class HomeActivity : ComponentActivity() {
         // Re-probe privileges (e.g. user went to KernelSU/Magisk/APatch manager to grant root,
         // or authorized Shizuku/Dhizuku externally).
         //
-        // Gated on isReady, which is the difference between "probe again" and "probe twice".
-        // PrivilegeManager starts its first probe from its own init, i.e. from
-        // ThorApplication.onCreate, so on a cold start that probe is still in flight when the
-        // first onResume lands — refreshing here would bump the trigger and buy a second full
-        // root/Shizuku/Dhizuku sweep for an answer already on its way. That is the duplicate
-        // c86aa565 ("perf(privilege): one root probe per cold start") removed. isReady latches
-        // true on the first emission and never goes back, so every *later* resume — the ones
-        // where the user actually did go and grant something — still re-probes.
-        if (privilegeManager.state.value.isReady) {
+        // Avoid scheduling a second probe while the initial root observation is in flight.
+        val current = privilegeManager.state.value
+        if (current.isReady && current.rootAvailability.hasCompletedRefresh) {
             privilegeManager.refresh()
         }
         if (hasRequestedShizuku) return
         lifecycleScope.launch {
-            val privileges = privilegeManager.state.first { it.isReady }
+            val privileges = privilegeManager.state.first { it.isReady && it.rootAvailability.hasCompletedRefresh }
             if (!privileges.root && !hasRequestedShizuku) {
                 hasRequestedShizuku = true
                 shizukuHandler.checkAndRequestPermission(requestCode)

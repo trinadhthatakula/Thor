@@ -481,7 +481,7 @@ fun SettingsCategoryScreen(
                         title = stringResource(R.string.auto_freeze),
                         subtitle = privilegeAwareSubtitle(canUseFreezer, R.string.auto_freeze_desc),
                         checked = prefs.autoFreezeEnabled,
-                        enabled = canUseFreezer,
+                        enabled = prefs.autoFreezeEnabled || canUseFreezer,
                         highlighted = lit,
                         onCheckedChange = { viewModel.setAutoFreezeEnabled(it) }
                     )

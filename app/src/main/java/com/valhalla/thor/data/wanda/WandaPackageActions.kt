@@ -35,6 +35,8 @@ import com.valhalla.thor.domain.model.changeOwnedSuspension
 import com.valhalla.thor.domain.model.isUsablePackageName
 import com.valhalla.thor.rootservice.SuspensionReadbackProtocol
 import com.valhalla.thor.rootservice.parseSuspensionDump
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 private val INSTALL_SESSION = Regex("""Success: created install session \[(\d+)\]""")
 
@@ -167,7 +169,7 @@ internal class WandaPackageActions(private val context: Context, private val con
             canWrite = { it == actor })
     }
 
-    private fun WandaShell.readSuspension(name: String): OwnedSuspensionSnapshot? {
+    private suspend fun WandaShell.readSuspension(name: String): OwnedSuspensionSnapshot? {
         val app = info(name)
         if (app.flags and ApplicationInfo.FLAG_INSTALLED == 0) return null
         if (app.flags and ApplicationInfo.FLAG_SUSPENDED == 0) return OwnedSuspensionSnapshot(emptySet(), emptySet())
@@ -217,7 +219,7 @@ internal suspend fun WandaConnection.installApks(context: Context, files: List<F
     }
 }
 
-internal fun WandaShell.installSession(create: String, write: (String) -> Unit) {
+internal suspend fun WandaShell.installSession(create: String, write: suspend (String) -> Unit) {
     val reply = command(create)
     val id = requireNotNull(INSTALL_SESSION.matchEntire(reply)?.groupValues?.get(1)) {
         "Android did not create an install session: $reply"
@@ -235,7 +237,7 @@ internal fun WandaShell.installSession(create: String, write: (String) -> Unit) 
         check(result == "Success") { result }
     } catch (failure: Exception) {
         try {
-            command("pm install-abandon $id")
+            withContext(NonCancellable) { command("pm install-abandon $id") }
         } catch (cleanup: Exception) {
             failure.addSuppressed(cleanup)
         }
