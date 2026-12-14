@@ -14,6 +14,10 @@ Wanda uses WADB to connect Thor to wireless debugging on the same Android device
 
 Home also offers **Clear All Cache**. Enable Usage Access so Thor can calculate the free-space target and measure the result. Android chooses which caches to reclaim. Clearing one app’s cache still requires Root.
 
+With **Reconnect after restart** enabled, Thor waits for Wi-Fi and makes up to four attempts to discover and connect to the paired device. Android schedules retries with exponential backoff. Missing local network permission or a missing pairing key prompts attention immediately. Manual Connect still makes one attempt.
+
+To test a WADB candidate, publish it with `:wadb:publishToMavenLocal -PwadbLocalVersion=1.0.2-local.2` in WADB, then pass the same property to Thor's Gradle build. Only that WADB coordinate resolves from Maven Local. Without the property, Thor uses its version catalog.
+
 ## Shizuku parity audit
 
 The stock and Tely Magisk Android 17 emulators both returned UID 2000 through Thor’s paired WADB session. The rows below distinguish a working shell operation from a working Thor screen or background job. Root-started Shizuku can also run at UID 0.
@@ -54,6 +58,7 @@ The new mutation probes used disposable apps on emulators. The REDMI’s existin
 - On the stock emulator, freezing, restoring, suspending and unsuspending the fixture worked in both a secondary user and an active managed work profile. The primary user’s copy stayed enabled and unsuspended. Enabling quiet mode removed the work profile from the eligible user list.
 - The stock emulator also exercised the profile shortcut, both watchlist tile directions and the bulk launcher shortcut through their production handlers. A Compose test covers the Wanda multi-select toolbar, including force-stop and the Root-only per-app cache gate.
 - Reboot recovery on the stock emulator discovered the changed port with wireless debugging enabled. When debugging was turned off, Thor retained pairing and posted a recovery notification. Re-enabling debugging and entering the new connection port restored access.
+- With the local WADB candidate on stock Android 17, enabling Wireless debugging after the first boot attempt timed out let the next scheduled attempt find the new port and verify the shell. App-start auto-connect was off. Turning off **Reconnect after restart** cancelled a pending retry. With debugging off throughout, Thor posted the recovery notification after four attempts, including a process restart between attempts. The test advanced the last three scheduled jobs. Revoking local network permission produced the app-settings notification on the first attempt.
 
 Device coverage for Android 12–16 and screen-off auto-freeze with a secure lock is still open.
 

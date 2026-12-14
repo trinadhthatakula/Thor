@@ -439,7 +439,9 @@ dependencies {
     implementation(project(":bypass"))
     implementation(libs.thor.extension.api)
     implementation(libs.asgard)
-    implementation(libs.wadb)
+    val wadbLocalVersion = providers.gradleProperty("wadbLocalVersion").orNull
+    if (wadbLocalVersion != null) implementation("com.trinadhthatakula:wadb:$wadbLocalVersion")
+    else implementation(libs.wadb)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.splashscreen)
     implementation(libs.androidx.core.ktx)

@@ -21,6 +21,9 @@ import com.valhalla.thor.domain.model.PrivilegeState
 import com.valhalla.thor.domain.model.isUsablePackageName
 import java.io.Closeable
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import javax.net.ssl.SSLHandshakeException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
@@ -53,6 +56,10 @@ data class WandaState(
     val autoConnect: Boolean = false,
     val onlyWhenNoPrivilege: Boolean = false,
 )
+
+internal enum class WandaConnectResult { CONNECTED, SKIPPED, DISCOVERY_UNAVAILABLE, NEEDS_PERMISSION, NEEDS_PAIRING, FAILED }
+
+private class DiscoveryUnavailable(cause: IOException? = null) : IOException("Connection port unavailable", cause)
 
 internal fun packageCheckCommand(packageName: String, user: Int): String {
     require(user >= 0 && isUsablePackageName(packageName))
@@ -114,8 +121,7 @@ class WandaConnection(private val context: Context) {
     }
 
     private fun canUseWirelessDebugging(): Boolean {
-        if (Build.VERSION.SDK_INT >= 37 && context.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK)
-            != PackageManager.PERMISSION_GRANTED) return false
+        if (!hasLocalNetworkPermission()) return false
         return try {
             Settings.Global.getInt(context.contentResolver, ADB_WIFI_ENABLED, 0) == 1
         } catch (_: SecurityException) {
@@ -123,28 +129,54 @@ class WandaConnection(private val context: Context) {
         }
     }
 
-    @RequiresApi(31)
-    suspend fun connect(manualPort: Int? = null, recoveryOnly: Boolean = false): Boolean =
-        connectIf(manualPort) { !recoveryOnly || state.value.recover }
+    private fun hasLocalNetworkPermission() = Build.VERSION.SDK_INT < 37 ||
+        context.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
 
     @RequiresApi(31)
-    private suspend fun connectIf(manualPort: Int?, allowed: () -> Boolean): Boolean =
+    suspend fun connect(manualPort: Int? = null): Boolean =
+        connectIf(manualPort) { true } == WandaConnectResult.CONNECTED
+
+    @RequiresApi(31)
+    internal suspend fun recover(lastAttempt: Boolean): WandaConnectResult =
+        connectIf(null, recovery = true, showDiscoveryFailure = lastAttempt) { state.value.recover }
+
+    @RequiresApi(31)
+    private suspend fun connectIf(
+        manualPort: Int?,
+        recovery: Boolean = false,
+        showDiscoveryFailure: Boolean = true,
+        allowed: () -> Boolean,
+    ): WandaConnectResult =
         withContext(Dispatchers.IO) {
             lock.withLock {
-                if (!state.value.paired || !allowed()) return@withLock false
+                if (!state.value.paired || !allowed()) return@withLock WandaConnectResult.SKIPPED
                 WandaPairingService.clearFinishedFeedback()
-                if (session != null) return@withLock true
+                if (session != null) return@withLock WandaConnectResult.CONNECTED
                 mutable.update { it.copy(connecting = true, needsAttention = false) }
                 try {
+                    if (recovery && !hasLocalNetworkPermission()) {
+                        attention()
+                        return@withLock WandaConnectResult.NEEDS_PERMISSION
+                    }
+                    if (recovery && !Wadb.hasIdentity(IDENTITY)) {
+                        attention()
+                        return@withLock WandaConnectResult.NEEDS_PAIRING
+                    }
                     val cached = prefs.getInt("port", 0)
                     val cachedSession = if (manualPort == null && cached in 1..65535) {
                         try { verified(cached, 2_000) } catch (_: IOException) { null }
                     } else null
                     val port = manualPort ?: if (cachedSession != null) cached else discoverPort()
                     val candidate = cachedSession ?: verified(port, 5_000)
+                    try {
+                        currentCoroutineContext().ensureActive()
+                    } catch (cancel: CancellationException) {
+                        candidate.close()
+                        throw cancel
+                    }
                     if (!allowed()) {
                         candidate.close()
-                        return@withLock false
+                        return@withLock WandaConnectResult.SKIPPED
                     }
                     session = candidate
                     prefs.edit {
@@ -152,14 +184,22 @@ class WandaConnection(private val context: Context) {
                         remove("attention")
                     }
                     mutable.update { it.copy(connected = true) }
-                    WandaRecovery.clearNotice(context)
+                    if (recovery) WandaRecovery.clearNotice(context) else WandaRecovery.cancel(context)
                     monitor()
-                    true
+                    WandaConnectResult.CONNECTED
                 } catch (cancel: CancellationException) {
                     throw cancel
-                } catch (_: Exception) {
-                    if (allowed()) attention()
-                    false
+                } catch (error: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    if (!allowed()) return@withLock WandaConnectResult.SKIPPED
+                    val result = when (error) {
+                        is SecurityException -> WandaConnectResult.NEEDS_PERMISSION
+                        is SSLHandshakeException -> WandaConnectResult.NEEDS_PAIRING
+                        is DiscoveryUnavailable, is ConnectException, is SocketTimeoutException -> WandaConnectResult.DISCOVERY_UNAVAILABLE
+                        else -> WandaConnectResult.FAILED
+                    }
+                    if (showDiscoveryFailure || result != WandaConnectResult.DISCOVERY_UNAVAILABLE) attention()
+                    result
                 } finally {
                     mutable.update { it.copy(connecting = false) }
                 }
@@ -180,11 +220,13 @@ class WandaConnection(private val context: Context) {
                     }
                 }, { failure ->
                     discovery?.close()
-                    if (continuation.isActive) continuation.resumeWithException(failure)
+                    if (continuation.isActive) continuation.resumeWithException(
+                        failure.cause as? SecurityException ?: DiscoveryUnavailable(failure)
+                    )
                 })
             }
         }
-    } ?: throw IOException("Connection port unavailable")
+    } ?: throw DiscoveryUnavailable()
 
     @RequiresApi(31)
     private fun verified(port: Int, timeout: Int): WadbSession {
