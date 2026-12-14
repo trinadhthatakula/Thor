@@ -34,6 +34,7 @@ import com.valhalla.thor.data.source.local.privileged.transportFor
 import com.valhalla.thor.data.source.local.thorUserId
 import com.valhalla.thor.data.source.local.shizuku.ShizukuReflector
 import com.valhalla.thor.data.source.local.shizuku.Shizuku as ShizukuHelper
+import com.valhalla.thor.data.source.local.shizuku.ShizukuCommandResult
 import com.valhalla.thor.domain.InstallState
 import com.valhalla.thor.domain.InstallerEventBus
 import com.valhalla.thor.domain.model.ObbPlacement
@@ -132,9 +133,8 @@ class InstallerRepositoryImpl(
     private val defaultInstaller =
         InstallerHandle.unprivileged(context.packageManager.packageInstaller)
 
-    /** Narrow test seam for the shell result; production retains [ShizukuHelper.execute]. */
-    internal var executeShizukuShell: (String) -> Pair<Int, String?> = { command ->
-        ShizukuHelper.execute(command)
+    internal var executeShizukuInstall: (String) -> ShizukuCommandResult = { command ->
+        ShizukuHelper.executeStreams(command)
     }
 
     /**
@@ -193,7 +193,7 @@ class InstallerRepositoryImpl(
         val result = when (mode) {
             InstallMode.WANDA -> 0 to wanda.withShell { command(command) }
             InstallMode.ROOT -> rootGateway.executeShellCommand(command, PrivilegeExecutionContext()).getOrThrow()
-            InstallMode.SHIZUKU -> executeShizukuShell(command)
+            InstallMode.SHIZUKU -> ShizukuHelper.execute(command)
             else -> return@withContext null
         }
         if (result.first != 0) return@withContext null
@@ -957,19 +957,21 @@ class InstallerRepositoryImpl(
                 allowTestOnly = allowTestOnly,
                 reason = options.reason,
             )
-            val result = executeShizukuShell(integrityGuardedInstall(digests, command))
+            val result = executeShizukuInstall(integrityGuardedInstall(digests, command))
+            // The shell can time out after Android accepted the commit. Retrying could install twice.
+            if (result.timedOut) throw InstallSessionUnresolved("Shizuku timed out before confirming the installation.")
 
-            if (result.first == 0) {
+            if (result.exitCode == 0) {
                 onInstallSucceeded()
                 eventBus.emit(InstallState.Installing(1.0f))
                 eventBus.emit(InstallState.Success)
                 ShizukuInstallAttempt(true)
             } else {
-                Logger.e("InstallerRepo", "Shizuku shell install failed: ${result.second}")
-                ShizukuInstallAttempt(false, result.second)
+                Logger.e("InstallerRepo", "Shizuku shell install failed: ${result.output}")
+                ShizukuInstallAttempt(false, result.output)
             }
         } catch (e: Exception) {
-            if (e is CancellationException) throw e
+            if (e is CancellationException || e is InstallSessionUnresolved) throw e
             Logger.e("InstallerRepo", "Shizuku shell install failed with exception: ${e.message}", e)
             ShizukuInstallAttempt(false, e.message)
         } finally {

@@ -380,6 +380,28 @@ class AppListViewModelTest {
     }
 
     @Test
+    fun `opening an installer source clears the previous search and permits a new one`() = runTest {
+        appRepository.apps.value = listOf(
+            userApp("alpha").copy(installerPackageName = Installers.PLAY_STORE),
+            userApp("beta").copy(installerPackageName = Installers.PLAY_STORE),
+            userApp("other").copy(installerPackageName = Installers.F_DROID),
+        )
+        val vm = viewModel(intensity = AnimationIntensity.LOW)
+        vm.updateSearchQuery("other")
+        runCurrent()
+        assertEquals(listOf("other"), vm.uiState.value.displayedApps.map { it.packageName })
+
+        vm.showAppsFromInstaller(AppListType.USER, Installers.PLAY_STORE)
+        runCurrent()
+        assertEquals("", vm.uiState.value.searchQuery)
+        assertEquals(setOf("alpha", "beta"), vm.uiState.value.displayedApps.map { it.packageName }.toSet())
+
+        vm.updateSearchQuery("beta")
+        runCurrent()
+        assertEquals(listOf("beta"), vm.uiState.value.displayedApps.map { it.packageName })
+    }
+
+    @Test
     fun `installer shortcut only changes its destination profile`() = runTest {
         val prefs = FakePreferenceRepository(UserPreferences(
             userAppFilter = AppFilterPreferences(FilterType.State, "Frozen"),

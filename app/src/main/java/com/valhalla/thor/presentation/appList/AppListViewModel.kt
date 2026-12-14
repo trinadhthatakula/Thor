@@ -975,7 +975,7 @@ class AppListViewModel(
      */
     fun showAppsFromInstaller(type: AppListType, installerPackageName: String) {
         val destination = type.forCombinedLists(_rawState.value.combinedAppListsEnabled)
-        _rawState.update { it.copy(appListType = destination) }
+        _rawState.update { it.copy(appListType = destination, searchQuery = "") }
         viewModelScope.launch {
             preferenceRepository.updateAppFilter(destination, FilterType.Source, installerPackageName)
         }
