@@ -165,7 +165,7 @@ internal fun SettingsEditHistoryCard(
     modifier: Modifier = Modifier,
 ) {
     val actionsEnabled = consent == true && !busy &&
-        (mode == PrivilegeMode.ROOT || mode == PrivilegeMode.SHIZUKU) &&
+        mode?.hasShellAccess == true &&
         record.userId == record.view.userId(currentUserId)
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

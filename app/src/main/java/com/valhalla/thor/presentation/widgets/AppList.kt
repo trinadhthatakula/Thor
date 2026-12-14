@@ -131,6 +131,7 @@ fun AppList(
     isRoot: Boolean = false,
     isShizuku: Boolean = false,
     isDhizuku: Boolean = false,
+    isWanda: Boolean = false,
     installerNameMap: Map<String, String> = emptyMap(),
     permissionIndex: PermissionIndex = PermissionIndex(),
     isLoadingPermissions: Boolean = false,
@@ -332,6 +333,7 @@ fun AppList(
                 isRoot = isRoot,
                 isShizuku = isShizuku,
                 isDhizuku = isDhizuku,
+                isWanda = isWanda,
                 onCancel = { multiSelection = emptyList() },
                 onMultiAppAction = { action ->
                     onMultiAppAction(action)

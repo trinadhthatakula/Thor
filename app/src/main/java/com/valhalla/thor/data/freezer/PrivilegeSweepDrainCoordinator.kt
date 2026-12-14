@@ -6,7 +6,8 @@ package com.valhalla.thor.data.freezer
 import android.content.Context
 import android.os.PowerManager
 import com.valhalla.thor.data.gateway.ReinstallPostconditionVerifier
-import com.valhalla.thor.domain.model.PrivilegeMode
+import com.valhalla.thor.domain.repository.canRunWith
+import com.valhalla.thor.domain.model.PrivilegeSweepOperation
 import com.valhalla.thor.domain.model.ReinstallPostconditionFailed
 import com.valhalla.thor.data.service.ForegroundTaskOwner
 import com.valhalla.thor.data.service.ForegroundTaskWakeLock
@@ -142,9 +143,7 @@ internal class RoomPrivilegeSweepDrainRuntime(
             currentCoroutineContext().ensureActive()
             // Authorization is checked only between targets, never used to reinterpret a result.
             val active = privilegeState.state.first { it.isReady }.active
-            val authorized = active != PrivilegeMode.NONE && (snapshot.targetUserSerial == null ||
-                active == PrivilegeMode.ROOT || active == PrivilegeMode.SHIZUKU)
-            if (!authorized) {
+            if (!snapshot.canRunWith(active)) {
                 check(blockMissingPrivilege(claim)) { "Privilege block did not commit" }
                 return
             }

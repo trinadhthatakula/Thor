@@ -116,17 +116,11 @@ internal fun installViaSessionCommand(
 ): String {
     require(apks.isNotEmpty()) { "installViaSessionCommand needs at least one APK" }
 
-    val downgrade = if (canDowngrade) " -d" else ""
-    val grant = if (grantAllPermissions) " -g" else ""
-    val installer = installerArg.trim().let { if (it.isEmpty()) "" else " $it" }
-    val bypassLowTargetSdk = if (bypassLowTargetSdkBlock) " --bypass-low-target-sdk-block" else ""
-
     val sb = StringBuilder()
     sb.append("(\n")
     sb.append("set -o pipefail\n")
-    sb.append("CREATE_OUT=\$(pm install-create -r").append(grant).append(installer)
-        .append(bypassLowTargetSdk).append(" --user ").append(userId).append(downgrade)
-        .append(" 2>&1)\n")
+    val create = installSessionCreateCommand(userId, canDowngrade, grantAllPermissions, installerArg, bypassLowTargetSdkBlock)
+    sb.append("CREATE_OUT=\$(").append(create).append(" 2>&1)\n")
     // install-create prints "Success: created install session [<id>]".
     sb.append("SID=\$(printf '%s\\n' \"\$CREATE_OUT\" | sed -n 's/.*\\[\\([0-9]*\\)\\].*/\\1/p')\n")
     sb.append("if [ -z \"\$SID\" ]; then echo \"pm install-create failed: \$CREATE_OUT\" 1>&2; exit ")
@@ -155,4 +149,17 @@ internal fun installViaSessionCommand(
     sb.append("esac\n")
     sb.append(")\n")
     return sb.toString()
+}
+
+
+internal fun installSessionCreateCommand(
+    userId: Int, canDowngrade: Boolean, grantAllPermissions: Boolean,
+    installerArg: String, bypassLowTargetSdkBlock: Boolean,
+): String {
+    val downgrade = if (canDowngrade) " -d" else ""
+    val grant = if (grantAllPermissions) " -g" else ""
+    val installer = installerArg.trim().let { if (it.isEmpty()) "" else " $it" }
+    val bypassLowTargetSdk = if (bypassLowTargetSdkBlock) " --bypass-low-target-sdk-block" else ""
+
+    return "pm install-create -r$grant$installer$bypassLowTargetSdk --user $userId$downgrade"
 }

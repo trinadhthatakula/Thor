@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wanda_title">Mode de fonctionnement Vision · Wanda</string>
+    <string name="vision_work_mode">Mode de fonctionnement Vision</string>
+    <string name="vadb_coming_soon">Bientôt disponible</string>
+    <string name="vision_wireless_debugging">Débogage sans fil</string>
+    <string name="wanda_unsupported">L’association dans Thor nécessite Android 12 ou une version ultérieure.</string>
+    <string name="wanda_intro">Dans les options pour les développeurs, ouvrez le débogage sans fil et choisissez l’association par code. Répondez à la notification de Thor ou saisissez le code en écran partagé.</string>
+    <string name="wanda_developer_options_off">Les options pour les développeurs sont désactivées. Activez-les pour utiliser le débogage sans fil.</string>
+    <string name="wanda_check_developer_options">Vérifiez les options pour les développeurs et activez le débogage sans fil pour vous connecter.</string>
+    <string name="wanda_supported_features">Fonctionnalités prises en charge</string>
+    <string name="wanda_freeze_actions">Geler et dégeler des applications</string>
+    <string name="wanda_suspend_actions">Suspendre et réactiver des applications</string>
+    <string name="wanda_user_profiles">Gel des applications des autres utilisateurs et des profils professionnels</string>
+    <string name="wanda_pairing">Association en cours…</string>
+    <string name="wanda_pair">Associer dans Thor</string>
+    <string name="wanda_search">En attente de la fenêtre d’association Android…</string>
+    <string name="wanda_code">Code d’association à six chiffres</string>
+    <string name="wanda_pair_failed">Échec de l’association. Ouvrez une nouvelle fenêtre d’association et réessayez.</string>
+    <string name="wanda_paired">Associé · Prêt à se connecter</string>
+    <string name="wanda_connect">Connecter</string>
+    <string name="wanda_verifying">Vérification du shell…</string>
+    <string name="wanda_verified">Connecté · Shell vérifié</string>
+    <string name="wanda_attention">Vérifiez le Wi-Fi et le débogage sans fil. Relancez la recherche ou saisissez le port de connexion de l’écran principal du débogage sans fil.</string>
+    <string name="wanda_port">Port de connexion (facultatif)</string>
+    <string name="wanda_disconnect">Déconnecter</string>
+    <string name="wanda_auto_connections">Connexions automatiques</string>
+    <string name="wanda_auto_connect">Connexion au démarrage de l’application</string>
+    <string name="wanda_auto_connect_desc">Se reconnecter à l’ouverture de Thor si le débogage sans fil est activé.</string>
+    <string name="wanda_auto_connect_only_without_privilege">Se connecter uniquement si aucun autre mode privilégié n’est disponible</string>
+    <string name="wanda_recover_desc">Tenter de se reconnecter après le redémarrage de l’appareil.</string>
+    <string name="wanda_recover">Reconnecter après le redémarrage</string>
+    <string name="wanda_forget">Supprimer la clé locale de Thor et désactiver la récupération ? Vous pouvez aussi retirer Thor des appareils associés dans Android.</string>
+    <string name="wanda_permission">Autoriser le réseau local dans les paramètres de l’application</string>
+    <string name="wanda_preference">Préféré · %1$s / Actif · %2$s</string>
+    <string name="wanda_check">Vérifier avec Wanda · Utilisateur %1$d</string>
+    <string name="wanda_installed">%1$s est installé pour l’utilisateur %2$d.</string>
+    <string name="wanda_absent">%1$s est absent pour l’utilisateur %2$d.</string>
+    <string name="wanda_unverified">Impossible de vérifier %1$s pour l’utilisateur %2$d.</string>
+    <string name="wanda_uninstall_current_user">Désinstaller pour l’utilisateur %1$d</string>
+    <string name="wanda_permissions_ops">Autorisations d’exécution, App Ops et restrictions en arrière-plan</string>
+    <string name="wanda_shared_files">Sauvegarde du stockage partagé et données de jeu OBB accessibles</string>
+</resources>

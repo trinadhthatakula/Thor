@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="fix_store_requires_privilege">Naprawa sklepu wymaga Root lub Shizuku. Żadna aplikacja nie została zmieniona.</string>
-    <string name="fix_store_unsupported_dhizuku">Naprawa sklepu wymaga Root lub Shizuku. Android nie pozwala Dhizuku ustawić Google Play jako instalatora aplikacji. Żadna aplikacja nie została zmieniona.</string>
+    <string name="fix_store_requires_privilege">Naprawa sklepu wymaga Wanda, Root lub Shizuku. Żadna aplikacja nie została zmieniona.</string>
+    <string name="fix_store_unsupported_dhizuku">Naprawa sklepu wymaga Wanda, Root lub Shizuku. Android nie pozwala Dhizuku ustawić Google Play jako instalatora aplikacji. Żadna aplikacja nie została zmieniona.</string>
 
     <!-- Navigation -->
     <string name="home">Start</string>
@@ -32,7 +32,7 @@
     <string name="auto_reinstall">Automatyczna reinstalacja aplikacji</string>
     <string name="auto_reinstall_desc">Automatycznie zachowuj Google Play Store jako zarejestrowany instalator, aby umożliwić aktualizacje w tle</string>
     <string name="grant_all_permissions">Przyznaj wszystkie uprawnienia przy instalacji</string>
-    <string name="grant_all_permissions_desc">Przyznawaj żądane uprawnienia czasu wykonywania podczas instalacji przez Root lub Shizuku. Domyślnie wyłączone; możesz zmienić to dla pojedynczej instalacji. Aktualizacje zachowują wcześniej przyznane uprawnienia.</string>
+    <string name="grant_all_permissions_desc">Przyznawaj żądane uprawnienia czasu wykonywania podczas instalacji przez Root, Wanda lub Shizuku. Domyślnie wyłączone; możesz zmienić to dla pojedynczej instalacji. Aktualizacje zachowują wcześniej przyznane uprawnienia.</string>
     <string name="grant_all_permissions_install">Przyznaj wszystkie żądane uprawnienia</string>
     <!-- Options reuse the four navigation labels above (home / apps / freezer / settings). -->
     <string name="default_tab">Domyślna karta</string>
@@ -324,7 +324,7 @@
     <string name="action_permissions">Uprawnienia</string>
     <string name="permissions_search">Szukaj uprawnień&#8230;</string>
     <string name="permissions_read_only_title">Tryb tylko do odczytu</string>
-    <string name="permissions_read_only_desc">Do przełączania uprawnień potrzebny jest podwyższony dostęp (Root, Shizuku lub Dhizuku). W tej chwili przeglądasz uprawnienia w trybie tylko do odczytu.</string>
+    <string name="permissions_read_only_desc">Do przełączania uprawnień potrzebny jest podwyższony dostęp (Wanda, Root, Shizuku lub Dhizuku). W tej chwili przeglądasz uprawnienia w trybie tylko do odczytu.</string>
     <string name="permissions_sensitive_category">Wrażliwe i uruchomieniowe</string>
     <string name="permissions_normal_category">Standardowe i zwykłe</string>
     <string name="permissions_signature_category">Systemowe i podpisu</string>
@@ -371,7 +371,7 @@
         <item quantity="many">%1$d aplikacji · dotknij, aby odmrozić</item>
         <item quantity="other">%1$d aplikacji · dotknij, aby odmrozić</item>
     </plurals>
-    <string name="tile_grant_privilege_toast">Najpierw przyznaj Root / Shizuku / Dhizuku</string>
+    <string name="tile_grant_privilege_toast">Najpierw przyznaj Wanda / Root / Shizuku / Dhizuku</string>
     <string name="tile_no_apps_toast">Brak aplikacji w Zamrażarce</string>
     <!-- Composite "x/y apps (z failed)" — no single count drives the plural, so not a <plurals>. -->
     <!-- Third result bucket: neither confirmed success nor confirmed failure — the deadline
@@ -424,7 +424,7 @@
     </plurals>
     <string name="freezer_launch_failed">Nie udało się uruchomić tej aplikacji</string>
     <string name="shortcut_no_longer_frozen">Już nie jest zamrożona</string>
-    <string name="privilege_required_warning">Wymagane uprawnienia (Root, Shizuku lub Dhizuku)</string>
+    <string name="privilege_required_warning">Wymagane uprawnienia (Wanda, Root, Shizuku lub Dhizuku)</string>
     <string name="unfreeze_all_confirmation_title">Odmrozić aplikacje z Zamrażarki?</string>
     <string name="unfreeze_all_confirmation_desc">Spowoduje to odmrożenie aplikacji z listy Zamrażarki. Nie obejmuje aplikacji zarządzanych wyłącznie przez profile.</string>
     <plurals name="bulk_freeze_confirm_desc">
@@ -620,7 +620,7 @@
     <string name="legacy_install_confirm_title">Zezwolić na instalację starszej aplikacji?</string>
     <string name="legacy_install_confirm_message">%1$s (%2$s) jest przeznaczona dla SDK %3$d, poniżej minimalnego SDK %4$d wymaganego do instalacji. Ominięcie tej blokady bezpieczeństwa może narazić urządzenie i dane na ryzyko. Starsze aplikacje mogą otrzymać uprawnienia podczas instalacji zgodnie ze swoim starszym modelem uprawnień. Kontynuuj tylko, jeśli ufasz temu plikowi APK. Dotyczy to tylko tej instalacji; podpis, zgodność urządzenia i inne kontrole Androida nadal obowiązują.</string>
     <string name="legacy_install_allow_once">Zainstaluj tym razem</string>
-    <string name="legacy_install_unsupported">Instalacja starszych aplikacji wymaga Androida 14 lub nowszego oraz Roota albo Shizuku. Tryby zwykły, Dhizuku i zewnętrzny nie mogą zastosować tego obejścia.</string>
+    <string name="legacy_install_unsupported">Instalacja starszych aplikacji wymaga Androida 14 lub nowszego oraz Roota, Wanda albo Shizuku. Tryby zwykły, Dhizuku i zewnętrzny nie mogą zastosować tego obejścia.</string>
     <string name="install_downgrade_warning">Spowoduje to instalację starszej wersji aplikacji.</string>
     <!-- %1$s and %2$s are version codes. They are deliberately %s, not %d: %d is localised by
          java.util.Formatter (Arabic-Indic digits under ar-EG, for example), and these same two
@@ -694,7 +694,7 @@
     <string name="error_unsafe_skipped">Pominięto: aplikacja systemowa jest NIEBEZPIECZNA (UNSAFE) / kontrola bezpieczeństwa nie powiodła się</string>
     <string name="error_self_skipped">Pominięto: Thor nie może zrobić tego sam sobie</string>
     <string name="error_parse_package">Nie udało się przeanalizować pakietu.</string>
-    <string name="error_downgrade_privilege">Instalacja starszej wersji jest obsługiwana tylko z dostępem uprzywilejowanym (Root, Shizuku lub Dhizuku).</string>
+    <string name="error_downgrade_privilege">Instalacja starszej wersji jest obsługiwana tylko z dostępem uprzywilejowanym (Root, Wanda, Shizuku lub Dhizuku).</string>
 
     <!-- Support Developer -->
     <string name="support_thor">Wesprzyj Thora</string>
@@ -833,8 +833,8 @@
     <string name="export_list_share">Udostępnij listę</string>
     <string name="export_list_empty">Na tej liście nie ma aplikacji do eksportu</string>
     <string name="export_list_failed">Nie udało się zapisać listy</string>
-    <string name="clear_all_caches_requires_usage_access">Shizuku nie może wyczyścić pamięci podręcznej wszystkich aplikacji bez dostępu do danych o użyciu. Androidowi trzeba podać, ile bajtów ma odzyskać, a tylko to uprawnienie pozwala zmierzyć, ile pamięci podręcznej jest. Przyznaj aplikacji Thor dostęp do danych o użyciu w Ustawieniach i spróbuj ponownie.</string>
-    <string name="clear_all_caches_unsupported_dhizuku">Dhizuku nie może czyścić pamięci podręcznej. Proces właściciela urządzenia nie ma wymaganego uprawnienia Androida, a interfejs Device Owner nie udostępnia takiej funkcji. Przełącz się na Root lub Shizuku.</string>
+    <string name="clear_all_caches_requires_usage_access">Zezwól Thorowi na dostęp do statystyk użycia w ustawieniach, aby mógł zmierzyć ilość pamięci podręcznej do zwolnienia.</string>
+    <string name="clear_all_caches_unsupported_dhizuku">Dhizuku nie może czyścić pamięci podręcznej. Proces właściciela urządzenia nie ma wymaganego uprawnienia Androida, a interfejs Device Owner nie udostępnia takiej funkcji. Przełącz się na Wanda, Root lub Shizuku.</string>
 
     <!-- Component control (App info → Components).
          "Force open" is the label for an activity an ordinary launch cannot reach — unexported, or
@@ -1070,8 +1070,8 @@
     <string name="task_log_item_busy">Pominięto %1$s, ponieważ używa go inna operacja.</string>
     <string name="task_log_item_unknown">Nie udało się zweryfikować końcowego stanu %1$s.</string>
 
-    <string name="setting_requires_root_or_shizuku">Nieaktywne w bieżącym trybie. Wymaga Root lub Shizuku.</string>
-    <string name="force_stop_unsupported_dhizuku">Dhizuku nie może wymuszać zatrzymania aplikacji. Przełącz na Root lub Shizuku.</string>
+    <string name="setting_requires_root_or_shizuku">Nieaktywne w bieżącym trybie. Wymaga Wanda, Root lub Shizuku.</string>
+    <string name="force_stop_unsupported_dhizuku">Dhizuku nie może wymuszać zatrzymania aplikacji. Przełącz na Wanda, Root lub Shizuku.</string>
     <string name="dhizuku_clear_data_failed">Nie udało się wyczyścić danych tej aplikacji przez Dhizuku.</string>
     <string name="dhizuku_uninstall_failed">Nie udało się odinstalować tej aplikacji przez Dhizuku.</string>
     <string name="profile_assignment_also_freezer">Dodaj również do Zamrażarki</string>
@@ -1148,4 +1148,6 @@
     <string name="freezer_user_confirmation">Zastosować tę akcję do %1$s w profilu %2$s?</string>
     <string name="freezer_user_unavailable">Wybrany użytkownik jest niedostępny. Przywrócono bieżącego użytkownika.</string>
     <string name="freezer_user_action_failed">Zamrażarka nie mogła wykonać akcji dla tego użytkownika.</string>
+    <string name="show_app_fingerprints">Pokaż odciski aplikacji</string>
+    <string name="show_app_fingerprints_desc">Wyświetlaj skrót SHA-256 bazowego pliku APK oddzielnie od wersji.</string>
 </resources>

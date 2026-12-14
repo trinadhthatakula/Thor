@@ -47,7 +47,7 @@ internal class SettingsEditorController(
         check(previous.userId == previous.view.userId(currentUserId())) { "wrong_user" }
         check(allowed()) { "consent_required" }
         val session = openSession()
-        check(session.provider == PrivilegeMode.ROOT || session.provider == PrivilegeMode.SHIZUKU) { "unavailable" }
+        check(session.provider.hasShellAccess) { "unavailable" }
         // A read may use the currently selected provider; the original write's provider stays intact.
         // Do not enter the write gate: observing a value cannot retire an unresolved producer.
         val entries = session.read(previous.view, previous.userId)

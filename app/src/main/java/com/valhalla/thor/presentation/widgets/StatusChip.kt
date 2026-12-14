@@ -39,11 +39,10 @@ internal fun StatusChip(
 }
 
 @Composable
-internal fun AppVersionChip(app: AppInfo, sha256: String?) {
+internal fun AppVersionChip(app: AppInfo) {
     ApkVersionText(
         version = app.versionName?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.version_format, it) },
         versionCode = apkVersionCode(app.versionCode),
-        sha256 = sha256,
         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         centered = true,

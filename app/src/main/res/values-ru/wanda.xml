@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wanda_title">Режим работы Vision · Wanda</string>
+    <string name="vision_work_mode">Режим работы Vision</string>
+    <string name="vadb_coming_soon">Скоро</string>
+    <string name="vision_wireless_debugging">Беспроводная отладка</string>
+    <string name="wanda_unsupported">Для сопряжения в Thor нужен Android 12 или новее.</string>
+    <string name="wanda_intro">В настройках разработчика откройте беспроводную отладку и выберите сопряжение по коду. Ответьте на уведомление Thor или введите код в режиме разделённого экрана.</string>
+    <string name="wanda_developer_options_off">Режим разработчика выключен. Включите его, чтобы использовать беспроводную отладку.</string>
+    <string name="wanda_check_developer_options">Проверьте настройки разработчика и включите беспроводную отладку для подключения.</string>
+    <string name="wanda_supported_features">Поддерживаемые функции</string>
+    <string name="wanda_freeze_actions">Заморозка и разморозка приложений</string>
+    <string name="wanda_suspend_actions">Приостановка и возобновление работы приложений</string>
+    <string name="wanda_user_profiles">Заморозка приложений других пользователей и рабочих профилей</string>
+    <string name="wanda_pairing">Сопряжение…</string>
+    <string name="wanda_pair">Сопряжение в Thor</string>
+    <string name="wanda_search">Ожидание окна сопряжения Android…</string>
+    <string name="wanda_code">Шестизначный код сопряжения</string>
+    <string name="wanda_pair_failed">Не удалось выполнить сопряжение. Откройте новое окно сопряжения и повторите попытку.</string>
+    <string name="wanda_paired">Сопряжено · Готово к подключению</string>
+    <string name="wanda_connect">Подключить</string>
+    <string name="wanda_verifying">Проверка оболочки…</string>
+    <string name="wanda_verified">Подключено · Оболочка проверена</string>
+    <string name="wanda_attention">Проверьте Wi-Fi и беспроводную отладку. Повторите поиск или введите порт подключения с главного экрана беспроводной отладки.</string>
+    <string name="wanda_port">Порт подключения (необязательно)</string>
+    <string name="wanda_disconnect">Отключить</string>
+    <string name="wanda_auto_connections">Автоматическое подключение</string>
+    <string name="wanda_auto_connect">Подключаться при запуске</string>
+    <string name="wanda_auto_connect_desc">Подключаться при открытии Thor, если включена беспроводная отладка.</string>
+    <string name="wanda_auto_connect_only_without_privilege">Подключаться, только если недоступны другие режимы привилегий</string>
+    <string name="wanda_recover_desc">Попытаться подключиться после перезагрузки устройства.</string>
+    <string name="wanda_recover">Подключаться после перезагрузки</string>
+    <string name="wanda_forget">Удалить локальный ключ Thor и отключить восстановление? Вы также можете удалить Thor из списка сопряжённых устройств Android.</string>
+    <string name="wanda_permission">Разрешите доступ к локальной сети в настройках приложения</string>
+    <string name="wanda_preference">Предпочтение · %1$s / Активный · %2$s</string>
+    <string name="wanda_check">Проверить через Wanda · Пользователь %1$d</string>
+    <string name="wanda_installed">Пакет %1$s установлен для пользователя %2$d.</string>
+    <string name="wanda_absent">Пакет %1$s отсутствует у пользователя %2$d.</string>
+    <string name="wanda_unverified">Не удалось проверить %1$s для пользователя %2$d.</string>
+    <string name="wanda_uninstall_current_user">Удаление для пользователя %1$d</string>
+    <string name="wanda_permissions_ops">Разрешения приложений, App Ops и ограничения фоновой работы</string>
+    <string name="wanda_shared_files">Резервное копирование общего хранилища и доступные игровые данные OBB</string>
+</resources>

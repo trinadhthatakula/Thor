@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.data.repository
 
+import com.valhalla.thor.data.wanda.WandaConnection
 import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
@@ -642,6 +643,7 @@ class PrivilegeExecutionProductionPathTest {
             preferenceRepository = preferences,
             storageStats = FakeStorageStatsProvider(),
             rootAvailability = TestRootAdmission(),
+            wanda = WandaConnection(context),
             ioDispatcher = Dispatchers.Unconfined,
         )
     }

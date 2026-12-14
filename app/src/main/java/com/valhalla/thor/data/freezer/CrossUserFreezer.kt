@@ -7,6 +7,9 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import com.valhalla.thor.data.wanda.WandaConnection
+import com.valhalla.thor.data.wanda.WandaUserReadback
+import com.valhalla.thor.data.wanda.wandaSuspensionCommand
 import com.valhalla.thor.data.gateway.RootSystemGateway
 import com.valhalla.thor.data.gateway.root.RootSuspensionReadback
 import com.valhalla.thor.data.gateway.root.RootSuspensionReadbackClient
@@ -51,11 +54,13 @@ private const val SHELL_ACTOR = "com.android.shell"
 internal class CrossUserFreezer(
     private val context: Context,
     private val root: RootSystemGateway,
+    private val wanda: WandaConnection,
     private val privilege: PrivilegeStateProvider,
     private val dao: CrossUserFreezerDao,
     private val uad: UadHelper,
     @Named("io") private val io: CoroutineDispatcher,
 ) {
+    private val wandaUsers = WandaUserReadback(context, wanda)
     val privilegeState get() = privilege.state
 
     suspend fun users(): List<FreezerUser> = withContext(io) {
@@ -64,24 +69,20 @@ internal class CrossUserFreezer(
 
     suspend fun apps(user: FreezerUser): List<ScopedFreezerApp> = withContext(io) {
         val gateway = requireTransport(user)
-        val names = gateway.command("cmd package list packages --user ${user.id}")
-            .lineSequence().mapNotNull { line -> line.takeIf { it.startsWith("package:") }?.removePrefix("package:") }
-            .filter(packagePattern::matches).distinct().toList()
         val ownedDisables = dao.ownedDisables(user.serial).toSet()
         val uadSnapshot = uad.snapshot()
-        val list = names.filter { it != context.packageName }.mapNotNull { name ->
-            gateway.info(name, user.id)?.let { info ->
-                ScopedFreezerApp(
-                    packageName = name,
-                    label = appLabel(info),
-                    isSystem = info.isSystem,
-                    isDisabled = !info.enabled,
-                    isSuspended = info.isSuspended,
-                    canFreeze = freezeTierOf(info.isSystem, uadSnapshot.recommendationFor(name),
-                        uadSnapshot.loadFailed) == FreezeTier.NORMAL,
-                    canRestore = name in ownedDisables,
-                )
-            }
+        val list = gateway.apps(user).filter { it.packageName != context.packageName }.map { info ->
+            val name = info.packageName
+            ScopedFreezerApp(
+                packageName = name,
+                label = appLabel(info),
+                isSystem = info.isSystem,
+                isDisabled = !info.enabled,
+                isSuspended = info.isSuspended,
+                canFreeze = freezeTierOf(info.isSystem, uadSnapshot.recommendationFor(name),
+                    uadSnapshot.loadFailed) == FreezeTier.NORMAL,
+                canRestore = name in ownedDisables,
+            )
         }
         gateway.verify(user)
         list.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
@@ -100,7 +101,7 @@ internal class CrossUserFreezer(
     suspend fun saveProfile(user: FreezerUser, profile: FreezeProfile) = withContext(io) {
         val gateway = requireTransport(user)
         val packages = profile.packageNames.sorted().distinct()
-        require(packages.all { it.matches(packagePattern) && gateway.info(it, user.id) != null })
+        require(packages.all { it.matches(packagePattern) && gateway.info(it, user) != null })
         val name = profile.name.trim()
         require(name.isNotBlank() && packages.isNotEmpty())
         val json = Json.encodeToString(packages)
@@ -119,7 +120,7 @@ internal class CrossUserFreezer(
 
     suspend fun removeFromWatchlist(user: FreezerUser, app: ScopedFreezerApp) {
         val gateway = requireTransport(user)
-        val current = withContext(io) { gateway.info(app.packageName, user.id) }
+        val current = withContext(io) { gateway.info(app.packageName, user) }
         check(current == null || (current.enabled && !current.isSuspended))
         dao.removeFromWatchlist(user.serial, app.packageName)
     }
@@ -132,7 +133,7 @@ internal class CrossUserFreezer(
         val user = request.targetUser() ?: return@withContext false
         val gateway = requireTransport(user, execution)
         require(packageName != context.packageName && packagePattern.matches(packageName))
-        val info = checkNotNull(gateway.info(packageName, user.id))
+        val info = checkNotNull(gateway.info(packageName, user))
         val op = request.operation
         if (op == PrivilegeSweepOperation.FREEZE || op == PrivilegeSweepOperation.SUSPEND) {
             val snapshot = uad.snapshot()
@@ -173,6 +174,7 @@ internal class CrossUserFreezer(
         return when (privilege.state.value.active) {
             PrivilegeMode.ROOT -> root.getRootService()?.let { Transport(it, execution) }
             PrivilegeMode.SHIZUKU -> if (Shizuku.uidOrNull() in setOf(0, 2000)) Transport(null, execution) else null
+            PrivilegeMode.WANDA -> Transport(null, execution, wireless = true)
             else -> null
         }
     }
@@ -187,31 +189,31 @@ internal class CrossUserFreezer(
         val previous = dao.previousSetting(user.serial, packageName)
         if (!info.enabled) {
             check(previous != null &&
-                gateway.setting(packageName, user.id) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER)
+                gateway.setting(packageName, user) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER)
             return
         }
-        val setting = gateway.setting(packageName, user.id)
+        val setting = gateway.setting(packageName, user)
         check(setting == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT ||
             setting == PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
         if (previous != null && previous != setting) dao.forgetDisable(user.serial, packageName)
         dao.rememberDisable(ScopedFreezerDisableEntity(user.serial, packageName, setting))
         gateway.verify(user)
         gateway.command("cmd package disable-user --user ${user.id} $packageName")
-        check(gateway.info(packageName, user.id)?.enabled == false &&
-            gateway.setting(packageName, user.id) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER)
+        check(gateway.info(packageName, user)?.enabled == false &&
+            gateway.setting(packageName, user) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER)
     }
 
     private suspend fun restore(gateway: Transport, user: FreezerUser, packageName: String) {
         val previous = dao.previousSetting(user.serial, packageName) ?: return
-        val current = gateway.setting(packageName, user.id)
+        val current = gateway.setting(packageName, user)
         if (current == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER) {
             val command = if (previous == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) "default-state" else "enable"
             gateway.verify(user)
             gateway.command("cmd package $command --user ${user.id} $packageName")
-            check(gateway.setting(packageName, user.id) == previous &&
-                gateway.info(packageName, user.id)?.enabled == true)
+            check(gateway.setting(packageName, user) == previous &&
+                gateway.info(packageName, user)?.enabled == true)
         }
-        check(gateway.info(packageName, user.id)?.enabled == true)
+        check(gateway.info(packageName, user)?.enabled == true)
         dao.forgetDisable(user.serial, packageName)
     }
 
@@ -221,10 +223,10 @@ internal class CrossUserFreezer(
         packageName: String,
         desired: Boolean,
     ): Boolean {
-        val rootBacked = gateway.daemon != null || Shizuku.isRoot
+        val rootBacked = gateway.rootBacked
         val actor = if (rootBacked) SuspensionOwner(context.packageName, user.id)
             else SuspensionOwner(SHELL_ACTOR, if (Build.VERSION.SDK_INT >= 35) 0 else user.id)
-        if (desired && !rootBacked) Shizuku.freezerSuspensionMarker(packageName, user.id)
+        if (desired && !rootBacked) gateway.marker(packageName, user)
         val result = changeOwnedSuspension(
             desired, Build.VERSION.SDK_INT, actor,
             read = { gateway.readSuspension(packageName, user, actor) },
@@ -234,6 +236,8 @@ internal class CrossUserFreezer(
                     // The legacy setter cannot report a cross-user co-owner. The scoped read
                     // performed by changeOwnedSuspension verifies the complete owner set.
                     gateway.daemon.setAppSuspendedAsForUser(packageName, suspended, owner.packageName, user.id)
+                } else if (gateway.wireless) {
+                    gateway.command(wandaSuspensionCommand(SuspensionMarkers(context), packageName, user.id, suspended))
                 } else Shizuku.setFreezerSuspension(context, packageName, user.id, owner, suspended)
             },
             canWrite = { owner -> owner.packageName == actor.packageName &&
@@ -245,23 +249,44 @@ internal class CrossUserFreezer(
     private inner class Transport(
         val daemon: IThorRootService?,
         private val execution: PrivilegeExecutionContext,
+        val wireless: Boolean = false,
     ) {
-        fun users(): List<FreezerUser> = (if (daemon != null) daemon.listFreezerUsers() else Shizuku.listFreezerUsers())
-            .orEmpty().mapNotNull { it.toFreezerUser() }.filter { it.id != thorUserId }.sortedBy { it.id }
+        val rootBacked: Boolean get() = daemon != null || !wireless && Shizuku.isRoot
 
-        fun verify(user: FreezerUser) {
+        suspend fun users(): List<FreezerUser> {
+            if (wireless) return wandaUsers.users()
+            return (if (daemon != null) daemon.listFreezerUsers() else Shizuku.listFreezerUsers())
+                .orEmpty().mapNotNull { it.toFreezerUser() }.filter { it.id != thorUserId }.sortedBy { it.id }
+        }
+
+        suspend fun verify(user: FreezerUser) {
             check(users().any { it.id == user.id && it.serial == user.serial })
         }
 
-        fun info(name: String, userId: Int): ApplicationInfo? =
-            if (daemon != null) daemon.getFreezerApplicationInfo(name, userId)
-            else Shizuku.getFreezerApplicationInfo(name, userId)
+        suspend fun apps(user: FreezerUser): List<ApplicationInfo> {
+            if (wireless) return wandaUsers.apps(user)
+            return command("cmd package list packages --user ${user.id}").lineSequence()
+                .filter { it.startsWith("package:") }.map { it.removePrefix("package:") }
+                .filter(packagePattern::matches).distinct().toList().mapNotNull { info(it, user) }
+        }
 
-        fun setting(name: String, userId: Int): Int =
-            if (daemon != null) daemon.getFreezerEnabledSetting(name, userId)
-            else Shizuku.getFreezerEnabledSetting(name, userId)
+        suspend fun info(name: String, user: FreezerUser): ApplicationInfo? = when {
+            wireless -> wandaUsers.info(name, user)
+            daemon != null -> daemon.getFreezerApplicationInfo(name, user.id)
+            else -> Shizuku.getFreezerApplicationInfo(name, user.id)
+        }
+
+        suspend fun setting(name: String, user: FreezerUser): Int = when {
+            wireless -> wandaUsers.setting(name, user)
+            daemon != null -> daemon.getFreezerEnabledSetting(name, user.id)
+            else -> Shizuku.getFreezerEnabledSetting(name, user.id)
+        }
+
+        suspend fun marker(name: String, user: FreezerUser): String? =
+            if (wireless) wandaUsers.marker(name, user) else Shizuku.freezerSuspensionMarker(name, user.id)
 
         suspend fun command(command: String): String {
+            if (wireless) return wanda.withShell { command(command) }
             val (exitCode, output) = if (daemon != null) root.executeShellCommand(command, execution).getOrThrow()
                 else Shizuku.executeCombined(command)
             check(exitCode == 0) { "The target user's package manager refused an operation" }
@@ -274,7 +299,7 @@ internal class CrossUserFreezer(
             actor: SuspensionOwner,
         ): OwnedSuspensionSnapshot? {
             val userId = user.id
-            val info = info(name, userId) ?: return null
+            val info = info(name, user) ?: return null
             if (!info.isSuspended) return OwnedSuspensionSnapshot(emptySet(), emptySet())
             val reportedOwners = if (daemon != null) {
                 val readback = RootSuspensionReadbackClient { pkg, id ->
@@ -297,8 +322,8 @@ internal class CrossUserFreezer(
             val token = SuspensionMarkers(context).token(name, userId)
             val ours = owners.filterTo(mutableSetOf()) { owner ->
                 (owner.packageName == context.packageName && owner.userId == userId) ||
-                    (daemon == null && !Shizuku.isRoot && owner.packageName == SHELL_ACTOR &&
-                        token != null && Shizuku.freezerSuspensionMarker(name, userId) == token)
+                    (!rootBacked && owner.packageName == SHELL_ACTOR &&
+                        token != null && marker(name, user) == token)
             }
             return OwnedSuspensionSnapshot(owners, ours)
         }

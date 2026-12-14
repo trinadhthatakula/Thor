@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="fix_store_requires_privilege">Fix StoreにはRootまたはShizukuが必要です。アプリは変更されていません。</string>
-    <string name="fix_store_unsupported_dhizuku">Fix StoreにはRootまたはShizukuが必要です。Androidでは、Dhizukuを使ってGoogle Playをアプリのインストール元として記録できません。アプリは変更されていません。</string>
+    <string name="fix_store_requires_privilege">Fix StoreにはWanda、RootまたはShizukuが必要です。アプリは変更されていません。</string>
+    <string name="fix_store_unsupported_dhizuku">Fix StoreにはWanda、RootまたはShizukuが必要です。Androidでは、Dhizukuを使ってGoogle Playをアプリのインストール元として記録できません。アプリは変更されていません。</string>
     <string name="home">ホーム</string>
     <string name="home_desc">ホーム画面</string>
     <string name="apps">アプリ一覧</string>
@@ -23,7 +23,7 @@
     <string name="auto_reinstall">アプリの自動再インストール</string>
     <string name="auto_reinstall_desc">バックグラウンド更新ができるよう、Google Play Storeを記録上のインストール元として自動的に維持します</string>
     <string name="grant_all_permissions">インストール時にすべての権限を付与</string>
-    <string name="grant_all_permissions_desc">RootまたはShizukuを使い、インストール時にアプリが要求した実行時権限を付与します。初期設定ではオフです。インストールごとに変更できます。更新時は既存の権限の許可状態が維持されます。</string>
+    <string name="grant_all_permissions_desc">Root、WandaまたはShizukuを使い、インストール時にアプリが要求した実行時権限を付与します。初期設定ではオフです。インストールごとに変更できます。更新時は既存の権限の許可状態が維持されます。</string>
     <string name="grant_all_permissions_install">要求された権限をすべて付与</string>
     <string name="default_tab">デフォルトのタブ</string>
     <string name="default_tab_desc">起動時にThorが開く画面</string>
@@ -239,7 +239,7 @@
     <string name="action_permissions">権限</string>
     <string name="permissions_search">権限を検索…</string>
     <string name="permissions_read_only_title">読み取り専用モード</string>
-    <string name="permissions_read_only_desc">権限を切り替えるには、特権アクセス（Root、Shizuku、またはDhizuku）が必要です。現在は権限を読み取り専用で表示しています。</string>
+    <string name="permissions_read_only_desc">権限を切り替えるには、特権アクセス（Wanda、Root、Shizuku、またはDhizuku）が必要です。現在は権限を読み取り専用で表示しています。</string>
     <string name="permissions_sensitive_category">要注意・実行時権限</string>
     <string name="permissions_normal_category">標準・通常権限</string>
     <string name="permissions_signature_category">システム・署名権限</string>
@@ -269,7 +269,7 @@
     <plurals name="tile_unfreeze_subtitle_format">
         <item quantity="other">%1$d件のアプリ · タップして凍結解除</item>
     </plurals>
-    <string name="tile_grant_privilege_toast">先にRoot、Shizuku、またはDhizukuへのアクセスを許可してください。</string>
+    <string name="tile_grant_privilege_toast">先にWanda、Root、Shizuku、またはDhizukuへのアクセスを許可してください。</string>
     <string name="tile_no_apps_toast">フリーザーにアプリがありません</string>
     <string name="tile_checking">確認中…</string>
     <string name="tile_freezing">凍結中…</string>
@@ -314,7 +314,7 @@
     </plurals>
     <string name="freezer_launch_failed">このアプリを起動できませんでした</string>
     <string name="shortcut_no_longer_frozen">凍結ではなくなりました</string>
-    <string name="privilege_required_warning">必要な権限 (Root、Shizuku、または Dhizuku)</string>
+    <string name="privilege_required_warning">必要な権限 (Wanda、Root、Shizuku、または Dhizuku)</string>
     <string name="unfreeze_all_confirmation_title">フリーザーアプリを凍結解除しますか?</string>
     <string name="unfreeze_all_confirmation_desc">これにより、フリーザー リスト内のアプリの凍結が解除されます。プロファイルのみで管理されるアプリは含まれません。</string>
     <plurals name="bulk_freeze_confirm_desc">
@@ -503,7 +503,7 @@
     <string name="legacy_install_confirm_title">従来のインストールを許可しますか?</string>
     <string name="legacy_install_confirm_message">%1$s (%2$s) は、SDK %4$d のインストール最小値を下回る SDK %3$d をターゲットとしています。このセキュリティ ブロックをバイパスすると、デバイスとデータが危険にさらされる可能性があります。古いアプリは、従来の権限モデルに基づいてインストール時に権限を受け取る場合があります。この APK を信頼できる場合にのみ続行してください。これは、このインストールにのみ適用されます。署名、デバイスの互換性、その他の Android チェックは引き続き適用されます。</string>
     <string name="legacy_install_allow_once">今回インストールする</string>
-    <string name="legacy_install_unsupported">従来のインストールには、Android 14 以降と Root または Shizuku が必要です。通常モード、Dhizuku モード、および外部モードでは、このオーバーライドを適用できません。</string>
+    <string name="legacy_install_unsupported">従来のインストールには、Android 14 以降と Root、Wanda または Shizuku が必要です。通常モード、Dhizuku モード、および外部モードでは、このオーバーライドを適用できません。</string>
     <string name="install_downgrade_warning">これによりアプリがダウングレードされます。</string>
     <string name="install_downgrade_code_explainer">バージョン コード %1$s は、インストールされている %2$s よりも低くなります。 Android は、バージョン名ではなくバージョン コードで更新を順序付けします。アプリはより新しく見えても、まだダウングレードである可能性があります。</string>
     <string name="install_update_warning">これにより、既存のアプリが更新されます。</string>
@@ -564,7 +564,7 @@
     <string name="error_unsafe_skipped">スキップ: システムアプリはUNSAFE（危険）に分類されているか、安全性チェックに失敗しました</string>
     <string name="error_self_skipped">スキップ: Thor自身にはこの操作を実行できません</string>
     <string name="error_parse_package">パッケージの解析に失敗しました。</string>
-    <string name="error_downgrade_privilege">ダウングレードは、特権アクセス (Root、Shizuku、または Dhizuku) でのみサポートされます。</string>
+    <string name="error_downgrade_privilege">ダウングレードは、特権アクセス (Root、Wanda、Shizuku、または Dhizuku) でのみサポートされます。</string>
     <string name="support_thor">Thor をサポート</string>
     <string name="support_already_support">すでにThorを支援しています</string>
     <string name="support_developer">開発者を支援</string>
@@ -675,8 +675,8 @@
     <string name="export_list_share">リストを共有</string>
     <string name="export_list_empty">このリストにはエクスポートするアプリがありません</string>
     <string name="export_list_failed">リストを保存できませんでした</string>
-    <string name="clear_all_caches_requires_usage_access">Shizukuでは、「使用状況へのアクセス」がないとすべてのアプリのキャッシュを消去できません。Androidには解放するバイト数を指定する必要があり、キャッシュの量を測定できるのはこの権限だけです。設定でThorに「使用状況へのアクセス」を許可してから、もう一度お試しください。</string>
-    <string name="clear_all_caches_unsupported_dhizuku">Dhizukuではキャッシュを消去できません。デバイス所有者のプロセスにはAndroidのキャッシュ消去権限がなく、デバイス所有者APIにも同等の機能がありません。RootまたはShizukuに切り替えてください。</string>
+    <string name="clear_all_caches_requires_usage_access">Android が解放するキャッシュ量を測定するため、設定で Thor に使用状況へのアクセスを許可してください。</string>
+    <string name="clear_all_caches_unsupported_dhizuku">Dhizukuではキャッシュを消去できません。デバイス所有者のプロセスにはAndroidのキャッシュ消去権限がなく、デバイス所有者APIにも同等の機能がありません。Wanda、RootまたはShizukuに切り替えてください。</string>
     <string name="sweep_notification_title">アプリ操作を実行中</string>
     <string name="sweep_queued">アプリのアクションがキューに追加されました</string>
     <string name="sweep_running">%1$d/%2$d を実行中</string>
@@ -819,8 +819,8 @@
     <string name="task_log_item_cancelled">%1$sをキャンセルしました。</string>
     <string name="task_log_item_busy">%1$s は別の操作で使用されているためスキップされました。</string>
     <string name="task_log_item_unknown">%1$s の最終状態を確認できませんでした。</string>
-    <string name="setting_requires_root_or_shizuku">現在のモードでは非アクティブです。 Root または Shizuku が必要です。</string>
-    <string name="force_stop_unsupported_dhizuku">Dhizukuではアプリを強制停止できません。RootまたはShizukuに切り替えてください。</string>
+    <string name="setting_requires_root_or_shizuku">現在のモードでは非アクティブです。 Wanda、Root または Shizuku が必要です。</string>
+    <string name="force_stop_unsupported_dhizuku">Dhizukuではアプリを強制停止できません。Wanda、RootまたはShizukuに切り替えてください。</string>
     <string name="dhizuku_clear_data_failed">Dhizuku ではこのアプリのデータを消去できませんでした。</string>
     <string name="dhizuku_uninstall_failed">Dhizuku ではこのアプリをアンインストールできませんでした。</string>
     <string name="profile_assignment_also_freezer">フリーザーにも入れます</string>
@@ -897,4 +897,6 @@
     <string name="freezer_user_confirmation">%2$s の %1$s にこの操作を適用しますか？</string>
     <string name="freezer_user_unavailable">選択したユーザーを利用できません。現在のユーザーに戻りました。</string>
     <string name="freezer_user_action_failed">このユーザーの操作を完了できませんでした。</string>
+    <string name="show_app_fingerprints">アプリのフィンガープリントを表示</string>
+    <string name="show_app_fingerprints_desc">ベース APK の SHA-256 フィンガープリントをバージョンとは別に表示します。</string>
 </resources>

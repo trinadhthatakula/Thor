@@ -29,7 +29,7 @@ import org.junit.Test
 class InstallerVersionsTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private fun show(code: Long, fontScale: Float, update: Boolean = true) {
+    private fun show(code: Long, fontScale: Float, update: Boolean = true, fingerprints: Boolean = true) {
         val state = InstallState.ReadyToInstall(
             meta = AppMetadata("App", "example.app", "2.0", code, null, baseApkSha256 = "abcdef01".repeat(8)),
             isUpdate = update,
@@ -37,7 +37,8 @@ class InstallerVersionsTest {
             oldVersionCode = code - 1,
         )
         rule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+            CompositionLocalProvider(com.valhalla.thor.presentation.theme.LocalShowAppFingerprints provides fingerprints,
+                LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 MaterialTheme {
                     Box(Modifier.width(260.dp)) { InstallerVersions(state) }
                 }
@@ -62,26 +63,33 @@ class InstallerVersionsTest {
         assertEquals(text.length, layout.getLineEnd(0, visibleEnd = true))
     }
 
-    @Test fun shortUpdateFitsSideBySideWithEachFingerprintBelowItsCode() {
+    @Test fun shortUpdateFitsSideBySideWithSeparateFingerprintField() {
         show(code = 42, fontScale = 1f)
         assertEquals(bounds("(41)").top, bounds("(42)").top)
         assertTrue(bounds("(41)").right < bounds("(42)").left)
-        assertTrue(bounds("[]").top >= bounds("(41)").bottom)
-        assertTrue(bounds("[abcdef01]").top >= bounds("(42)").bottom)
+        node("[]").assertDoesNotExist()
+        assertTrue(bounds("abcdef01").top >= bounds("(42)").bottom)
     }
 
     @Test fun longUpdateStacksAndPreservesEveryDigitAtLargeFontScale() {
         show(code = Long.MAX_VALUE, fontScale = 2f)
-        assertTrue(bounds("2.0").top >= bounds("[]").bottom)
+        assertTrue(bounds("2.0").top >= bounds("(${Long.MAX_VALUE - 1})").bottom)
         for (code in listOf(Long.MAX_VALUE - 1, Long.MAX_VALUE)) assertWholeLine("($code)")
-        assertTrue(bounds("[abcdef01]").top >= bounds("(${Long.MAX_VALUE})").bottom)
-        assertWholeLine("[abcdef01]")
+        assertTrue(bounds("abcdef01").top >= bounds("(${Long.MAX_VALUE})").bottom)
+        assertWholeLine("abcdef01")
     }
 
     @Test fun longFreshInstallUsesTheWholeCardWidth() {
         show(code = Long.MAX_VALUE, fontScale = 2f, update = false)
         assertWholeLine("(${Long.MAX_VALUE})")
-        assertTrue(bounds("[abcdef01]").top >= bounds("(${Long.MAX_VALUE})").bottom)
+        assertTrue(bounds("abcdef01").top >= bounds("(${Long.MAX_VALUE})").bottom)
+    }
+
+    @Test fun hidingFingerprintsKeepsVersionNameAndCode() {
+        show(code = 42, fontScale = 1f, fingerprints = false)
+        node("abcdef01").assertDoesNotExist()
+        node("2.0").assertExists()
+        node("(42)").assertExists()
     }
 
     @Test fun downgradeExplanationKeepsBothCodesTogetherAtLargeFontScale() {

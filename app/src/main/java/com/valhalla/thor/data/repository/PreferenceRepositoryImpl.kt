@@ -165,6 +165,7 @@ class PreferenceRepositoryImpl(
         val USER_SELECTED_FILTER = stringPreferencesKey("user_app_selected_filter")
         val SYSTEM_FILTER_TYPE = stringPreferencesKey("system_app_filter_type")
         val SYSTEM_SELECTED_FILTER = stringPreferencesKey("system_app_selected_filter")
+        val SHOW_APP_FINGERPRINTS = booleanPreferencesKey("show_app_fingerprints")
         val COMBINED_APP_LISTS_ENABLED = booleanPreferencesKey("combined_app_lists_enabled")
         val COMBINED_FILTER_TYPE = stringPreferencesKey("combined_app_filter_type")
         val COMBINED_SELECTED_FILTER = stringPreferencesKey("combined_app_selected_filter")
@@ -198,6 +199,7 @@ class PreferenceRepositoryImpl(
         val EXPORT_DIR_URI = stringPreferencesKey("export_dir_uri")
 
         // Auto Freeze
+        val BULK_FREEZER_BOTH_APP_TYPES = booleanPreferencesKey("bulk_freezer_both_app_types")
         val AUTO_FREEZE = booleanPreferencesKey("auto_freeze")
         val DISABLE_SHORTCUTS = booleanPreferencesKey("disable_shortcuts")
         // Legacy positive setting; only an explicitly saved false remains an opt out.
@@ -284,6 +286,10 @@ class PreferenceRepositoryImpl(
 
     override suspend fun setReinstallAllCardVisibility(isVisible: Boolean) {
         context.dataStore.guardedWrite(SETTINGS_STORE) { it[Keys.SHOW_REINSTALL_ALL] = isVisible }
+    }
+
+    override suspend fun setShowAppFingerprints(enabled: Boolean) {
+        context.dataStore.guardedWrite(SETTINGS_STORE) { it[Keys.SHOW_APP_FINGERPRINTS] = enabled }
     }
 
     /** Persists the multiselect opt-in without changing the saved source-specific filters. */
@@ -377,6 +383,10 @@ class PreferenceRepositoryImpl(
             if (uri == null) it.remove(Keys.EXPORT_DIR_URI)
             else it[Keys.EXPORT_DIR_URI] = uri
         }
+
+    override suspend fun setBulkFreezerBothAppTypes(enabled: Boolean) {
+        context.dataStore.guardedWrite(SETTINGS_STORE) { it[Keys.BULK_FREEZER_BOTH_APP_TYPES] = enabled }
+    }
 
     override suspend fun setAutoFreezeEnabled(enabled: Boolean) {
         context.dataStore.guardedWrite(SETTINGS_STORE) {
@@ -846,6 +856,7 @@ internal fun Preferences.toUserPreferences(
         appSortOrder = sortOrder,
         userAppFilter = prefs.appFilterFor(AppListType.USER),
         systemAppFilter = prefs.appFilterFor(AppListType.SYSTEM),
+        showAppFingerprints = prefs[Keys.SHOW_APP_FINGERPRINTS] ?: true,
         combinedAppListsEnabled = prefs[Keys.COMBINED_APP_LISTS_ENABLED] ?: false,
         combinedAppFilter = prefs.appFilterFor(AppListType.ALL),
         defaultTab = defaultTab,
@@ -863,6 +874,7 @@ internal fun Preferences.toUserPreferences(
         selectedRootManagerPackage = if (localStateDegraded) null
             else local[LocalKeys.SELECTED_ROOT_MANAGER_PACKAGE],
         language = prefs[Keys.LANGUAGE],
+        bulkFreezerBothAppTypes = prefs[Keys.BULK_FREEZER_BOTH_APP_TYPES] ?: false,
         autoFreezeEnabled = prefs[Keys.AUTO_FREEZE] ?: false,
         freezerMode = freezerMode,
         disableShortcuts = prefs[Keys.DISABLE_SHORTCUTS]

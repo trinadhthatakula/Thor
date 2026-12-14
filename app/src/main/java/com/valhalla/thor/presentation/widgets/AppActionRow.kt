@@ -77,6 +77,7 @@ fun AppActionRow(
     onShare: () -> Unit,
     onExport: () -> Unit,
     modifier: Modifier = Modifier,
+    isWanda: Boolean = false,
     isInFreezer: Boolean = false,
     onToggleFreezerMembership: (() -> Unit)? = null,
     @StringRes freezerRemoveLabelRes: Int = R.string.action_remove_from_watchlist,
@@ -91,7 +92,7 @@ fun AppActionRow(
     onBackup: (() -> Unit)? = null,
     canForceStop: Boolean = rememberCanForceStopApps(),
 ) {
-    val hasPrivilege = isRoot || isShizuku || isDhizuku
+    val hasPrivilege = isRoot || isShizuku || isDhizuku || isWanda
     val isFrozen = !appInfo.enabled
     val isSuspended = appInfo.isSuspended
 

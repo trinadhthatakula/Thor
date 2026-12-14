@@ -83,3 +83,12 @@ internal fun freezerEnabledSetting(manager: Any, packageName: String, userId: In
     Class.forName("android.content.pm.IPackageManager")
         .getMethod("getApplicationEnabledSetting", String::class.java, intType)
         .invoke(manager, packageName, userId) as Int
+
+@SuppressLint("PrivateApi")
+internal fun freezerPlatformMarker(launcher: Any, packageName: String, userId: Int): String? {
+    val type = Class.forName("android.content.pm.ILauncherApps")
+    val user = android.os.UserHandle.getUserHandleForUid(userId * 100_000)
+    val extras = type.getMethod("getSuspendedPackageLauncherExtras", String::class.java, user.javaClass)
+        .invoke(launcher, packageName, user) as? Bundle
+    return extras?.getString(SuspensionMarkers.KEY)
+}

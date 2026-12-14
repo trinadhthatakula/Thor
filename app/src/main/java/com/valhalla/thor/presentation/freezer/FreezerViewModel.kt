@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.valhalla.thor.R
 import com.valhalla.thor.data.launcher.FreezerShortcutContract
+import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.AppGridDensity
 import com.valhalla.thor.domain.model.AppInfo
 import com.valhalla.thor.domain.model.MultiAppActionId
@@ -125,9 +126,11 @@ data class FreezerUiState(
     val multiSelection: Set<String> = emptySet(),
     val searchQuery: String = "",
     val manageSheetSearchQuery: String = "",
+    val bulkFreezerBothAppTypes: Boolean = false,
     val autoFreezeEnabled: Boolean = false,
     val freezerMode: FreezerMode = FreezerMode.FREEZE,
     val isDhizuku: Boolean = false,
+    val isWanda: Boolean = false,
     val hasShownDisabledAppsPrompt: Boolean = false,
     val appListType: AppListType = AppListType.USER,
     val combinedAppListsEnabled: Boolean = false,
@@ -230,6 +233,7 @@ class FreezerViewModel(
                     .flowOn(defaultDispatcher)
                     .collect { (appsData, priv) ->
                         val (pkgSet, freezerApps, allApps) = appsData
+                        val useOtherProviders = priv.active != PrivilegeMode.WANDA && priv.active.canManageApps
                         _uiState.update {
                             it.copy(
                                 // Hold the loader until the first privilege probe lands so
@@ -239,9 +243,10 @@ class FreezerViewModel(
                                 freezerPackageNames = pkgSet,
                                 freezerApps = freezerApps,
                                 allInstalledApps = allApps,
-                                isRoot = priv.root,
-                                isShizuku = priv.shizuku,
-                                isDhizuku = priv.dhizuku
+                                isRoot = useOtherProviders && priv.root,
+                                isShizuku = useOtherProviders && priv.shizuku,
+                                isWanda = priv.isReady && priv.active == PrivilegeMode.WANDA,
+                                isDhizuku = useOtherProviders && priv.dhizuku
                             )
                         }
                     }
@@ -905,6 +910,7 @@ class FreezerViewModel(
                         multiSelection = if (it.appListType != it.appListType.forCombinedLists(prefs.combinedAppListsEnabled)) {
                             emptySet()
                         } else it.multiSelection,
+                        bulkFreezerBothAppTypes = prefs.bulkFreezerBothAppTypes,
                         autoFreezeEnabled = prefs.autoFreezeEnabled,
                         freezerMode = prefs.freezerMode,
                         hasShownDisabledAppsPrompt = prefs.hasShownDisabledAppsPrompt,

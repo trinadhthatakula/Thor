@@ -16,7 +16,7 @@ import com.valhalla.thor.domain.model.freezeTier
 import com.valhalla.thor.domain.repository.AppRepository
 import com.valhalla.thor.domain.repository.FreezerRepository
 import com.valhalla.thor.domain.repository.PreferenceRepository
-import com.valhalla.thor.domain.repository.SystemRepository
+import com.valhalla.thor.domain.repository.PrivilegeStateProvider
 import com.valhalla.thor.domain.usecase.ManageAppUseCase
 import com.valhalla.thor.util.Logger
 import java.util.concurrent.atomic.AtomicBoolean
@@ -24,6 +24,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -37,7 +38,7 @@ class AutoFreezeManager(
     private val preferenceRepository: PreferenceRepository,
     private val freezerRepository: FreezerRepository,
     private val manageAppUseCase: ManageAppUseCase,
-    private val systemRepository: SystemRepository,
+    private val privileges: PrivilegeStateProvider,
     private val appRepository: AppRepository,
     private val freezerShortcutManager: com.valhalla.thor.data.launcher.FreezerShortcutManager,
     // Both back a process-lifetime scope below rather than a single call, so these two choose
@@ -92,9 +93,7 @@ class AutoFreezeManager(
                     }
 
                     // Check if privilege is available
-                    val hasPrivilege = systemRepository.isRootAvailable() ||
-                            systemRepository.isShizukuAvailable() ||
-                            systemRepository.isDhizukuAvailable()
+                    val hasPrivilege = privileges.state.first { it.isReady }.hasAnyPrivilege
 
                     if (!hasPrivilege) {
                         Logger.d(

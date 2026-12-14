@@ -36,6 +36,7 @@ fun FreezerSelectToolBox(
     isRoot: Boolean = false,
     isShizuku: Boolean = false,
     isDhizuku: Boolean = false,
+    isWanda: Boolean = false,
     onCancel: () -> Unit = {},
     onRemoveFromFreezer: () -> Unit = {},
     onSaveAsProfile: () -> Unit = {},
@@ -70,7 +71,7 @@ fun FreezerSelectToolBox(
                 modifier = Modifier.testTag("freezer_multi_action_close"),
             )
 
-            val hasPrivilege = isRoot || isShizuku || isDhizuku
+            val hasPrivilege = isRoot || isShizuku || isDhizuku || isWanda
             actionOrder.distinct().filterNot { it in hiddenActions }.forEach { action ->
                 val available = when (action) {
                     MultiAppActionId.FREEZE -> hasPrivilege && hasUnFrozen

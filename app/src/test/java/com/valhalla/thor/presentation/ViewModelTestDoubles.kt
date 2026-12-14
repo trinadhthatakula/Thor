@@ -717,6 +717,10 @@ class FakePreferenceRepository(
     }
 
     /** Models opt-in persistence through the same failure simulation as other preference writes. */
+    override suspend fun setShowAppFingerprints(enabled: Boolean) {
+        write { it.copy(showAppFingerprints = enabled) }
+    }
+
     override suspend fun setCombinedAppListsEnabled(enabled: Boolean) {
         write { it.copy(combinedAppListsEnabled = enabled) }
     }
@@ -773,6 +777,10 @@ class FakePreferenceRepository(
 
     override suspend fun setExportDirUri(uri: String?): Boolean =
         write { it.copy(exportDirUri = uri) }
+
+    override suspend fun setBulkFreezerBothAppTypes(enabled: Boolean) {
+        write { it.copy(bulkFreezerBothAppTypes = enabled) }
+    }
 
     override suspend fun setAutoFreezeEnabled(enabled: Boolean) {
         write { it.copy(autoFreezeEnabled = enabled) }

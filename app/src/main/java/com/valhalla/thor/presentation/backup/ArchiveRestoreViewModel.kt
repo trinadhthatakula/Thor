@@ -265,7 +265,7 @@ internal class ArchiveRestoreViewModel(
      *
      * This screen was the one production call site of `probeDataArchiveCapability()` outside
      * [DataArchiveCapabilityCache], and it lost both of the properties that class exists to provide.
-     * The gate: the cache returns false without probing when `PrivilegeState.hasAnyPrivilege` is
+     * The gate: the cache returns false without probing when `PrivilegeState.active.canManageApps` is
      * false, precisely so opening a `.thorbak` on a device where the user has granted nothing cannot
      * shell out and raise a `su` prompt. The memoisation: the answer is keyed on the whole privilege
      * state, so the round trip happens once rather than on every file the user opens.

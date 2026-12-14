@@ -61,7 +61,7 @@ internal enum class PrivilegedInstallerTransport { SHIZUKU, DHIZUKU }
 internal fun transportFor(mode: InstallMode): PrivilegedInstallerTransport? = when (mode) {
     InstallMode.SHIZUKU -> PrivilegedInstallerTransport.SHIZUKU
     InstallMode.DHIZUKU -> PrivilegedInstallerTransport.DHIZUKU
-    InstallMode.ROOT, InstallMode.NORMAL, InstallMode.EXTERNAL -> null
+    InstallMode.ROOT, InstallMode.NORMAL, InstallMode.WANDA, InstallMode.EXTERNAL -> null
 }
 
 /**

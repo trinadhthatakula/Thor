@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.domain.repository
 
+import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.FreezerMode
 import com.valhalla.thor.domain.model.PrivilegeSweepOperation
 import com.valhalla.thor.domain.model.PrivilegeSweepSource
@@ -137,6 +138,18 @@ data class StoredPrivilegeSweep(
     val targetUserSerial: Int? = null,
     val targetUserName: String? = null,
 )
+
+internal fun StoredPrivilegeSweep.canRunWith(mode: PrivilegeMode): Boolean = when (mode) {
+    PrivilegeMode.NONE -> false
+    PrivilegeMode.DHIZUKU -> targetUserSerial == null
+    PrivilegeMode.WANDA -> when (operation) {
+        PrivilegeSweepOperation.FREEZE, PrivilegeSweepOperation.UNFREEZE,
+        PrivilegeSweepOperation.SUSPEND, PrivilegeSweepOperation.UNSUSPEND -> true
+        PrivilegeSweepOperation.REINSTALL -> targetUserSerial == null
+        PrivilegeSweepOperation.CLEAR_CACHE -> false
+    }
+    PrivilegeMode.ROOT, PrivilegeMode.SHIZUKU -> true
+}
 
 data class ClaimedPrivilegeSweepRequest(
     val requestId: UUID,

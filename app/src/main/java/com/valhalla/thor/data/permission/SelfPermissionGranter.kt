@@ -112,7 +112,7 @@ class SelfPermissionGranter(
         if (observationJob != null) return
         observationJob = scope.launch {
             privilegeStateProvider.state.collect { state ->
-                if (state.isReady && state.hasAnyPrivilege) maybeAutoGrant()
+                if (state.isReady && state.active.canManageApps) maybeAutoGrant()
             }
         }
     }

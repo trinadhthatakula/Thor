@@ -47,7 +47,7 @@ class LowTargetSdkInstallPolicyTest {
             for (mode in InstallMode.entries) {
                 assertEquals(
                     "$mode on API $deviceSdk",
-                    deviceSdk >= 34 && mode in listOf(InstallMode.ROOT, InstallMode.SHIZUKU),
+                    deviceSdk >= 34 && mode in listOf(InstallMode.ROOT, InstallMode.SHIZUKU, InstallMode.WANDA),
                     supportsLowTargetSdkBypass(mode, deviceSdk),
                 )
             }

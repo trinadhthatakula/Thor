@@ -94,6 +94,7 @@ import com.valhalla.thor.presentation.installer.InstallerViewModel
 import com.valhalla.thor.presentation.installer.PortableInstaller
 import com.valhalla.thor.presentation.utils.ArchiveIconModel
 import com.valhalla.thor.presentation.utils.rememberBaseApkSha256
+import com.valhalla.thor.presentation.utils.ApkFingerprint
 import com.valhalla.thor.presentation.utils.ApkVersionText
 import com.valhalla.thor.presentation.utils.apkVersionCode
 import com.valhalla.thor.presentation.widgets.AppIcon
@@ -940,11 +941,11 @@ private fun AppPickerBottomSheet(
                             ApkVersionText(
                                 version = app.versionName,
                                 versionCode = apkVersionCode(app.versionCode),
-                                sha256 = rememberBaseApkSha256(app),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        ApkFingerprint(rememberBaseApkSha256(app), label = "SHA-256", copy = false)
                     }
                 }
             }

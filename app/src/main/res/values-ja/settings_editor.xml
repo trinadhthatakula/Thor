@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sett_edit">Sett Edit</string>
-    <string name="sett_builtin_desc">Android の設定を編集し、端末のプロパティを確認します。Root または Shizuku が必要です。</string>
+    <string name="sett_builtin_desc">Android の設定を編集し、端末のプロパティを確認します。Wanda、Root または Shizuku が必要です。</string>
     <string name="sett_builtin">Thor 内蔵</string>
     <string name="sett_open">開く</string>
-    <string name="sett_unavailable">Sett Edit には Root または Shizuku が必要です。Dhizuku 選択時は利用できません。</string>
+    <string name="sett_unavailable">Sett Edit には Wanda、Root または Shizuku が必要です。Dhizuku 選択時は利用できません。</string>
     <string name="sett_values">値</string>
     <string name="sett_history">履歴</string>
     <string name="sett_system">System</string>

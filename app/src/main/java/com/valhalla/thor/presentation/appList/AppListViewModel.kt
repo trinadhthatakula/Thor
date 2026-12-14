@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.valhalla.thor.R
 import com.valhalla.thor.data.freezer.PrivilegeSweepTargetResolver
+import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.APP_LIST_MIME
 import com.valhalla.thor.domain.model.AppGridDensity
 import com.valhalla.thor.domain.model.AppInfo
@@ -85,6 +86,7 @@ data class AppListUiState(
     val isRoot: Boolean = false,
     val isShizuku: Boolean = false,
     val isDhizuku: Boolean = false,
+    val isWanda: Boolean = false,
     // Raw Data
     val allUserApps: List<AppInfo> = emptyList(),
     val allSystemApps: List<AppInfo> = emptyList(),
@@ -433,6 +435,7 @@ class AppListViewModel(
                 }
                 _events.send(AppListEvent.ShowMessage(UiText.StringResource(R.string.failed_to_load_apps)))
             }.collect { (user, system, priv) ->
+                val useOtherProviders = priv.active != PrivilegeMode.WANDA && priv.active.canManageApps
                 _rawState.update {
                     it.copy(
                         // Hold the loader until the first privilege probe lands
@@ -441,15 +444,16 @@ class AppListViewModel(
                         // await-probe-before-reveal behavior; later Shizuku grants
                         // still update reactively once isReady is true.
                         isLoading = !priv.isReady,
-                        isRoot = priv.root,
-                        isShizuku = priv.shizuku,
-                        isDhizuku = priv.dhizuku,
+                        isRoot = useOtherProviders && priv.root,
+                        isShizuku = useOtherProviders && priv.shizuku,
+                        isWanda = priv.isReady && priv.active == PrivilegeMode.WANDA,
+                        isDhizuku = useOtherProviders && priv.dhizuku,
                         allUserApps = user,
                         allSystemApps = system,
                         uadLoadFailed = false,
                     )
                 }
-                if (priv.hasAnyPrivilege) {
+                if (priv.active.canManageApps) {
                     launch { usageAccess.maybeAutoGrant() }
                 }
             }

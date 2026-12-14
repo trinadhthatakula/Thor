@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.presentation.installer
 
+import com.valhalla.thor.domain.model.PrivilegeMode
 import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
@@ -358,6 +359,7 @@ class InstallerViewModel(
         if (privileges.root) modes.add(InstallMode.ROOT)
         if (privileges.shizuku) modes.add(InstallMode.SHIZUKU)
         if (privileges.dhizuku) modes.add(InstallMode.DHIZUKU)
+        if (privileges.wanda) modes.add(InstallMode.WANDA)
 
         _availableModes.value = modes
         // Keep an explicit choice while it remains usable. EXTERNAL is the separate hand-off
@@ -368,6 +370,7 @@ class InstallerViewModel(
         } else {
             modeSelectedByUser = false
             when {
+                privileges.active == PrivilegeMode.WANDA && privileges.wanda -> InstallMode.WANDA
                 modes.contains(InstallMode.DHIZUKU) -> InstallMode.DHIZUKU
                 modes.contains(InstallMode.SHIZUKU) -> InstallMode.SHIZUKU
                 modes.contains(InstallMode.ROOT) -> InstallMode.ROOT

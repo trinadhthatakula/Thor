@@ -1,6 +1,6 @@
 # Font presets
 
-Open **Settings → Customization → Fonts** to choose how text looks throughout Thor and its
+Open **Settings → Appearance → Fonts** to choose how text looks throughout Thor and its
 external installer. The choice applies immediately and is saved for the next launch.
 
 - **Asgard** keeps Thor's existing Outfit headings and body text, with Fira Code labels.

@@ -14,6 +14,8 @@ import com.valhalla.thor.domain.model.PermissionIndex
 import com.valhalla.thor.domain.model.runtimeGroupFor
 import com.valhalla.thor.domain.repository.PermissionRepository
 import com.valhalla.thor.domain.repository.SystemRepository
+import com.valhalla.thor.domain.repository.PrivilegeStateProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
@@ -46,6 +48,7 @@ internal const val PERMISSION_QUERY_FLAGS =
 class PermissionRepositoryImpl(
     context: Context,
     private val systemRepository: SystemRepository,
+    private val privileges: PrivilegeStateProvider,
     @Named("io") private val ioDispatcher: CoroutineDispatcher
 ) : PermissionRepository {
 
@@ -226,13 +229,6 @@ class PermissionRepositoryImpl(
         return systemRepository.revokePermission(packageName, permissionName)
     }
 
-    override suspend fun isPrivilegeActive(): Boolean {
-        return try {
-            systemRepository.isRootAvailable() ||
-                    systemRepository.isShizukuAvailable() ||
-                    systemRepository.isDhizukuAvailable()
-        } catch (_: Exception) {
-            false
-        }
-    }
+    override suspend fun isPrivilegeActive(): Boolean =
+        privileges.state.first { it.isReady }.active.canManageApps
 }

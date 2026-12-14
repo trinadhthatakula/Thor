@@ -15,8 +15,8 @@ class FixStoreRouteTest {
     }
 
     @Test
-    fun `Root and Shizuku retain privileged installation`() {
-        for (mode in listOf(PrivilegeMode.ROOT, PrivilegeMode.SHIZUKU)) {
+    fun `Root Shizuku and Wanda support privileged installation`() {
+        for (mode in listOf(PrivilegeMode.ROOT, PrivilegeMode.SHIZUKU, PrivilegeMode.WANDA)) {
             assertEquals(FixStoreRoute.PRIVILEGED, fixStoreRoute(mode))
         }
     }

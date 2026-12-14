@@ -68,8 +68,7 @@ class ObbInstaller(
 
             if (!canListObbRoot()) {
                 return@withContext "this file carries game data, and the current access mode " +
-                    "cannot reach the game data folder. Installing it would produce a game " +
-                    "that starts and then fails. Switch to root or Shizuku and try again."
+                    "cannot access the game data folder. Choose another work mode and try again."
             }
 
             val externalRoot = Environment.getExternalStorageDirectory()
