@@ -16,8 +16,6 @@ Home also offers **Clear All Cache**. Enable Usage Access so Thor can calculate 
 
 With **Reconnect after restart** enabled, Thor waits for Wi-Fi and makes up to four attempts to discover and connect to the paired device. Android schedules retries with exponential backoff. Missing local network permission or a missing pairing key prompts attention immediately. Manual Connect still makes one attempt.
 
-To test a WADB candidate, publish it with `:wadb:publishToMavenLocal -PwadbLocalVersion=1.0.2-local.2` in WADB, then pass the same property to Thor's Gradle build. Only that WADB coordinate resolves from Maven Local. Without the property, Thor uses its version catalog.
-
 ## Shizuku parity audit
 
 The stock and Tely Magisk Android 17 emulators both returned UID 2000 through Thor’s paired WADB session. The rows below distinguish a working shell operation from a working Thor screen or background job. Root-started Shizuku can also run at UID 0.
@@ -43,6 +41,7 @@ The new mutation probes used disposable apps on emulators. The REDMI’s existin
 
 ## Device verification
 
+- With WADB 1.0.2 from Maven Central, the stock Android 17 emulator verified shell UID 2000, installed the split archive fixture and read back its OBB data. After a reboot with Wireless debugging initially off, the second scheduled attempt discovered the new port and verified the shell. App-start auto-connect was off.
 - On a disposable copy of the stock Android 17 emulator, **Home → Clear All Cache → Proceed** reported **82 MB** freed. The fixture’s 64 MiB cache file disappeared and its ordinary data marker survived. The Home tile and the updated Supported features card appeared on both stock and Magisk after connecting Wanda.
 - On both emulators, the selected Wanda repository returned UID 2000, force-stopped the fixture, granted and revoked Camera, toggled background restriction, wrote and reset package and UID App Ops, cleared fixture data and uninstalled it for the current user. The per-app cache action was refused even with Root available on Magisk.
 - On both emulators, Thor’s archive installer reinstalled a split XAPK and placed its declared OBB. A privileged read through Thor recovered the exact OBB bytes. Shared-storage probing succeeded and private-data probing was denied. Sett Edit read System, Secure, Global and Android properties, and its file transport round-tripped 1.2 MB intact. On the disposable stock emulator, a 6,400-character Secure setting was written, read back, protected against a stale overwrite and removed through Undo. Thor also published an encrypted backup of a fixture’s shared app data, authenticated the published archive and restored the original file over a changed copy.

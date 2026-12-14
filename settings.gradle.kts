@@ -18,12 +18,6 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
-        providers.gradleProperty("wadbLocalVersion").orNull?.let { version ->
-            exclusiveContent {
-                forRepository { mavenLocal() }
-                filter { includeVersion("com.trinadhthatakula", "wadb", version) }
-            }
-        }
         val odinLocalVersion = providers.gradleProperty("odinLocalVersion").orNull
         if (odinLocalVersion != null) {
             exclusiveContent {
