@@ -33,6 +33,8 @@ object Installers {
      */
     const val UNKNOWN = "Unknown"
 
+    fun sourceFilter(id: String?): String = id?.takeIf { it.isNotBlank() } ?: UNKNOWN
+
     /** Both system package-installer UIs, either of which means "sideloaded". */
     val PACKAGE_INSTALLERS = setOf(GOOGLE_PACKAGE_INSTALLER, AOSP_PACKAGE_INSTALLER)
 }

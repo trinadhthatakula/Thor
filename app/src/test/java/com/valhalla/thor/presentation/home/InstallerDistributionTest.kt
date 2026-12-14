@@ -142,6 +142,7 @@ class InstallerDistributionTest {
         val others = slices.single { it.installerPackageName == null }
         assertEquals(UiText.StringResource(R.string.others), others.label)
         assertEquals(2, others.count)
+        assertEquals(setOf("b.store", "c.store"), others.sources.map { it.installerPackageName }.toSet())
     }
 
     @Test
@@ -162,6 +163,7 @@ class InstallerDistributionTest {
 
         val others = slices.single()
         assertNull(others.installerPackageName)
+        assertEquals(Installers.UNKNOWN, others.sources.single().installerPackageName)
         assertEquals(2, others.count)
     }
 

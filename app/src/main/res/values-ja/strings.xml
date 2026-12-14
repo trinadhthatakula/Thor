@@ -899,4 +899,18 @@
     <string name="freezer_user_action_failed">このユーザーの操作を完了できませんでした。</string>
     <string name="show_app_fingerprints">アプリのフィンガープリントを表示</string>
     <string name="show_app_fingerprints_desc">ベース APK の SHA-256 フィンガープリントをバージョンとは別に表示します。</string>
+    <string name="install_allow_test_only">テスト専用 APK を許可</string>
+    <string name="install_test_only_route">この APK はテスト専用です。インストールするには Root、Shizuku、または Wanda を選択してください。</string>
+    <string name="install_missing_base">ベース APK がありません</string>
+    <string name="install_version_apk_count">%1$s · APK × %2$d</string>
+    <string name="install_conflicting_files">これらの APK は署名と構成が一致していません。</string>
+    <string name="install_for">%1$s にインストール</string>
+    <string name="install_reason_value">インストール理由 · %1$s</string>
+    <string name="install_android_default">Android の既定値</string>
+    <string name="install_device_restore">デバイスの復元</string>
+    <string name="install_attribution_value">指定するインストーラ · %1$s</string>
+    <string name="install_saved_preference">Thor の設定</string>
+    <string name="install_profile_hint">利用できるプロファイルのみ表示します。ゲームデータを含むアーカイブは現在のユーザーにインストールします。</string>
+    <string name="install_target_lost">この APK では選択したプロファイルを利用できません。インストール先を確認してください。</string>
+    <string name="install_readback_failed">Android は成功を報告しましたが、Thor は選択したプロファイルでパッケージのバージョンを確認できませんでした。</string>
 </resources>

@@ -3,6 +3,11 @@
 
 package com.valhalla.thor.presentation.installer
 
+import com.trinadhthatakula.wadb.Wadb
+import com.valhalla.thor.presentation.settings.VisionSettingsScreen
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.valhalla.thor.presentation.settings.VisionTab
 import com.valhalla.thor.presentation.utils.ApkFingerprint
 import com.valhalla.thor.presentation.utils.ApkVersionText
@@ -99,6 +104,7 @@ import com.valhalla.thor.domain.model.supportsInstallTimePermissionGrants
 import com.valhalla.thor.data.manager.PendingInstallIntent
 import com.valhalla.thor.domain.InstallState
 import com.valhalla.thor.util.UiText
+import com.valhalla.thor.domain.repository.supportsReviewedShellOptions
 import com.valhalla.thor.domain.repository.InstallMode
 import com.valhalla.thor.domain.model.minimumInstallTargetSdk
 import com.valhalla.thor.domain.model.requiresLowTargetSdkBypass
@@ -299,12 +305,29 @@ fun PortableInstaller(
     )
     val state = observation.state
     val isInstallCallActive by viewModel.isInstallCallActive.collectAsStateWithLifecycle()
+    val batch by viewModel.batch.collectAsStateWithLifecycle()
     val canPickDocument by viewModel.canPickDocument.collectAsStateWithLifecycle()
-    val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
-        viewModel.receivePickedDocument(it)
+    val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
+        viewModel.receivePickedDocuments(it)
     }
     val availableModes by viewModel.availableModes.collectAsStateWithLifecycle()
     val installerMode by viewModel.installMode.collectAsStateWithLifecycle()
+    val options by viewModel.options.collectAsStateWithLifecycle()
+    val installedRecord by viewModel.installedRecord.collectAsStateWithLifecycle()
+    val allowTestOnly by viewModel.allowTestOnly.collectAsStateWithLifecycle()
+    var showWirelessSetup by rememberSaveable { mutableStateOf(false) }
+    if (showWirelessSetup) {
+        val returnToReview = {
+            showWirelessSetup = false
+            if (InstallMode.WANDA in viewModel.availableModes.value) viewModel.setInstallMode(InstallMode.WANDA)
+        }
+        Dialog(
+            onDismissRequest = returnToReview,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            VisionSettingsScreen(openWadb = true, onWadbOpened = {}, onBack = returnToReview)
+        }
+    }
     val grantAllPermissions by viewModel.grantAllPermissions.collectAsStateWithLifecycle()
     val allowLegacyApkInstall by viewModel.allowLegacyApkInstall.collectAsStateWithLifecycle()
     val legacyInstallConfirmation by viewModel.legacyInstallConfirmation.collectAsStateWithLifecycle()
@@ -329,6 +352,7 @@ fun PortableInstaller(
 
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
+        confirmValueChange = { it != SheetValue.Hidden || batch.isEmpty() || !isInstallCallActive },
         enabledValues = setOf(
             SheetValue.Expanded, SheetValue.Hidden
         )
@@ -414,13 +438,15 @@ fun PortableInstaller(
     // Reset the sheet's scroll position whenever the install state changes, so a scrolled
     // ReadyToInstall view doesn't carry over into Installing / Success / Error.
     val scrollState = rememberScrollState()
-    LaunchedEffect(state) { scrollState.scrollTo(0) }
+    LaunchedEffect(state) { if (batch.isEmpty()) scrollState.scrollTo(0) }
 
     // The Bottom Sheet
     ModalBottomSheet(
         onDismissRequest = {
-            viewModel.resetState()
-            onDismiss()
+            if (batch.isEmpty() || !isInstallCallActive) {
+                viewModel.resetState()
+                onDismiss()
+            }
         },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -453,6 +479,14 @@ fun PortableInstaller(
                 // IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, null) }
             }
 
+            if (batch.isNotEmpty()) {
+                if (!isInstallCallActive) {
+                    InstallerRoutes(availableModes, installerMode, viewModel::setInstallMode) { showWirelessSetup = true }
+                }
+                BatchInstallReview(batch, installerMode, isInstallCallActive, viewModel::allowGroupTest,
+                    viewModel::installBatch, onDismiss)
+                return@Column
+            }
             // Content
             when (val s = state) {
                 is InstallState.Idle, is InstallState.Parsing -> {
@@ -505,9 +539,9 @@ fun PortableInstaller(
                         }
                     }
 
-                    InstallerVersions(s)
+                    InstallerVersions(if (options.target == null) s else s.copy(isUpdate = false))
 
-                    if (s.isDowngrade) {
+                    if (options.target == null && s.isDowngrade) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -547,7 +581,7 @@ fun PortableInstaller(
                                 DowngradeExplanation(newCode, installedCode)
                             }
                         }
-                    } else if (s.isUpdate) {
+                    } else if (options.target == null && s.isUpdate) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -602,75 +636,17 @@ fun PortableInstaller(
                         }
                     }
 
-                    if (availableModes.size > 1) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.configuration),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                availableModes.forEach { mode ->
-                                    val selected = mode == installerMode
-                                    val icon = when (mode) {
-                                        InstallMode.WANDA -> VisionTab.WADB.icon
-                                        InstallMode.ROOT -> R.drawable.magisk_icon
-                                        InstallMode.SHIZUKU -> R.drawable.shizuku
-                                        InstallMode.DHIZUKU -> R.drawable.dhizuku
-                                        InstallMode.NORMAL -> R.drawable.android
-                                        InstallMode.EXTERNAL -> R.drawable.open_in
-                                    }
-                                    val label = when (mode) {
-                                        InstallMode.WANDA -> stringResource(R.string.wanda_name)
-                                        InstallMode.NORMAL -> stringResource(R.string.install_mode_normal)
-                                        InstallMode.SHIZUKU -> stringResource(R.string.install_mode_shizuku)
-                                        InstallMode.DHIZUKU -> stringResource(R.string.install_mode_dhizuku)
-                                        InstallMode.ROOT -> stringResource(R.string.install_mode_root)
-                                        InstallMode.EXTERNAL -> stringResource(R.string.install_mode_external_short)
-                                    }
-                                    
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(
-                                                if (selected) MaterialTheme.colorScheme.primary
-                                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                                            )
-                                            .clickable { viewModel.setInstallMode(mode) }
-                                            .padding(horizontal = 12.dp, vertical = 8.dp)
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(icon),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp),
-                                                tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Text(
-                                                text = label,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                    InstallerRoutes(availableModes, installerMode, viewModel::setInstallMode) { showWirelessSetup = true }
+                    if (installerMode.supportsReviewedShellOptions) {
+                        AdvancedInstallOptions(meta, installerMode, options, viewModel::installTargets, viewModel::setOptions)
+                    }
+                    if (meta.testOnly) {
+                        if (installerMode.supportsReviewedShellOptions) {
+                            TestOnlyConsent(allowTestOnly, viewModel::setAllowTestOnly)
+                        } else {
+                            Text(stringResource(R.string.install_test_only_route), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-
                     LegacyInstallOptions(
                         meta = s.meta,
                         mode = installerMode,
@@ -740,9 +716,10 @@ fun PortableInstaller(
 
                         Button(
                             onClick = { viewModel.startInstallation() },
+                            enabled = !meta.testOnly || (installerMode.supportsReviewedShellOptions && allowTestOnly),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(s.getActionButtonText().asString())
+                            Text(options.target?.let { stringResource(R.string.install_for, installUserLabel(it)) } ?: s.getActionButtonText().asString())
                         }
                     }
                 }
@@ -964,6 +941,13 @@ fun PortableInstaller(
                             }
                         }
 
+                        installedRecord?.let { receipt ->
+                            Text(stringResource(R.string.install_for, installUserLabel(receipt.options.target)))
+                            Text(stringResource(R.string.install_attribution_value, stringResource(
+                                if (receipt.options.recordThor) R.string.app_name else R.string.install_saved_preference)))
+                            Text(receipt.record.installer?.let { stringResource(R.string.fix_store_installed_by, it) }
+                                ?: stringResource(R.string.fix_store_installer_none))
+                        }
                         if (observation.completedWhileObserved && !isInstallCallActive && supportState.canInvite) {
                             OutlinedButton(onClick = {
                                 if (supportCoordinator.state.value.canInvite &&
@@ -991,7 +975,7 @@ fun PortableInstaller(
                                 Text(stringResource(R.string.done))
                             }
 
-                            if (launchIntent != null) {
+                            if (launchIntent != null && installedRecord?.options?.target == null && !isInstallCallActive) {
                                 Button(
                                     onClick = {
                                         launchIntent?.let {
@@ -1088,5 +1072,107 @@ fun PortableInstaller(
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun InstallerRoutes(
+    availableModes: List<InstallMode>, installerMode: InstallMode,
+    onMode: (InstallMode) -> Unit, onWirelessSetup: () -> Unit,
+) {
+    if (availableModes.size > 1) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.configuration),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                availableModes.forEach { mode ->
+                    val selected = mode == installerMode
+                    val icon = when (mode) {
+                        InstallMode.WANDA -> VisionTab.WADB.icon
+                        InstallMode.ROOT -> R.drawable.magisk_icon
+                        InstallMode.SHIZUKU -> R.drawable.shizuku
+                        InstallMode.DHIZUKU -> R.drawable.dhizuku
+                        InstallMode.NORMAL -> R.drawable.android
+                        InstallMode.EXTERNAL -> R.drawable.open_in
+                    }
+                    val label = when (mode) {
+                        InstallMode.WANDA -> stringResource(R.string.wanda_name)
+                        InstallMode.NORMAL -> stringResource(R.string.install_mode_normal)
+                        InstallMode.SHIZUKU -> stringResource(R.string.install_mode_shizuku)
+                        InstallMode.DHIZUKU -> stringResource(R.string.install_mode_dhizuku)
+                        InstallMode.ROOT -> stringResource(R.string.install_mode_root)
+                        InstallMode.EXTERNAL -> stringResource(R.string.install_mode_external_short)
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                            )
+                            .clickable { onMode(mode) }
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(icon),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (Wadb.isSupported()) {
+        if (installerMode == InstallMode.WANDA) {
+            Text(stringResource(R.string.wanda_verified), color = MaterialTheme.colorScheme.primary)
+        } else if (InstallMode.WANDA !in availableModes) {
+            TextButton(onClick = onWirelessSetup) {
+                Icon(painterResource(VisionTab.WADB.icon), null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.vision_wireless_debugging))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun TestOnlyConsent(allowTestOnly: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+            .toggleable(allowTestOnly, role = Role.Checkbox, onValueChange = onChange)
+            .defaultMinSize(minHeight = 48.dp).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(allowTestOnly, onCheckedChange = null)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.install_allow_test_only))
     }
 }

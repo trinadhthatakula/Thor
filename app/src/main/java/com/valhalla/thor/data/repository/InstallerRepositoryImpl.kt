@@ -10,6 +10,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
+import com.valhalla.thor.data.wanda.WandaUserReadback
+import com.valhalla.thor.data.source.local.toFreezerUser
+import com.valhalla.thor.domain.model.FreezerUser
+import com.valhalla.thor.domain.model.InstallOptions
+import com.valhalla.thor.domain.model.InstalledPackageRecord
 import android.os.Build
 import com.valhalla.thor.data.wanda.WandaConnection
 import com.valhalla.thor.data.wanda.installApks
@@ -29,6 +34,7 @@ import com.valhalla.thor.data.source.local.privileged.transportFor
 import com.valhalla.thor.data.source.local.thorUserId
 import com.valhalla.thor.data.source.local.shizuku.ShizukuReflector
 import com.valhalla.thor.data.source.local.shizuku.Shizuku as ShizukuHelper
+import com.valhalla.thor.data.source.local.shizuku.ShizukuCommandResult
 import com.valhalla.thor.domain.InstallState
 import com.valhalla.thor.domain.InstallerEventBus
 import com.valhalla.thor.domain.model.ObbPlacement
@@ -41,6 +47,7 @@ import com.valhalla.thor.domain.model.PrivilegeExecutionTimeouts
 import com.valhalla.thor.domain.model.StagedPackage
 import com.valhalla.thor.domain.model.supportsLowTargetSdkBypass
 import com.valhalla.thor.domain.repository.InstallMode
+import com.valhalla.thor.domain.repository.supportsReviewedShellOptions
 import com.valhalla.thor.domain.repository.InstallerRepository
 import com.valhalla.thor.domain.repository.PackageOperationCoordinator
 import com.valhalla.thor.domain.repository.PackageOperationBarrier
@@ -126,9 +133,8 @@ class InstallerRepositoryImpl(
     private val defaultInstaller =
         InstallerHandle.unprivileged(context.packageManager.packageInstaller)
 
-    /** Narrow test seam for the shell result; production retains [ShizukuHelper.execute]. */
-    internal var executeShizukuShell: (String) -> Pair<Int, String?> = { command ->
-        ShizukuHelper.execute(command)
+    internal var executeShizukuInstall: (String) -> ShizukuCommandResult = { command ->
+        ShizukuHelper.executeStreams(command)
     }
 
     /**
@@ -169,6 +175,34 @@ class InstallerRepositoryImpl(
         ).installSet.ifEmpty { null }
     }
 
+    private suspend fun targets(mode: InstallMode): List<FreezerUser> = when (mode) {
+        InstallMode.WANDA -> WandaUserReadback(context, wanda).users()
+        InstallMode.ROOT -> rootGateway.getRootService()?.listFreezerUsers().orEmpty().mapNotNull { it.toFreezerUser() }
+        InstallMode.SHIZUKU -> ShizukuHelper.listFreezerUsers().mapNotNull { it.toFreezerUser() }
+        else -> emptyList()
+    }
+
+    override suspend fun installTargets(mode: InstallMode, staged: StagedPackage): List<FreezerUser> = withContext(ioDispatcher) {
+        if (hasExternalExpansions(staged)) emptyList() else targets(mode)
+    }
+
+    override suspend fun installedRecord(mode: InstallMode, target: FreezerUser?, pkg: String): InstalledPackageRecord? = withContext(ioDispatcher) {
+        require(isUsablePackageName(pkg))
+        if (target != null && targets(mode).none { it.id == target.id && it.serial == target.serial }) return@withContext null
+        val command = "pm list packages -i --show-versioncode --user ${target?.id ?: thorUserId} $pkg"
+        val result = when (mode) {
+            InstallMode.WANDA -> 0 to wanda.withShell { command(command) }
+            InstallMode.ROOT -> rootGateway.executeShellCommand(command, PrivilegeExecutionContext()).getOrThrow()
+            InstallMode.SHIZUKU -> ShizukuHelper.execute(command)
+            else -> return@withContext null
+        }
+        if (result.first != 0) return@withContext null
+        val fields = result.second.orEmpty().lineSequence().map { it.trim().split(Regex("\\s+")) }
+            .firstOrNull { it.firstOrNull() == "package:$pkg" } ?: return@withContext null
+        val version = fields.firstOrNull { it.startsWith("versionCode:") }?.substringAfter(':')?.toLongOrNull() ?: return@withContext null
+        InstalledPackageRecord(version, fields.firstOrNull { it.startsWith("installer=") }?.substringAfter('=')?.takeUnless { it == "null" })
+    }
+
     override suspend fun installPackage(
         staged: StagedPackage,
         uri: Uri,
@@ -180,8 +214,11 @@ class InstallerRepositoryImpl(
         onInstallSucceeded: () -> Unit,
         bypassLowTargetSdkBlock: Boolean,
         packageLeaseHeldFor: String?,
+        allowTestOnly: Boolean,
+        options: InstallOptions,
     ) =
         withContext(ioDispatcher) {
+            require((!allowTestOnly && !options.customized) || mode.supportsReviewedShellOptions)
             if (
                 bypassLowTargetSdkBlock &&
                 !supportsLowTargetSdkBypass(mode, Build.VERSION.SDK_INT)
@@ -201,6 +238,10 @@ class InstallerRepositoryImpl(
                 // before: one extra read of the central directory and no shell command at all.
                 val packageName = resolvePackageNameForObb(staged.file)
                 withInstallerPackageLease(packageName, execution, packageLeaseHeldFor) operation@{
+                    if (options.target != null && installTargets(mode, staged).none { it.id == options.target.id && it.serial == options.target.serial }) {
+                        eventBus.emit(InstallState.Error(UiText.StringResource(R.string.install_target_lost)))
+                        return@operation
+                    }
                     onInvocationStarted()
                     if (packageName != null) {
                         obbInstaller.refusalReason(staged.file, packageName)?.let { reason ->
@@ -234,9 +275,10 @@ class InstallerRepositoryImpl(
                                 val files = stageInstallSet(staged, tempDir)
                                 check(!files.isNullOrEmpty()) { "Could not stage the selected APKs" }
                                 val create = installSessionCreateCommand(
-                                    thorUserId, canDowngrade, grantAllPermissions
+                                    options.target?.id ?: thorUserId, canDowngrade, grantAllPermissions
                                         ?: preferenceRepository.shouldGrantAllPermissionsOnInstall(),
-                                    preferenceRepository.getInstallerArg(), bypassLowTargetSdkBlock,
+                                    if (options.recordThor) " -i ${context.packageName}" else preferenceRepository.getInstallerArg(),
+                                    bypassLowTargetSdkBlock, allowTestOnly, options.reason,
                                 )
                                 wanda.installApks(context, files.map { it.file }, create)
                                 onSessionTerminal(InstallState.Success)
@@ -253,6 +295,8 @@ class InstallerRepositoryImpl(
                                 execution,
                                 onInstallSucceeded,
                                 bypassLowTargetSdkBlock,
+                                allowTestOnly,
+                                options,
                             )
                         }
 
@@ -265,6 +309,8 @@ class InstallerRepositoryImpl(
                                     grantAllPermissions,
                                     onInstallSucceeded,
                                     bypassLowTargetSdkBlock,
+                                    allowTestOnly,
+                                    options,
                                 )
                             } catch (e: Throwable) {
                                 if (e is CancellationException) throw e
@@ -279,7 +325,7 @@ class InstallerRepositoryImpl(
                             }
 
                             if (!shellAttempt.succeeded) {
-                                if (bypassLowTargetSdkBlock) {
+                                if (bypassLowTargetSdkBlock || allowTestOnly || options.customized) {
                                     eventBus.emit(
                                         InstallState.Error(
                                             UiText.DynamicString(
@@ -761,6 +807,8 @@ class InstallerRepositoryImpl(
         execution: PrivilegeExecutionContext,
         onInstallSucceeded: () -> Unit,
         bypassLowTargetSdkBlock: Boolean,
+        allowTestOnly: Boolean,
+        options: InstallOptions,
     ) {
         eventBus.emit(InstallState.Installing(0f))
 
@@ -784,7 +832,7 @@ class InstallerRepositoryImpl(
             val apkPaths = tempFiles.map { it.file.absolutePath }
             // The gateway resolves a null against the saved setting; this rung has no reason to
             // resolve it first, and doing so would put a second copy of that rule in the app.
-            val result = if (apkPaths.size == 1 && !bypassLowTargetSdkBlock) {
+            val result = if (apkPaths.size == 1 && !bypassLowTargetSdkBlock && !allowTestOnly && !options.customized) {
                 rootGateway.installApp(
                     apkPaths[0], canDowngrade, grantAllPermissions, execution,
                 )
@@ -795,6 +843,8 @@ class InstallerRepositoryImpl(
                     grantAllPermissions,
                     execution,
                     bypassLowTargetSdkBlock,
+                    allowTestOnly,
+                    options,
                 )
             }
 
@@ -823,6 +873,8 @@ class InstallerRepositoryImpl(
         grantAllPermissions: Boolean?,
         onInstallSucceeded: () -> Unit,
         bypassLowTargetSdkBlock: Boolean,
+        allowTestOnly: Boolean,
+        options: InstallOptions,
     ): ShizukuInstallAttempt {
         eventBus.emit(InstallState.Installing(0f))
 
@@ -851,7 +903,7 @@ class InstallerRepositoryImpl(
 
         eventBus.emit(InstallState.Installing(0.5f))
 
-        val installerArg = preferenceRepository.getInstallerArg()
+        val installerArg = if (options.recordThor) " -i ${context.packageName}" else preferenceRepository.getInstallerArg()
         // The caller's answer for this one install if it gave one — the portable installer's
         // checkbox — and the saved setting otherwise. Not `grantAllPermissions == true`: a missing
         // answer means "nobody was asked", which is not the same as "the user said no", and
@@ -897,25 +949,29 @@ class InstallerRepositoryImpl(
                         name = it.file.name,
                     )
                 },
-                userId = thorUserId,
+                userId = options.target?.id ?: thorUserId,
                 canDowngrade = canDowngrade,
                 grantAllPermissions = grantAll,
                 installerArg = installerArg,
                 bypassLowTargetSdkBlock = bypassLowTargetSdkBlock,
+                allowTestOnly = allowTestOnly,
+                reason = options.reason,
             )
-            val result = executeShizukuShell(integrityGuardedInstall(digests, command))
+            val result = executeShizukuInstall(integrityGuardedInstall(digests, command))
+            // The shell can time out after Android accepted the commit. Retrying could install twice.
+            if (result.timedOut) throw InstallSessionUnresolved("Shizuku timed out before confirming the installation.")
 
-            if (result.first == 0) {
+            if (result.exitCode == 0) {
                 onInstallSucceeded()
                 eventBus.emit(InstallState.Installing(1.0f))
                 eventBus.emit(InstallState.Success)
                 ShizukuInstallAttempt(true)
             } else {
-                Logger.e("InstallerRepo", "Shizuku shell install failed: ${result.second}")
-                ShizukuInstallAttempt(false, result.second)
+                Logger.e("InstallerRepo", "Shizuku shell install failed: ${result.output}")
+                ShizukuInstallAttempt(false, result.output)
             }
         } catch (e: Exception) {
-            if (e is CancellationException) throw e
+            if (e is CancellationException || e is InstallSessionUnresolved) throw e
             Logger.e("InstallerRepo", "Shizuku shell install failed with exception: ${e.message}", e)
             ShizukuInstallAttempt(false, e.message)
         } finally {
@@ -1071,6 +1127,7 @@ class InstallerRepositoryImpl(
                             "conflicting operations remain blocked",
                     )
                 }
+                eventBus.recordInstallResult(result)
                 onTerminalResult(result)
             },
         ) { commit ->

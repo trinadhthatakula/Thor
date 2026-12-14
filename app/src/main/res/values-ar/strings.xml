@@ -1157,4 +1157,18 @@
     <string name="freezer_user_action_failed">تعذر على المجمّد إكمال الإجراء لهذا المستخدم.</string>
     <string name="show_app_fingerprints">عرض بصمات التطبيقات</string>
     <string name="show_app_fingerprints_desc">عرض بصمة SHA-256 لملف APK الأساسي بشكل مستقل عن الإصدار.</string>
+    <string name="install_allow_test_only">السماح بملف APK مخصّص للاختبار فقط</string>
+    <string name="install_test_only_route">هذا الملف مخصّص للاختبار. اختر Root أو Shizuku أو Wanda لتثبيته.</string>
+    <string name="install_missing_base">ملف APK الأساسي مفقود</string>
+    <string name="install_version_apk_count">%1$s · APK × %2$d</string>
+    <string name="install_conflicting_files">لا تشكّل ملفات APK هذه مجموعة تثبيت متطابقة وموقّعة.</string>
+    <string name="install_for">تثبيت للمستخدم %1$s</string>
+    <string name="install_reason_value">سبب التثبيت · %1$s</string>
+    <string name="install_android_default">إعداد Android الافتراضي</string>
+    <string name="install_device_restore">استعادة الجهاز</string>
+    <string name="install_attribution_value">المثبّت المطلوب · %1$s</string>
+    <string name="install_saved_preference">تفضيل Thor</string>
+    <string name="install_profile_hint">تظهر الملفات الشخصية المؤهلة فقط. يتم تثبيت الأرشيفات التي تتضمن بيانات ألعاب للمستخدم الحالي.</string>
+    <string name="install_target_lost">الملف الشخصي المحدد غير متاح لهذا التطبيق. راجع الوجهة مجددًا.</string>
+    <string name="install_readback_failed">أبلغ Android عن نجاح التثبيت لكن تعذر على Thor التحقق من إصدار الحزمة في الملف الشخصي المحدد.</string>
 </resources>

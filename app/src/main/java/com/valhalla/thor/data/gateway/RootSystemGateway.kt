@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.data.gateway
 
+import com.valhalla.thor.domain.model.InstallOptions
 import com.valhalla.thor.data.source.local.SuspensionMarkers
 import com.valhalla.thor.domain.model.SHELL_SUSPENDER_IDENTITY
 import com.valhalla.thor.domain.model.THOR_SUSPENDER_IDENTITY
@@ -935,6 +936,8 @@ class RootSystemGateway internal constructor(
         grantAllPermissions: Boolean? = null,
         execution: PrivilegeExecutionContext = PrivilegeExecutionContext(),
         bypassLowTargetSdkBlock: Boolean = false,
+        allowTestOnly: Boolean = false,
+        options: InstallOptions = InstallOptions(),
     ): Result<Unit> = admittedResult {
         return@admittedResult installViaSession(
             apkPaths,
@@ -942,6 +945,8 @@ class RootSystemGateway internal constructor(
             grantAllPermissions,
             execution,
             bypassLowTargetSdkBlock,
+            allowTestOnly,
+            options,
         )
     }
 
@@ -970,6 +975,8 @@ class RootSystemGateway internal constructor(
         grantAllPermissions: Boolean?,
         execution: PrivilegeExecutionContext,
         bypassLowTargetSdkBlock: Boolean = false,
+        allowTestOnly: Boolean = false,
+        options: InstallOptions = InstallOptions(),
     ): Result<Unit> {
         if (apkPaths.isEmpty()) {
             return Result.failure(Exception("No APK paths provided for install"))
@@ -987,15 +994,17 @@ class RootSystemGateway internal constructor(
         return runCommand(
             installViaSessionCommand(
                 apks = staged,
-                userId = userIdProvider(),
+                userId = options.target?.id ?: userIdProvider(),
                 canDowngrade = canDowngrade,
                 // The caller's answer if it has one, the saved setting otherwise. Not
                 // `grantAllPermissions == true`: that would read a missing answer as "no" and
                 // override a user who had turned the setting on.
                 grantAllPermissions = grantAllPermissions
                     ?: preferenceRepository.shouldGrantAllPermissionsOnInstall(),
-                installerArg = preferenceRepository.getInstallerArg(),
+                installerArg = if (options.recordThor) " -i ${context.packageName}" else preferenceRepository.getInstallerArg(),
                 bypassLowTargetSdkBlock = bypassLowTargetSdkBlock,
+                allowTestOnly = allowTestOnly,
+                reason = options.reason,
             ),
             execution,
             INSTALL_SESSION,

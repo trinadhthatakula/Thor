@@ -116,10 +116,10 @@ fun HomeScreen(
     var showSupportSheet by remember { mutableStateOf(false) }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri?.let {
-            context.startActivity(createPortableInstallerIntent(context, it))
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            context.startActivity(createPortableInstallerIntent(context, uris))
         }
     }
 
@@ -255,6 +255,7 @@ fun HomeScreen(
                             Spacer(Modifier.height(24.dp))
                             AppDistributionChart(
                                 slices = state.distribution,
+                                scope = stringResource(if (state.selectedType == AppListType.SYSTEM) R.string.system_apps else R.string.chip_user),
                                 onInstallerClick = { installer ->
                                     onFilterByInstaller(state.selectedType, installer)
                                 },
@@ -338,6 +339,7 @@ fun HomeScreen(
                     Spacer(Modifier.height(24.dp))
                     AppDistributionChart(
                         slices = state.distribution,
+                        scope = stringResource(if (state.selectedType == AppListType.SYSTEM) R.string.system_apps else R.string.chip_user),
                         onInstallerClick = { installer ->
                             onFilterByInstaller(state.selectedType, installer)
                         },

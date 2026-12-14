@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.data.repository
 
+import com.valhalla.thor.domain.model.InstallOptions
 import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
@@ -342,6 +343,8 @@ class ObbInstallerExecutionTest {
                 grantAllPermissions: Boolean?, execution: PrivilegeExecutionContext,
                 onInvocationStarted: () -> Unit, onInstallSucceeded: () -> Unit, bypassLowTargetSdkBlock: Boolean,
                 packageLeaseHeldFor: String?,
+                allowTestOnly: Boolean,
+                options: InstallOptions,
             ) = error("rollback must not start an install")
         }
         val archiveInstaller = AppArchiveInstallerImpl(
@@ -465,6 +468,8 @@ class ObbInstallerExecutionTest {
                 grantAllPermissions: Boolean?, execution: PrivilegeExecutionContext,
                 onInvocationStarted: () -> Unit, onInstallSucceeded: () -> Unit, bypassLowTargetSdkBlock: Boolean,
                 packageLeaseHeldFor: String?,
+                allowTestOnly: Boolean,
+                options: InstallOptions,
             ) {
                 onInvocationStarted()
                 install(staged.file, execution)

@@ -975,7 +975,7 @@ class AppListViewModel(
      */
     fun showAppsFromInstaller(type: AppListType, installerPackageName: String) {
         val destination = type.forCombinedLists(_rawState.value.combinedAppListsEnabled)
-        _rawState.update { it.copy(appListType = destination) }
+        _rawState.update { it.copy(appListType = destination, searchQuery = "") }
         viewModelScope.launch {
             preferenceRepository.updateAppFilter(destination, FilterType.Source, installerPackageName)
         }
@@ -1124,7 +1124,7 @@ class AppListViewModel(
         // 5. Calculate Installers (Metadata) - OPTIMIZED
         // Only recalculate map if the full list changed (avoid doing this on search)
         val installers =
-            rawList.mapNotNull { it.installerPackageName }.distinct().sorted().toMutableList()
+            rawList.map { Installers.sourceFilter(it.installerPackageName) }.distinct().sorted().toMutableList()
 
         // Emit UiText identifiers instead of resolved strings so the ViewModel needs no Context;
         // AppListScreen resolves them via UiText.asString(context).
@@ -1136,6 +1136,7 @@ class AppListViewModel(
         // this runs on every search keystroke.
         val installerNames: Map<String, UiText> = installers.associateWith { pkg ->
             when (pkg) {
+                Installers.UNKNOWN -> UiText.StringResource(R.string.fix_store_installer_none)
                 Installers.PLAY_STORE -> UiText.StringResource(R.string.installer_play_store)
                 Installers.F_DROID -> UiText.StringResource(R.string.installer_fdroid)
                 // Sideloaded via the system package-installer UI: Google ships

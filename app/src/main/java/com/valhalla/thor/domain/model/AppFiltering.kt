@@ -24,7 +24,7 @@ fun filterApps(
 ): List<AppInfo> {
     if (selectedFilter == ALL_FILTER) return apps
     return when (filterType) {
-        FilterType.Source -> apps.filter { it.installerPackageName == selectedFilter }
+        FilterType.Source -> apps.filter { Installers.sourceFilter(it.installerPackageName) == selectedFilter }
 
         FilterType.State -> when (selectedFilter) {
             // Active and Suspended overlap on purpose: suspension does not disable an app, so a

@@ -7,6 +7,7 @@ import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.PrivilegeState
 
 import com.valhalla.thor.R
+import com.valhalla.thor.domain.model.Installers
 import com.valhalla.thor.data.privilege.DefaultPackageOperationCoordinator
 import com.valhalla.thor.domain.model.AnimationIntensity
 import com.valhalla.thor.domain.model.AppFilterPreferences
@@ -362,6 +363,42 @@ class AppListViewModelTest {
         runCurrent()
         assertEquals(FilterType.Uad, recreated.uiState.value.filterType)
         assertEquals("Recommended", recreated.uiState.value.selectedFilter)
+    }
+
+    @Test
+    fun `missing installer uses a localized label and still filters by the stored key`() = runTest {
+        appRepository.apps.value = listOf(
+            userApp("missing").copy(installerPackageName = null),
+            userApp("store").copy(installerPackageName = Installers.PLAY_STORE),
+        )
+        val vm = viewModel(intensity = AnimationIntensity.LOW)
+        vm.showAppsFromInstaller(AppListType.USER, Installers.UNKNOWN)
+        runCurrent()
+        val state = vm.uiState.value
+        assertEquals(UiText.StringResource(R.string.fix_store_installer_none), state.installerNameMap[Installers.UNKNOWN])
+        assertEquals(listOf("missing"), state.displayedApps.map { it.packageName })
+    }
+
+    @Test
+    fun `opening an installer source clears the previous search and permits a new one`() = runTest {
+        appRepository.apps.value = listOf(
+            userApp("alpha").copy(installerPackageName = Installers.PLAY_STORE),
+            userApp("beta").copy(installerPackageName = Installers.PLAY_STORE),
+            userApp("other").copy(installerPackageName = Installers.F_DROID),
+        )
+        val vm = viewModel(intensity = AnimationIntensity.LOW)
+        vm.updateSearchQuery("other")
+        runCurrent()
+        assertEquals(listOf("other"), vm.uiState.value.displayedApps.map { it.packageName })
+
+        vm.showAppsFromInstaller(AppListType.USER, Installers.PLAY_STORE)
+        runCurrent()
+        assertEquals("", vm.uiState.value.searchQuery)
+        assertEquals(setOf("alpha", "beta"), vm.uiState.value.displayedApps.map { it.packageName }.toSet())
+
+        vm.updateSearchQuery("beta")
+        runCurrent()
+        assertEquals(listOf("beta"), vm.uiState.value.displayedApps.map { it.packageName })
     }
 
     @Test

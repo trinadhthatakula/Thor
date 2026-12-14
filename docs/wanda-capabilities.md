@@ -14,6 +14,8 @@ Wanda uses WADB to connect Thor to wireless debugging on the same Android device
 
 Home also offers **Clear All Cache**. Enable Usage Access so Thor can calculate the free-space target and measure the result. Android chooses which caches to reclaim. Clearing one app’s cache still requires Root.
 
+With **Reconnect after restart** enabled, Thor waits for Wi-Fi and makes up to four attempts to discover and connect to the paired device. Android schedules retries with exponential backoff. Missing local network permission or a missing pairing key prompts attention immediately. Manual Connect still makes one attempt.
+
 ## Shizuku parity audit
 
 The stock and Tely Magisk Android 17 emulators both returned UID 2000 through Thor’s paired WADB session. The rows below distinguish a working shell operation from a working Thor screen or background job. Root-started Shizuku can also run at UID 0.
@@ -39,6 +41,7 @@ The new mutation probes used disposable apps on emulators. The REDMI’s existin
 
 ## Device verification
 
+- With WADB 1.0.2 from Maven Central, the stock Android 17 emulator verified shell UID 2000, installed the split archive fixture and read back its OBB data. After a reboot with Wireless debugging initially off, the second scheduled attempt discovered the new port and verified the shell. App-start auto-connect was off.
 - On a disposable copy of the stock Android 17 emulator, **Home → Clear All Cache → Proceed** reported **82 MB** freed. The fixture’s 64 MiB cache file disappeared and its ordinary data marker survived. The Home tile and the updated Supported features card appeared on both stock and Magisk after connecting Wanda.
 - On both emulators, the selected Wanda repository returned UID 2000, force-stopped the fixture, granted and revoked Camera, toggled background restriction, wrote and reset package and UID App Ops, cleared fixture data and uninstalled it for the current user. The per-app cache action was refused even with Root available on Magisk.
 - On both emulators, Thor’s archive installer reinstalled a split XAPK and placed its declared OBB. A privileged read through Thor recovered the exact OBB bytes. Shared-storage probing succeeded and private-data probing was denied. Sett Edit read System, Secure, Global and Android properties, and its file transport round-tripped 1.2 MB intact. On the disposable stock emulator, a 6,400-character Secure setting was written, read back, protected against a stale overwrite and removed through Undo. Thor also published an encrypted backup of a fixture’s shared app data, authenticated the published archive and restored the original file over a changed copy.
@@ -54,6 +57,7 @@ The new mutation probes used disposable apps on emulators. The REDMI’s existin
 - On the stock emulator, freezing, restoring, suspending and unsuspending the fixture worked in both a secondary user and an active managed work profile. The primary user’s copy stayed enabled and unsuspended. Enabling quiet mode removed the work profile from the eligible user list.
 - The stock emulator also exercised the profile shortcut, both watchlist tile directions and the bulk launcher shortcut through their production handlers. A Compose test covers the Wanda multi-select toolbar, including force-stop and the Root-only per-app cache gate.
 - Reboot recovery on the stock emulator discovered the changed port with wireless debugging enabled. When debugging was turned off, Thor retained pairing and posted a recovery notification. Re-enabling debugging and entering the new connection port restored access.
+- With the local WADB candidate on stock Android 17, enabling Wireless debugging after the first boot attempt timed out let the next scheduled attempt find the new port and verify the shell. App-start auto-connect was off. Turning off **Reconnect after restart** cancelled a pending retry. With debugging off throughout, Thor posted the recovery notification after four attempts, including a process restart between attempts. The test advanced the last three scheduled jobs. Revoking local network permission produced the app-settings notification on the first attempt.
 
 Device coverage for Android 12–16 and screen-off auto-freeze with a secure lock is still open.
 
@@ -71,3 +75,20 @@ adb -s "$device" uninstall com.valhalla.wandafixture
 ```
 
 With the same fixture installed, run `WandaActionsIntegrationTest#selectedWandaInstallsSplitArchiveAndGameData` to exercise the archive installer, OBB placement and readback. Run `#selectedWandaPackageActions` last because it uninstalls the fixture. The read-only Settings Editor test `#selectedWandaSettingsBridge` takes `-e pairedWanda true` and needs no fixture.
+
+To exercise the mixed installer review, start with both fixture packages uninstalled. Copy the four APKs into Thor’s debug cache and run the selection tests on the paired device.
+
+```sh
+adb -s "$device" shell run-as com.valhalla.thor.debug mkdir -p cache/installer-fixtures
+for apk in base.apk config.en.apk test.apk other-signer.apk; do
+    adb -s "$device" shell -T "run-as com.valhalla.thor.debug sh -c 'cat > cache/installer-fixtures/$apk'" < "$fixture_dir/$apk"
+done
+adb -s "$device" shell am instrument -w -e installerFixtures true \
+    -e class com.valhalla.thor.data.wanda.InstallerSelectionTest \
+    com.valhalla.thor.debug.test/com.valhalla.thor.ThorTestRunner
+adb -s "$device" uninstall com.valhalla.wandafixture
+adb -s "$device" uninstall com.valhalla.wandafixture.testonly
+```
+
+
+For profile installs, pass `-e installerUser <id>` with the ID of a disposable secondary user and run `InstallerSelectionTest#installsForSelectedProfileAndReportsRecordedSource`. Start with the test-only fixture uninstalled. On the stock Android 17 emulator, Android recorded Thor as installer when Thor was installed in that user (pass `-e thorInTarget true`) and returned no installer when Thor was available only in the owner profile.
