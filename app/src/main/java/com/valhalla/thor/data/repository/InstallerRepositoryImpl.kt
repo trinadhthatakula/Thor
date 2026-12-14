@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.data.repository
 
+import com.valhalla.thor.domain.repository.getInstallerArg
 import com.valhalla.thor.domain.model.InstallSessionUnresolved
 import android.annotation.SuppressLint
 import android.app.PendingIntent
@@ -13,6 +14,7 @@ import android.net.Uri
 import com.valhalla.thor.data.wanda.WandaUserReadback
 import com.valhalla.thor.data.source.local.toFreezerUser
 import com.valhalla.thor.domain.model.FreezerUser
+import com.valhalla.thor.domain.model.InstallerSource
 import com.valhalla.thor.domain.model.InstallOptions
 import com.valhalla.thor.domain.model.InstalledPackageRecord
 import android.os.Build
@@ -186,18 +188,54 @@ class InstallerRepositoryImpl(
         if (hasExternalExpansions(staged)) emptyList() else targets(mode)
     }
 
+    override suspend fun installerSources(mode: InstallMode, target: FreezerUser?): List<InstallerSource> = withContext(ioDispatcher) {
+        if (target == null) return@withContext context.currentInstallerSources()
+        val user = target.id
+        require(user >= 0)
+        val query = "pm list packages -e --user $user && " +
+            "cmd package query-activities --components --user $user -a android.intent.action.VIEW -d market://details?id=${context.packageName} && " +
+            "cmd package query-activities --components --user $user -a android.intent.action.MAIN -c android.intent.category.APP_MARKET"
+        val output = shellRead(mode, query) ?: return@withContext emptyList()
+        val known = knownInstallerPackages + context.packageName
+        val markets = output.lineSequence().filter { '/' in it }.map { it.substringBefore('/').trim() }.toSet()
+        val pm = context.packageManager
+        output.lineSequence().filter { it.startsWith("package:") }.map { it.removePrefix("package:").trim() }
+            .filter { isUsablePackageName(it) && (it in known || it in markets) }.distinct().map { pkg ->
+                val label = try {
+                    pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString()
+                } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
+                    pkg // Visible in the target profile only.
+                }
+                InstallerSource(pkg, label)
+            }.sortedBy { it.label.lowercase() }.toList()
+    }
+
+    private suspend fun shellRead(mode: InstallMode, query: String): String? {
+        val result = when (mode) {
+            InstallMode.WANDA -> 0 to wanda.withShell { command(query) }
+            InstallMode.ROOT -> rootGateway.executeShellCommand(query, PrivilegeExecutionContext()).getOrThrow()
+            InstallMode.SHIZUKU -> ShizukuHelper.execute(query)
+            else -> return null
+        }
+        return result.second.takeIf { result.first == 0 }
+    }
+
     override suspend fun installedRecord(mode: InstallMode, target: FreezerUser?, pkg: String): InstalledPackageRecord? = withContext(ioDispatcher) {
         require(isUsablePackageName(pkg))
-        if (target != null && targets(mode).none { it.id == target.id && it.serial == target.serial }) return@withContext null
+        if (target == null) {
+            val pm = context.packageManager
+            try {
+                return@withContext InstalledPackageRecord(pm.getPackageInfo(pkg, 0).longVersionCode, pm.readInstallerOfRecord(pkg))
+            } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
+                // A privileged provider may still see a package hidden from Thor.
+            } catch (_: SecurityException) {
+                // Try the selected provider when the platform restricts access to attribution.
+            }
+            if (!mode.supportsReviewedShellOptions) return@withContext null
+        } else if (targets(mode).none { it.id == target.id && it.serial == target.serial }) return@withContext null
         val command = "pm list packages -i --show-versioncode --user ${target?.id ?: thorUserId} $pkg"
-        val result = when (mode) {
-            InstallMode.WANDA -> 0 to wanda.withShell { command(command) }
-            InstallMode.ROOT -> rootGateway.executeShellCommand(command, PrivilegeExecutionContext()).getOrThrow()
-            InstallMode.SHIZUKU -> ShizukuHelper.execute(command)
-            else -> return@withContext null
-        }
-        if (result.first != 0) return@withContext null
-        val fields = result.second.orEmpty().lineSequence().map { it.trim().split(Regex("\\s+")) }
+        val output = shellRead(mode, command) ?: return@withContext null
+        val fields = output.lineSequence().map { it.trim().split(Regex("\\s+")) }
             .firstOrNull { it.firstOrNull() == "package:$pkg" } ?: return@withContext null
         val version = fields.firstOrNull { it.startsWith("versionCode:") }?.substringAfter(':')?.toLongOrNull() ?: return@withContext null
         InstalledPackageRecord(version, fields.firstOrNull { it.startsWith("installer=") }?.substringAfter('=')?.takeUnless { it == "null" })
@@ -277,8 +315,9 @@ class InstallerRepositoryImpl(
                                 val create = installSessionCreateCommand(
                                     options.target?.id ?: thorUserId, canDowngrade, grantAllPermissions
                                         ?: preferenceRepository.shouldGrantAllPermissionsOnInstall(),
-                                    if (options.recordThor) " -i ${context.packageName}" else preferenceRepository.getInstallerArg(),
+                                    preferenceRepository.getInstallerArg(options.installer),
                                     bypassLowTargetSdkBlock, allowTestOnly, options.reason,
+                                    fallbackInstaller = if (options.installer != null) context.packageName else null,
                                 )
                                 wanda.installApks(context, files.map { it.file }, create)
                                 onSessionTerminal(InstallState.Success)
@@ -903,7 +942,7 @@ class InstallerRepositoryImpl(
 
         eventBus.emit(InstallState.Installing(0.5f))
 
-        val installerArg = if (options.recordThor) " -i ${context.packageName}" else preferenceRepository.getInstallerArg()
+        val installerArg = preferenceRepository.getInstallerArg(options.installer)
         // The caller's answer for this one install if it gave one — the portable installer's
         // checkbox — and the saved setting otherwise. Not `grantAllPermissions == true`: a missing
         // answer means "nobody was asked", which is not the same as "the user said no", and
@@ -956,6 +995,7 @@ class InstallerRepositoryImpl(
                 bypassLowTargetSdkBlock = bypassLowTargetSdkBlock,
                 allowTestOnly = allowTestOnly,
                 reason = options.reason,
+                fallbackInstaller = if (options.installer != null) context.packageName else null,
             )
             val result = executeShizukuInstall(integrityGuardedInstall(digests, command))
             // The shell can time out after Android accepted the commit. Retrying could install twice.

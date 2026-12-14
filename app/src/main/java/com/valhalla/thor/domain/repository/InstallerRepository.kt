@@ -4,6 +4,7 @@
 package com.valhalla.thor.domain.repository
 
 import android.net.Uri
+import com.valhalla.thor.domain.model.InstallerSource
 import com.valhalla.thor.domain.model.InstallOptions
 import com.valhalla.thor.domain.model.FreezerUser
 import com.valhalla.thor.domain.model.InstalledPackageRecord
@@ -27,6 +28,7 @@ internal val InstallMode.supportsReviewedShellOptions: Boolean
  * The Domain layer doesn't care about PackageInstaller APIs, only that we can install a package.
  */
 interface InstallerRepository {
+    suspend fun installerSources(mode: InstallMode, target: FreezerUser?): List<InstallerSource> = emptyList()
     suspend fun installTargets(mode: InstallMode, staged: StagedPackage): List<FreezerUser> = emptyList()
     suspend fun installedRecord(mode: InstallMode, target: FreezerUser?, pkg: String): InstalledPackageRecord? = null
 

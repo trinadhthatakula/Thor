@@ -91,4 +91,4 @@ adb -s "$device" uninstall com.valhalla.wandafixture.testonly
 ```
 
 
-For profile installs, pass `-e installerUser <id>` with the ID of a disposable secondary user and run `InstallerSelectionTest#installsForSelectedProfileAndReportsRecordedSource`. Start with the test-only fixture uninstalled. On the stock Android 17 emulator, Android recorded Thor as installer when Thor was installed in that user (pass `-e thorInTarget true`) and returned no installer when Thor was available only in the owner profile.
+For profile installs, pass `-e installerUser <id>` with the ID of a disposable secondary user and run `InstallerSelectionTest#installsForSelectedProfileAndReportsRecordedSource`. Start with the test-only fixture uninstalled. The test selects an installer available in that profile and checks Android’s recorded package name after installation. On the stock Android 17 emulator, Android recorded Google Play (`com.android.vending`) for the test APK in the secondary user.

@@ -554,6 +554,11 @@ fun SettingsCategoryScreen(
                     )
 
                     // ── Installing & sharing ────────────────────────────────────────────────────
+                    SettingsRowId.PREFERRED_INSTALLER -> PreferredInstallerRow(
+                        preferredPackage = prefs.preferredInstallerPackage,
+                        highlighted = lit,
+                        onSelect = viewModel::setPreferredInstallerPackage,
+                    )
                     SettingsRowId.AUTO_REINSTALL -> SettingsSwitchRow(
                         icon = R.drawable.settings_backup_restore,
                         title = stringResource(R.string.auto_reinstall),

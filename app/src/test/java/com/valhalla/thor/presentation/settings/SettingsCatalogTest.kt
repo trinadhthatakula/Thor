@@ -94,6 +94,7 @@ class SettingsCatalogTest {
     fun legacyApkInstallPreferenceIsNextToTheOtherInstallerSecuritySwitch() {
         assertEquals(
             listOf(
+                SettingsRowId.PREFERRED_INSTALLER,
                 SettingsRowId.AUTO_REINSTALL,
                 SettingsRowId.GRANT_ALL_PERMISSIONS,
                 SettingsRowId.ALLOW_LEGACY_APK_INSTALL,

@@ -100,16 +100,16 @@ class InstallerSelectionTest {
             fun ownerStamp() = runCatching {
                 context.packageManager.getPackageInfo("com.valhalla.wandafixture.testonly", 0).lastUpdateTime
             }.getOrNull()
+            val installer = vm.installerSources(target).first { it.packageName != context.packageName }
             val before = ownerStamp()
             withContext(Dispatchers.Main) {
-                vm.setOptions(InstallOptions(target, InstallReason.RESTORE, recordThor = true))
+                vm.setOptions(InstallOptions(target, InstallReason.RESTORE, installer))
                 vm.setAllowTestOnly(true)
                 vm.startInstallation()
             }
             val record = requireNotNull(withTimeout(35_000) { vm.installedRecord.first { it != null } }).record
             assertEquals(1L, record.versionCode)
-            val expected = if (InstrumentationRegistry.getArguments().getString("thorInTarget") == "true") context.packageName else null
-            assertEquals(expected, record.installer)
+            assertEquals(installer.packageName, record.installer)
             // Android shares APK code across users; check that this never introduces an owner registration.
             if (before == null) assertEquals(null, ownerStamp())
             withContext(Dispatchers.Main) { vm.resetState() }
