@@ -2884,7 +2884,7 @@ Expected: a total well above the 842 the previous release carried, and `0` failu
 
 In `docs/follow-ups/app-data-backup-and-xapk-export.md`, mark the `.xapk` OBB half done — both directions, root and Shizuku, Dhizuku refused with a stated reason — and note that app data backup (Band C row 23 / GH#51 phase 2) remains open and unstarted.
 
-In `docs/follow-ups/README.md`, update the #164 row to shipped, and fix the pre-existing drift in the `## Do next` preamble (~line 162): it still calls band A #1's release-notes retraction "due on the `master` merge", but that shipped in `release-notes/v1.94.1/github.md`. One line, unrelated to this feature, and cheaper to fix while the file is open than to carry forward again.
+In `docs/follow-ups/README.md`, update the #164 row to shipped, and fix the pre-existing drift in the `## Do next` preamble (~line 162): it still calls band A #1's release-notes retraction "due on the `master` merge", but that shipped in [archived v1.94.1 notes](https://github.com/trinadhthatakula/Thor/blob/v1.94.1-dev-12/release-notes/v1.94.1/github.md#L17). One line, unrelated to this feature, and cheaper to fix while the file is open than to carry forward again.
 
 - [ ] **Step 4: Commit and push**
 

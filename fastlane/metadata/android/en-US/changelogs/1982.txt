@@ -1,0 +1,5 @@
+• 🪄 On Android 12 or later, pair Wanda with Wireless debugging to install APKs, freeze apps, or clear device caches. Turn on reconnect after restart to resume a paired connection.
+
+• ❄️ Manage Freezer apps separately for each Android user or work profile. Bulk actions follow the visible list by default.
+
+• 📦 Select several APKs at once, review each app, and retry failed installs. Choose a preferred installer in Settings or use the gear to change it for one install.
