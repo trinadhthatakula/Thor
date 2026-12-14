@@ -34,5 +34,18 @@ EOF
     "$build_tools/aapt2" link -I "$platform" --manifest "$output/AndroidManifest.xml" -o "$output/$part.apk"
     "$build_tools/apksigner" sign --ks "$key" --ks-pass pass:fixture "$output/$part.apk"
 done
-rm "$key" "$output/AndroidManifest.xml"
+cat > "$output/AndroidManifest.xml" <<'EOF'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.valhalla.wandafixture.testonly" android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="37"/>
+    <application android:testOnly="true" android:hasCode="false" android:label="Test-only fixture"/>
+</manifest>
+EOF
+"$build_tools/aapt2" link -I "$platform" --manifest "$output/AndroidManifest.xml" -o "$output/test.apk"
+"$build_tools/apksigner" sign --ks "$key" --ks-pass pass:fixture "$output/test.apk"
+keytool -genkeypair -alias other -keystore "$output/other.p12" -storetype PKCS12 \
+    -storepass fixture -keypass fixture -keyalg RSA -keysize 2048 -validity 2 -dname CN=OtherFixture
+"$build_tools/apksigner" sign --ks "$output/other.p12" --ks-pass pass:fixture \
+    --out "$output/other-signer.apk" "$output/config.en.apk"
+rm "$key" "$output/other.p12" "$output/AndroidManifest.xml"
 echo "$output"

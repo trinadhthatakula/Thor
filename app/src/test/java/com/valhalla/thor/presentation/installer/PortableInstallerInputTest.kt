@@ -52,6 +52,18 @@ class PortableInstallerInputTest {
         }
     }
 
+    @Test fun `multiple shares preserve selected order and reject mixed schemes`() {
+        val second = "content://fixture.test/split.apk".toUri()
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val selection = listOf(uri, second)
+        assertEquals(selection, portableInstallerSelection(createPortableInstallerIntent(context, selection)))
+        val share = Intent(Intent.ACTION_SEND_MULTIPLE)
+        share.putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(uri, second, uri))
+        assertEquals(selection, portableInstallerSelection(share))
+        share.putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(uri, "file:///private.apk".toUri()))
+        assertTrue(portableInstallerSelection(share).isEmpty())
+    }
+
     @Test fun `multiple or unsupported inputs never select a package`() {
         assertNull(portableInstallerUri(Intent(Intent.ACTION_SEND_MULTIPLE)))
         for (unsupported in listOf("https://example.test/kernel.zip", "ftp://example.test/kernel.zip")) {

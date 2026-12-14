@@ -1109,4 +1109,18 @@
     <string name="freezer_user_action_failed">O Congelador não conseguiu concluir a ação para este utilizador.</string>
     <string name="show_app_fingerprints">Mostrar impressões digitais das aplicações</string>
     <string name="show_app_fingerprints_desc">Mostrar a impressão digital SHA-256 do APK base num campo separado da versão.</string>
+    <string name="install_allow_test_only">Permitir APK de teste</string>
+    <string name="install_test_only_route">Este APK destina-se a testes. Selecione Root, Shizuku ou Wanda para o instalar.</string>
+    <string name="install_missing_base">Falta o APK base</string>
+    <string name="install_version_apk_count">%1$s · APK × %2$d</string>
+    <string name="install_conflicting_files">Estes APK não formam um conjunto de instalação assinado compatível.</string>
+    <string name="install_for">Instalar para %1$s</string>
+    <string name="install_reason_value">Motivo da instalação · %1$s</string>
+    <string name="install_android_default">Predefinição do Android</string>
+    <string name="install_device_restore">Restauro do dispositivo</string>
+    <string name="install_attribution_value">Instalador solicitado · %1$s</string>
+    <string name="install_saved_preference">Preferência do Thor</string>
+    <string name="install_profile_hint">Só aparecem os perfis elegíveis. Os arquivos com dados de jogos são instalados para o utilizador atual.</string>
+    <string name="install_target_lost">O perfil selecionado está indisponível para este APK. Reveja o destino.</string>
+    <string name="install_readback_failed">O Android indicou sucesso, mas o Thor não conseguiu verificar a versão do pacote no perfil selecionado.</string>
 </resources>

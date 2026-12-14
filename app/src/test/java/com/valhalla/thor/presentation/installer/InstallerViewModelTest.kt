@@ -3,6 +3,8 @@
 
 package com.valhalla.thor.presentation.installer
 
+import com.valhalla.thor.domain.model.InstallOptions
+import com.valhalla.thor.domain.model.InstallGroup
 import com.valhalla.thor.domain.model.InstallSessionUnresolved
 import android.app.Application
 import android.content.Intent
@@ -806,9 +808,59 @@ class InstallerViewModelTest {
         assertFalse(fixture.repository.calls.single().bypassLowTargetSdkBlock)
     }
 
+    @Test fun `test-only consent belongs to this package and provider`() = runTest {
+        val fixture = fixture(testOnly = true)
+        val vm = fixture.viewModel
+        fixture.parseReadyPackage()
+        vm.startInstallation()
+        runCurrent()
+        assertTrue(fixture.repository.calls.isEmpty())
+        vm.setAllowTestOnly(true)
+        vm.setInstallMode(InstallMode.NORMAL)
+        vm.setInstallMode(InstallMode.ROOT)
+        assertFalse(vm.allowTestOnly.value)
+        vm.setAllowTestOnly(true)
+        vm.startInstallation()
+        runCurrent()
+        assertTrue(fixture.repository.calls.single().allowTestOnly)
+        vm.parsePackage(fixture.uri)
+        runCurrent()
+        assertFalse(vm.allowTestOnly.value)
+    }
+
+    @Test fun `retry only submits failed groups with a known result`() = runTest {
+        val fixture = fixture()
+        val groups = (1..3).map { i ->
+            val meta = fixture.analyzed.metadata.copy(packageName = "com.example.app$i")
+            val staged = StagedPackage(temporaryFolder.newFile("group$i.apk"), "group$i.apk")
+            InstallGroup(meta.packageName, AnalyzedPackage(meta, staged), 1)
+        }
+        fixture.analyzer.groups = groups
+        val vm = fixture.viewModel
+        val second = "content://fixture/split.apk".toUri()
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        vm.receivePortableIntent(createPortableInstallerIntent(context, listOf(fixture.uri, second)))
+        runCurrent()
+        fixture.repository.onInstall = {
+            when (fixture.repository.calls.size) {
+                2 -> throw IOException("fixture failure")
+                3 -> throw InstallSessionUnresolved("fixture session awaiting Android")
+            }
+        }
+        vm.installBatch(false)
+        runCurrent()
+        assertEquals(listOf(GroupStatus.INSTALLED, GroupStatus.FAILED, GroupStatus.UNCONFIRMED), vm.batch.value.map { it.status })
+        vm.installBatch(true)
+        runCurrent()
+        assertEquals(groups[1].analysis!!.staged, fixture.repository.calls.last().staged)
+        assertEquals(4, fixture.repository.calls.size)
+        assertFalse(fixture.repository.calls.any { it.allowTestOnly })
+    }
+
     private fun fixture(
         failure: Throwable? = null,
         targetSdk: Int? = null,
+        testOnly: Boolean = false,
         allowLegacyApkInstall: Boolean = false,
         legacyReadHook: (suspend () -> Boolean)? = null,
         privileges: FakePrivilegeStateProvider = FakePrivilegeStateProvider(
@@ -829,6 +881,7 @@ class InstallerViewModelTest {
                 versionCode = 1L,
                 iconPath = null,
                 targetSdk = targetSdk,
+                testOnly = testOnly,
             ),
             staged = staged,
         )
@@ -937,6 +990,9 @@ class InstallerViewModelTest {
         var portableKernel: PortablePackage.Kernel? = null
         var portableFailure: Throwable? = null
 
+        var groups = listOf(InstallGroup(analyzed.metadata.packageName, analyzed, 1))
+        override suspend fun analyzeSelection(uris: List<Uri>) = groups
+
         override suspend fun analyzePortable(uri: Uri): Result<PortablePackage> {
             analyzedUris += uri
             portableFailure?.let { return Result.failure(it) }
@@ -968,11 +1024,14 @@ class InstallerViewModelTest {
             onInstallSucceeded: () -> Unit,
             bypassLowTargetSdkBlock: Boolean,
             packageLeaseHeldFor: String?,
+            allowTestOnly: Boolean,
+            options: InstallOptions,
         ) {
             onInvocationStarted()
-            calls += InstallCall(staged, uri, mode, canDowngrade, grantAllPermissions, bypassLowTargetSdkBlock)
+            calls += InstallCall(staged, uri, mode, canDowngrade, grantAllPermissions, bypassLowTargetSdkBlock, allowTestOnly)
             if (failure != null) throw failure
             onInstall()
+            onInstallSucceeded()
         }
     }
 
@@ -983,5 +1042,6 @@ class InstallerViewModelTest {
         val canDowngrade: Boolean,
         val grantAllPermissions: Boolean?,
         val bypassLowTargetSdkBlock: Boolean,
+        val allowTestOnly: Boolean,
     )
 }

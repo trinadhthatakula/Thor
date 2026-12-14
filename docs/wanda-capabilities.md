@@ -75,3 +75,20 @@ adb -s "$device" uninstall com.valhalla.wandafixture
 ```
 
 With the same fixture installed, run `WandaActionsIntegrationTest#selectedWandaInstallsSplitArchiveAndGameData` to exercise the archive installer, OBB placement and readback. Run `#selectedWandaPackageActions` last because it uninstalls the fixture. The read-only Settings Editor test `#selectedWandaSettingsBridge` takes `-e pairedWanda true` and needs no fixture.
+
+To exercise the mixed installer review, start with both fixture packages uninstalled. Copy the four APKs into Thor’s debug cache and run the selection tests on the paired device.
+
+```sh
+adb -s "$device" shell run-as com.valhalla.thor.debug mkdir -p cache/installer-fixtures
+for apk in base.apk config.en.apk test.apk other-signer.apk; do
+    adb -s "$device" shell -T "run-as com.valhalla.thor.debug sh -c 'cat > cache/installer-fixtures/$apk'" < "$fixture_dir/$apk"
+done
+adb -s "$device" shell am instrument -w -e installerFixtures true \
+    -e class com.valhalla.thor.data.wanda.InstallerSelectionTest \
+    com.valhalla.thor.debug.test/com.valhalla.thor.ThorTestRunner
+adb -s "$device" uninstall com.valhalla.wandafixture
+adb -s "$device" uninstall com.valhalla.wandafixture.testonly
+```
+
+
+For profile installs, pass `-e installerUser <id>` with the ID of a disposable secondary user and run `InstallerSelectionTest#installsForSelectedProfileAndReportsRecordedSource`. Start with the test-only fixture uninstalled. On the stock Android 17 emulator, Android recorded Thor as installer when Thor was installed in that user (pass `-e thorInTarget true`) and returned no installer when Thor was available only in the owner profile.

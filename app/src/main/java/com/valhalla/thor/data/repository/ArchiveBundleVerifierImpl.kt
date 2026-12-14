@@ -40,11 +40,8 @@ class ArchiveBundleVerifierImpl(
                 scratch,
             )
 
-            // Parsing the directory invokes PackageManager's APK-cluster parser. Unlike parsing each
-            // file as a monolithic APK (which necessarily rejects a split), the cluster parser reads
-            // every selected member and proves one base, package/version consistency, unique splits,
-            // and exact signer equality across the complete set.
-            val info = context.packageManager.readArchivePackageInfo(
+            // Verify the certificate of each selected split before trusting this archive.
+            val info = context.packageManager.verifiedCluster(
                 scratch,
                 PackageManager.GET_SIGNING_CERTIFICATES,
             ) ?: return@withContext ArchiveBundleVerification.Refused

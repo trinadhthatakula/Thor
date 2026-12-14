@@ -16,13 +16,13 @@ private const val MAX_SLICES = 4
  * One bar of the Home installation-source chart.
  *
  * [installerPackageName] is what a tap filters the Apps tab on. It is null for Others, the one
- * bucket that names no single installer, so that bar draws as a plain label instead of a button
- * that would land on a list nothing could populate.
+ * bucket that names no single installer, and [sources] contains the entries in its breakdown.
  */
 data class InstallerSlice(
     val installerPackageName: String?,
     val label: UiText,
-    val count: Int
+    val count: Int,
+    val sources: List<InstallerSlice> = emptyList(),
 )
 
 /**
@@ -71,7 +71,12 @@ internal fun installerDistribution(
     // keeps those two from ever being drawn as separate, indistinguishable bars.
     val others = counts.values.sum() - slices.sumOf { it.count }
     return if (others > 0) {
-        slices + InstallerSlice(null, UiText.StringResource(R.string.others), others)
+        val shown = named.map { it.key }.toSet()
+        val tail = ranked.filter { it.key !in shown }.map { (id, count) ->
+            InstallerSlice(id ?: Installers.UNKNOWN,
+                if (id == null) UiText.StringResource(R.string.fix_store_installer_none) else installerLabel(id, labelFor), count)
+        }
+        slices + InstallerSlice(null, UiText.StringResource(R.string.others), others, tail)
     } else {
         slices
     }

@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.data.repository
 
+import com.valhalla.thor.domain.model.InstallOptions
 import com.valhalla.thor.data.wanda.WandaConnection
 import android.app.Application
 import android.content.Context
@@ -494,6 +495,8 @@ class PrivilegeExecutionProductionPathTest {
                 onInstallSucceeded: () -> Unit,
                 bypassLowTargetSdkBlock: Boolean,
                 packageLeaseHeldFor: String?,
+                allowTestOnly: Boolean,
+                options: InstallOptions,
             ) {
                 onInvocationStarted()
                 entered.complete(Unit)
@@ -788,6 +791,8 @@ class PrivilegeExecutionProductionPathTest {
             onInstallSucceeded: () -> Unit,
             bypassLowTargetSdkBlock: Boolean,
             packageLeaseHeldFor: String?,
+            allowTestOnly: Boolean,
+            options: InstallOptions,
         ) {
             calls++
             withContext(entryDispatcher) {
@@ -813,6 +818,8 @@ class PrivilegeExecutionProductionPathTest {
             onInstallSucceeded: () -> Unit,
             bypassLowTargetSdkBlock: Boolean,
             packageLeaseHeldFor: String?,
+            allowTestOnly: Boolean,
+            options: InstallOptions,
         ) {
             onInvocationStarted()
             invocationEntered = true
@@ -839,6 +846,8 @@ class PrivilegeExecutionProductionPathTest {
             onInstallSucceeded: () -> Unit,
             bypassLowTargetSdkBlock: Boolean,
             packageLeaseHeldFor: String?,
+            allowTestOnly: Boolean,
+            options: InstallOptions,
         ) {
             onInvocationStarted()
             calls++

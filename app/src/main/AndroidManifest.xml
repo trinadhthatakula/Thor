@@ -160,6 +160,13 @@
             android:label="@string/title_thor_installer"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
 
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.android.package-archive" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+
             <!-- Shared documents are classified from private staged bytes, never their MIME alone. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

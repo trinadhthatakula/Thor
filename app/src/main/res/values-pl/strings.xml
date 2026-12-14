@@ -1150,4 +1150,18 @@
     <string name="freezer_user_action_failed">Zamrażarka nie mogła wykonać akcji dla tego użytkownika.</string>
     <string name="show_app_fingerprints">Pokaż odciski aplikacji</string>
     <string name="show_app_fingerprints_desc">Wyświetlaj skrót SHA-256 bazowego pliku APK oddzielnie od wersji.</string>
+    <string name="install_allow_test_only">Zezwól na testowy APK</string>
+    <string name="install_test_only_route">Ten plik APK jest przeznaczony do testów. Aby go zainstalować, wybierz Root, Shizuku lub Wanda.</string>
+    <string name="install_missing_base">Brak bazowego APK</string>
+    <string name="install_version_apk_count">%1$s · APK × %2$d</string>
+    <string name="install_conflicting_files">Te pliki APK nie tworzą zgodnego, podpisanego zestawu.</string>
+    <string name="install_for">Zainstaluj dla %1$s</string>
+    <string name="install_reason_value">Powód instalacji · %1$s</string>
+    <string name="install_android_default">Domyślne ustawienie Androida</string>
+    <string name="install_device_restore">Przywracanie urządzenia</string>
+    <string name="install_attribution_value">Żądany instalator · %1$s</string>
+    <string name="install_saved_preference">Ustawienie aplikacji Thor</string>
+    <string name="install_profile_hint">Widoczne są tylko dostępne profile. Archiwa z danymi gier są instalowane dla bieżącego użytkownika.</string>
+    <string name="install_target_lost">Wybrany profil jest niedostępny dla tego APK. Sprawdź miejsce instalacji.</string>
+    <string name="install_readback_failed">Android zgłosił powodzenie, ale Thor nie mógł zweryfikować wersji pakietu w wybranym profilu.</string>
 </resources>

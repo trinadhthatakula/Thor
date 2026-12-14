@@ -1124,7 +1124,7 @@ class AppListViewModel(
         // 5. Calculate Installers (Metadata) - OPTIMIZED
         // Only recalculate map if the full list changed (avoid doing this on search)
         val installers =
-            rawList.mapNotNull { it.installerPackageName }.distinct().sorted().toMutableList()
+            rawList.map { Installers.sourceFilter(it.installerPackageName) }.distinct().sorted().toMutableList()
 
         // Emit UiText identifiers instead of resolved strings so the ViewModel needs no Context;
         // AppListScreen resolves them via UiText.asString(context).

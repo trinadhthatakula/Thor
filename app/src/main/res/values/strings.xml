@@ -1114,4 +1114,18 @@
     <string name="freezer_user_action_failed">Freezer could not complete the action for this user.</string>
     <string name="show_app_fingerprints">Show app fingerprints</string>
     <string name="show_app_fingerprints_desc">Show the base APK’s SHA-256 fingerprint separately from its version.</string>
+    <string name="install_allow_test_only">Allow test-only APK</string>
+    <string name="install_test_only_route">This APK is marked for testing. Choose Root, Shizuku or Wanda to install it.</string>
+    <string name="install_missing_base">Missing base APK</string>
+    <string name="install_version_apk_count">%1$s · APK × %2$d</string>
+    <string name="install_conflicting_files">These APKs do not form a matching, signed install set.</string>
+    <string name="install_for">Install for %1$s</string>
+    <string name="install_reason_value">Install reason · %1$s</string>
+    <string name="install_android_default">Android default</string>
+    <string name="install_device_restore">Device restore</string>
+    <string name="install_attribution_value">Requested installer · %1$s</string>
+    <string name="install_saved_preference">Thor preference</string>
+    <string name="install_profile_hint">Only eligible profiles appear here. Archives with game data install for the current user.</string>
+    <string name="install_target_lost">The selected profile is unavailable for this APK. Review the destination again.</string>
+    <string name="install_readback_failed">Android reported success, but Thor could not verify the package version in the selected profile.</string>
 </resources>

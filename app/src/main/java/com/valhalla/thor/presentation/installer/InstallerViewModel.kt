@@ -3,6 +3,8 @@
 
 package com.valhalla.thor.presentation.installer
 
+import com.valhalla.thor.domain.model.ShellTransportDied
+import com.valhalla.thor.domain.model.ShellCommandTimedOut
 import com.valhalla.thor.domain.model.PrivilegeMode
 import android.content.pm.PackageManager
 import android.content.Intent
@@ -14,6 +16,10 @@ import androidx.lifecycle.viewModelScope
 import com.valhalla.thor.data.repository.baseApkSha256
 import com.valhalla.thor.domain.InstallState
 import com.valhalla.thor.domain.InstallerEventBus
+import com.valhalla.thor.domain.model.InstallOptions
+import com.valhalla.thor.domain.model.InstalledPackageRecord
+import com.valhalla.thor.domain.model.FreezerUser
+import com.valhalla.thor.domain.model.InstallGroup
 import com.valhalla.thor.domain.model.AnalyzedPackage
 import com.valhalla.thor.domain.model.AppMetadata
 import com.valhalla.thor.domain.model.InstallSessionUnresolved
@@ -24,6 +30,7 @@ import com.valhalla.thor.domain.model.isVersionDowngrade
 import com.valhalla.thor.domain.model.requiresLowTargetSdkBypass
 import com.valhalla.thor.domain.model.supportsLowTargetSdkBypass
 import com.valhalla.thor.domain.repository.AppAnalyzer
+import com.valhalla.thor.domain.repository.supportsReviewedShellOptions
 import com.valhalla.thor.domain.repository.InstallMode
 import com.valhalla.thor.domain.repository.InstallerRepository
 import com.valhalla.thor.domain.repository.PreferenceRepository
@@ -70,6 +77,23 @@ internal suspend fun runInstallerPresentationBoundary(
     }
 }
 
+internal data class ReviewedInstallReceipt(val options: InstallOptions, val record: InstalledPackageRecord)
+
+internal enum class GroupStatus { READY, INSTALLING, INSTALLED, FAILED, UNCONFIRMED }
+
+internal data class InstallGroupRow(
+    val group: InstallGroup,
+    val status: GroupStatus = GroupStatus.READY,
+    val allowTest: Boolean = false,
+    val error: UiText? = null,
+) {
+    fun eligible(mode: InstallMode): Boolean {
+        val meta = group.analysis?.metadata ?: return false
+        return status in setOf(GroupStatus.READY, GroupStatus.FAILED) &&
+            (!meta.testOnly || (mode.supportsReviewedShellOptions && allowTest))
+    }
+}
+
 @KoinViewModel
 class InstallerViewModel(
     private val repository: InstallerRepository,
@@ -97,6 +121,37 @@ class InstallerViewModel(
     private val _availableModes = MutableStateFlow(listOf(InstallMode.NORMAL))
     val availableModes: StateFlow<List<InstallMode>> = _availableModes.asStateFlow()
 
+    private val _allowTestOnly = MutableStateFlow(false)
+    val allowTestOnly = _allowTestOnly.asStateFlow()
+
+    private val _options = MutableStateFlow(InstallOptions())
+    val options = _options.asStateFlow()
+    private val _installedRecord = MutableStateFlow<ReviewedInstallReceipt?>(null)
+    internal val installedRecord = _installedRecord.asStateFlow()
+
+    suspend fun installTargets(): List<FreezerUser> {
+        val input = analyzed ?: return emptyList()
+        return try {
+            repository.installTargets(_installMode.value, input.staged)
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun setOptions(options: InstallOptions) {
+        if (_isInstallCallActive.value || !_installMode.value.supportsReviewedShellOptions) return
+        invalidateLegacyConfirmation()
+        _options.value = options
+    }
+
+    fun setAllowTestOnly(enabled: Boolean) {
+        if (_isInstallCallActive.value || analyzed?.metadata?.testOnly != true || !_installMode.value.supportsReviewedShellOptions) return
+        invalidateLegacyConfirmation()
+        _allowTestOnly.value = enabled
+    }
+
     // The user's answer *for this install* to the GH#445 grant, or null while they have not given
     // one. Null rather than a copy of the setting seeded at construction, so that until the box is
     // touched it tracks Settings live rather than showing whatever the setting happened to say when
@@ -119,6 +174,8 @@ class InstallerViewModel(
         val mode: InstallMode,
         val canDowngrade: Boolean,
         val grantAllPermissions: Boolean?,
+        val allowTestOnly: Boolean,
+        val options: InstallOptions,
     )
 
     private var selectionRevision = 0L
@@ -146,6 +203,73 @@ class InstallerViewModel(
             // the first DataStore read and mislead someone who installs before it lands.
             initialValue = false,
         )
+
+    private val _batch = MutableStateFlow<List<InstallGroupRow>>(emptyList())
+    internal val batch = _batch.asStateFlow()
+
+    private fun clearBatch() {
+        _batch.value.forEach { analyzer.discard(it.group.analysis) }
+        _batch.value = emptyList()
+    }
+
+    internal fun allowGroupTest(index: Int, enabled: Boolean) {
+        if (_isInstallCallActive.value || !_installMode.value.supportsReviewedShellOptions) return
+        _batch.value = _batch.value.mapIndexed { i, row ->
+            if (i == index && row.group.analysis?.metadata?.testOnly == true) row.copy(allowTest = enabled) else row
+        }
+    }
+
+    internal fun installBatch(retry: Boolean) {
+        if (_isInstallCallActive.value || installationJob?.isActive == true) return
+        val mode = _installMode.value
+        if (mode !in _availableModes.value) return
+        val targets = _batch.value.indices.filter { i ->
+            val row = _batch.value[i]
+            row.eligible(mode) && (row.status == GroupStatus.FAILED) == retry
+        }
+        if (targets.isEmpty()) return
+        modeSelectedByUser = true
+        _isInstallCallActive.value = true
+        installationJob = viewModelScope.launch {
+            try {
+                for (i in targets) {
+                    // A provider can disappear while the previous package waits for Android.
+                    // Leave unstarted rows for a fresh review of their route and consent.
+                    if (mode != _installMode.value || mode !in _availableModes.value) break
+                    val row = _batch.value[i]
+                    if (!row.eligible(mode)) continue
+                    val apk = requireNotNull(row.group.analysis)
+                    fun update(status: GroupStatus, error: UiText? = null) {
+                        _batch.value = _batch.value.toMutableList().apply { this[i] = this[i].copy(status = status, error = error) }
+                    }
+                    update(GroupStatus.INSTALLING)
+                    try {
+                        var installed = false
+                        val error = eventBus.captureInstallError {
+                            repository.installPackage(apk.staged, Uri.EMPTY, mode,
+                                onInstallSucceeded = { installed = true },
+                                allowTestOnly = row.allowTest && apk.metadata.testOnly,
+                            )
+                        }
+                        if (installed) update(GroupStatus.INSTALLED)
+                        else update(GroupStatus.FAILED, error ?: UiText.StringResource(R.string.unknown_error_occurred))
+                    } catch (cancel: CancellationException) {
+                        throw cancel
+                    } catch (unknown: InstallSessionUnresolved) {
+                        update(GroupStatus.UNCONFIRMED, UiText.DynamicString(unknown.message.orEmpty()))
+                    } catch (error: Exception) {
+                        val status = if (error is ShellTransportDied || error is ShellCommandTimedOut) {
+                            GroupStatus.UNCONFIRMED
+                        } else GroupStatus.FAILED
+                        update(status, error.localizedMessage?.let(UiText::DynamicString)
+                            ?: UiText.StringResource(R.string.unknown_error_occurred))
+                    }
+                }
+            } finally {
+                _isInstallCallActive.value = false
+            }
+        }
+    }
 
     var currentPackageName: String? = null
         private set
@@ -191,6 +315,15 @@ class InstallerViewModel(
     }
 
     fun resetState() {
+        if (_isInstallCallActive.value) return
+        analysisJob?.cancel()
+        clearBatch()
+        analyzer.discard(analyzed)
+        analyzed = null
+        pendingUri = null
+        _allowTestOnly.value = false
+        _options.value = InstallOptions()
+        _installedRecord.value = null
         _canPickDocument.value = false
         invalidateLegacyConfirmation()
         _kernelPackage.value?.staged?.file?.delete()
@@ -206,6 +339,10 @@ class InstallerViewModel(
         // VM owns the flow, so we don't wipe a state another live InstallerViewModel (sharing this
         // @Single bus) is still showing. The viewModelScope is already cancelled here, so use the
         // synchronous reset() rather than resetState().
+        // A cancelled installer can still be closing streams or draining a committed session.
+        val stagedGroups = _batch.value
+        val discardGroups = { stagedGroups.forEach { analyzer.discard(it.group.analysis) } }
+        installationJob?.invokeOnCompletion { discardGroups() } ?: discardGroups()
         if (ownsInstall) eventBus.reset()
         // Covers the cancel path this class exists to serve: the user swipes the installer sheet
         // away, the Activity finishes, and nothing else would ever delete the staged copy.
@@ -215,7 +352,7 @@ class InstallerViewModel(
     }
 
     fun parsePackage(uri: Uri) {
-        parseInput(uri, allowKernel = false)
+        if (!_isInstallCallActive.value) parseInput(uri, allowKernel = false)
     }
 
     /** Rotation keeps this VM; a new process reparses instead of replaying any operation. */
@@ -223,19 +360,54 @@ class InstallerViewModel(
         if ((!newIntent && receivedPortableIntent) || _isInstallCallActive.value || _kernelPackage.value != null) return
         receivedPortableIntent = true
         _canPickDocument.value = false
-        val uri = portableInstallerUri(intent)
-        if (uri == null) {
-            viewModelScope.launch { eventBus.emit(InstallState.Error(UiText.StringResource(R.string.error_parse_package))) }
-        } else parseInput(uri, allowKernel = true)
+        receiveSelection(portableInstallerSelection(intent))
     }
 
-    /** Retry through the picker grant only after a failed local-file analysis; cancel keeps the error. */
-    fun receivePickedDocument(uri: Uri?) {
-        if (!_canPickDocument.value || uri?.scheme != "content" || _isInstallCallActive.value) return
-        parseInput(uri, allowKernel = true)
+    fun receivePickedDocument(uri: Uri?) = receivePickedDocuments(listOfNotNull(uri))
+
+    fun receivePickedDocuments(uris: List<Uri>) {
+        if (!_canPickDocument.value || uris.isEmpty() || uris.any { it.scheme != "content" } || _isInstallCallActive.value) return
+        receiveSelection(uris.distinct())
+    }
+
+    private fun receiveSelection(uris: List<Uri>) {
+        uris.singleOrNull()?.let { uri ->
+            parseInput(uri, allowKernel = true)
+            return
+        }
+        analysisJob?.cancel()
+        analyzer.discard(analyzed)
+        analyzed = null
+        pendingUri = null
+        clearBatch()
+        modeSelectionReady = false
+        modeSelectedByUser = false
+        invalidateLegacyConfirmation()
+        _canPickDocument.value = false
+        _allowTestOnly.value = false
+        _options.value = InstallOptions()
+        _installedRecord.value = null
+        ownsInstall = true
+        analysisJob = viewModelScope.launch {
+            if (uris.isEmpty()) {
+                eventBus.emit(InstallState.Error(UiText.StringResource(R.string.error_parse_package)))
+                return@launch
+            }
+            eventBus.emit(InstallState.Parsing)
+            try {
+                _batch.value = analyzer.analyzeSelection(uris).map(::InstallGroupRow)
+                modeSelectionReady = true
+                updateAvailableModes(privilegeState.state.value)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                eventBus.emit(InstallState.Error(UiText.StringResource(R.string.error_parse_package)))
+            }
+        }
     }
 
     private fun parseInput(uri: Uri, allowKernel: Boolean) {
+        clearBatch()
         _canPickDocument.value = false
         _kernelPackage.value?.staged?.file?.delete()
         _kernelPackage.value = null
@@ -248,6 +420,9 @@ class InstallerViewModel(
         // looked at yet — this VM outlives a single pick (BackupRestoreHubScreen parses through
         // one instance repeatedly), so that is the ordinary path, not an edge case. Back to null
         // rather than false: the saved setting is what an unanswered install follows.
+        _allowTestOnly.value = false
+        _options.value = InstallOptions()
+        _installedRecord.value = null
         _grantAllOverride.value = null
         invalidateLegacyConfirmation()
         // A second pick replaces the first; the first's copy has no further use. Two things can
@@ -377,13 +552,24 @@ class InstallerViewModel(
                 else -> InstallMode.NORMAL
             }
         }
-        if (selected != current) invalidateLegacyConfirmation()
+        if (selected != current) {
+            _allowTestOnly.value = false
+            _options.value = InstallOptions()
+            _batch.value = _batch.value.map { it.copy(allowTest = false) }
+            invalidateLegacyConfirmation()
+        }
         _installMode.value = selected
     }
 
     fun setInstallMode(mode: InstallMode) {
+        if (_isInstallCallActive.value) return
         modeSelectedByUser = true
-        if (mode != _installMode.value) invalidateLegacyConfirmation()
+        if (mode != _installMode.value) {
+            _allowTestOnly.value = false
+            _options.value = InstallOptions()
+            _batch.value = _batch.value.map { it.copy(allowTest = false) }
+            invalidateLegacyConfirmation()
+        }
         _installMode.value = mode
     }
 
@@ -418,11 +604,28 @@ class InstallerViewModel(
         _isInstallCallActive.value = true
         try {
             runInstallerPresentationBoundary(eventBus) {
+                var committed = false
                 repository.installPackage(
                     request.analysis.staged, request.uri, request.mode,
                     request.canDowngrade, request.grantAllPermissions,
                     bypassLowTargetSdkBlock = bypassLowTargetSdkBlock,
+                    allowTestOnly = request.allowTestOnly,
+                    options = request.options,
+                    onInstallSucceeded = { committed = true },
                 )
+                if (committed && request.options.customized) {
+                    val meta = request.analysis.metadata
+                    val record = try {
+                        repository.installedRecord(request.mode, request.options.target, meta.packageName)
+                    } catch (cancel: CancellationException) {
+                        throw cancel
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (record == null || (meta.versionCode != null && record.versionCode != meta.versionCode)) {
+                        eventBus.emit(InstallState.Error(UiText.StringResource(R.string.install_readback_failed)))
+                    } else _installedRecord.value = ReviewedInstallReceipt(request.options, record)
+                }
             }
         } finally {
             // APK installation may emit Success before archive game data has been placed.
@@ -480,7 +683,11 @@ class InstallerViewModel(
         // Tapping Install accepts the displayed mode, even when it was selected automatically.
         // A newly available provider must not supersede its preference read or confirmation.
         modeSelectedByUser = true
-        val request = InstallRequest(selectionRevision, analysis, uri, mode, allowDowngrade, grantAll)
+        val allowTest = analysis.metadata.testOnly && mode.supportsReviewedShellOptions && _allowTestOnly.value
+        if (analysis.metadata.testOnly && !allowTest && mode != InstallMode.EXTERNAL) return
+        val options = _options.value
+        val request = InstallRequest(selectionRevision, analysis, uri, mode,
+            allowDowngrade && options.target == null, grantAll, allowTest, options)
         val legacyInstall = supportsLowTargetSdkBypass(mode, Build.VERSION.SDK_INT) &&
             requiresLowTargetSdkBypass(analysis.metadata.targetSdk, Build.VERSION.SDK_INT)
 

@@ -3,6 +3,8 @@
 
 package com.valhalla.thor.data.repository
 
+import android.content.pm.ApplicationInfo
+import com.valhalla.thor.domain.model.InstallGroup
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -65,6 +67,20 @@ internal class AppAnalyzerImpl(
 
     override suspend fun analyze(uri: Uri): Result<AnalyzedPackage> =
         stageAndAnalyze(uri, allowKernel = false).map { (it as PortablePackage.App).analysis }
+
+    override suspend fun analyzeSelection(uris: List<Uri>): List<InstallGroup> {
+        var owned = emptyList<InstallGroup>()
+        try {
+            return withContext(ioDispatcher) {
+                analyzeLooseApks(context, uris, stagingDirectory()) { info, base ->
+                    metadataFrom(info, base, iconBytes = null)
+                }.also { owned = it }
+            }
+        } catch (cancel: CancellationException) {
+            owned.forEach { discard(it.analysis) }
+            throw cancel
+        }
+    }
 
     override suspend fun analyzePortable(uri: Uri): Result<PortablePackage> =
         stageAndAnalyze(uri, allowKernel = true)
@@ -412,6 +428,7 @@ internal class AppAnalyzerImpl(
             // selected identity candidate extracted from that same staged bundle. Never source
             // this security-sensitive policy input from manifest.json/info.json sidecars.
             targetSdk = parsedArchiveTargetSdk(archiveInfo),
+            testOnly = (requireNotNull(archiveInfo.applicationInfo).flags and ApplicationInfo.FLAG_TEST_ONLY) != 0,
             baseApkSha256 = baseApkSha256(tempFile.path),
         )
     }
@@ -496,7 +513,13 @@ internal fun sweepStaleStagedPackages(
     now: Long,
     ttlMillis: Long = STAGED_PACKAGE_TTL_MILLIS
 ): Int = (dir.listFiles() ?: emptyArray())
-    .count { it.isFile && now - it.lastModified() > ttlMillis && it.delete() }
+    .count { item ->
+        now - item.lastModified() > ttlMillis && when {
+            item.isFile -> item.delete()
+            item.isDirectory && item.name.startsWith("batch-") -> item.deleteRecursively()
+            else -> false
+        }
+    }
 
 /**
  * Cache-file key for an icon belonging to [packageName] at [versionCode].

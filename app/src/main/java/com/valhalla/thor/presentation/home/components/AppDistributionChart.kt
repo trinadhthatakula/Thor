@@ -30,6 +30,15 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.valhalla.thor.R
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,14 +61,14 @@ private data class ChartSlice(
  * The installation-source breakdown on Home.
  *
  * [onInstallerClick] fires for a bar that names one installer, and is how the chart stopped being
- * read-only: seeing that 40 apps came from somewhere is only half an answer if there is no way to
- * ask which ones. Others names several installers at once, so it reports but does not navigate.
+ * read-only. Others opens a list of the individual sources in that segment.
  */
 @Composable
 fun AppDistributionChart(
     slices: List<InstallerSlice>,
     onInstallerClick: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    scope: String = ""
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
@@ -90,21 +99,47 @@ fun AppDistributionChart(
         }
     }
 
+    var showOthers by remember(slices) { mutableStateOf(false) }
+    val select: (String?) -> Unit = { id ->
+        if (id == null) showOthers = true else onInstallerClick(id)
+    }
+    if (showOthers) {
+        AlertDialog(
+            onDismissRequest = { showOthers = false },
+            title = { Text(stringResource(R.string.others)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    slices.firstOrNull { it.installerPackageName == null }?.sources.orEmpty().forEach { source ->
+                        TextButton(onClick = {
+                            showOthers = false
+                            onInstallerClick(requireNotNull(source.installerPackageName))
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Text(source.label.asString(), Modifier.weight(1f))
+                            Text(source.count.toString())
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showOthers = false }) { Text(stringResource(R.string.done)) } },
+        )
+    }
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(32.dp)
     ) {
         // 1. The Horizontal Bar
-        DistributionBar(slices = chartSlices)
+        DistributionBar(slices = chartSlices, onSelect = select, scope = scope)
 
         // 2. The Legend Grid
-        LegendGrid(slices = chartSlices, onInstallerClick = onInstallerClick)
+        LegendGrid(slices = chartSlices, onInstallerClick = select, scope = scope)
     }
 }
 
 @Composable
 private fun DistributionBar(
     slices: List<ChartSlice>,
+    onSelect: (String?) -> Unit,
+    scope: String,
     modifier: Modifier = Modifier
 ) {
     val total = slices.sumOf { it.count }.toFloat()
@@ -132,11 +167,14 @@ private fun DistributionBar(
                 val weight = if (total > 0) slice.count / total else 0f
                 val animWeight = weight * animatedProgress
                 if (animWeight > 0f) {
+                    val description = listOf(slice.label.asString(), slice.count.toString(), scope).joinToString(", ")
                     Box(
                         modifier = Modifier
                             .fillMaxHeight()
                             .weight(animWeight)
                             .background(slice.color)
+                            .clickable(role = Role.Button) { onSelect(slice.installerPackageName) }
+                            .semantics { contentDescription = description }
                             .padding(end = if (index < slices.lastIndex) 4.dp else 0.dp)
                     )
                 }
@@ -148,7 +186,8 @@ private fun DistributionBar(
 @Composable
 private fun LegendGrid(
     slices: List<ChartSlice>,
-    onInstallerClick: (String) -> Unit,
+    onInstallerClick: (String?) -> Unit,
+    scope: String,
     modifier: Modifier = Modifier
 ) {
     val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -158,7 +197,7 @@ private fun LegendGrid(
             slices.chunked(columns).forEach { rowSlices ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     rowSlices.forEach { slice ->
-                        LegendItem(slice, onInstallerClick, Modifier.weight(1f))
+                        LegendItem(slice, onInstallerClick, scope, Modifier.weight(1f))
                     }
                     if (rowSlices.size < columns) Spacer(Modifier.weight(1f))
                 }
@@ -170,22 +209,18 @@ private fun LegendGrid(
 @Composable
 private fun LegendItem(
     slice: ChartSlice,
-    onInstallerClick: (String) -> Unit,
+    onInstallerClick: (String?) -> Unit,
+    scope: String,
     modifier: Modifier = Modifier
 ) {
     val installer = slice.installerPackageName
+    val description = listOf(slice.label.asString(), slice.count.toString(), scope).joinToString(", ")
 
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            // Others stands for several installers at once and the Apps tab filters on exactly one,
-            // so that entry stays a label. Anything that names an installer drills through to it.
-            .then(
-                if (installer == null) Modifier
-                // `Role.Button` so a screen reader says what it is. Without it the entry reads as
-                // text that happens to offer "double tap to activate".
-                else Modifier.clickable(role = Role.Button) { onInstallerClick(installer) }
-            )
+            .clickable(role = Role.Button) { onInstallerClick(installer) }
+            .semantics { contentDescription = description }
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

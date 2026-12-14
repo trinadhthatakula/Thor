@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.data.source.local
 
+import com.valhalla.thor.domain.model.InstallReason
 import com.valhalla.superuser.utils.escapeForShell
 
 /**
@@ -113,13 +114,15 @@ internal fun installViaSessionCommand(
     grantAllPermissions: Boolean,
     installerArg: String = "",
     bypassLowTargetSdkBlock: Boolean = false,
+    allowTestOnly: Boolean = false,
+    reason: InstallReason = InstallReason.DEFAULT,
 ): String {
     require(apks.isNotEmpty()) { "installViaSessionCommand needs at least one APK" }
 
     val sb = StringBuilder()
     sb.append("(\n")
     sb.append("set -o pipefail\n")
-    val create = installSessionCreateCommand(userId, canDowngrade, grantAllPermissions, installerArg, bypassLowTargetSdkBlock)
+    val create = installSessionCreateCommand(userId, canDowngrade, grantAllPermissions, installerArg, bypassLowTargetSdkBlock, allowTestOnly, reason)
     sb.append("CREATE_OUT=\$(").append(create).append(" 2>&1)\n")
     // install-create prints "Success: created install session [<id>]".
     sb.append("SID=\$(printf '%s\\n' \"\$CREATE_OUT\" | sed -n 's/.*\\[\\([0-9]*\\)\\].*/\\1/p')\n")
@@ -155,11 +158,15 @@ internal fun installViaSessionCommand(
 internal fun installSessionCreateCommand(
     userId: Int, canDowngrade: Boolean, grantAllPermissions: Boolean,
     installerArg: String, bypassLowTargetSdkBlock: Boolean,
+    allowTestOnly: Boolean = false,
+    reason: InstallReason = InstallReason.DEFAULT,
 ): String {
+    val installReason = reason.value?.let { " --install-reason $it" }.orEmpty()
+    val test = if (allowTestOnly) " -t" else ""
     val downgrade = if (canDowngrade) " -d" else ""
     val grant = if (grantAllPermissions) " -g" else ""
     val installer = installerArg.trim().let { if (it.isEmpty()) "" else " $it" }
     val bypassLowTargetSdk = if (bypassLowTargetSdkBlock) " --bypass-low-target-sdk-block" else ""
 
-    return "pm install-create -r$grant$installer$bypassLowTargetSdk --user $userId$downgrade"
+    return "pm install-create -r$installReason$test$grant$installer$bypassLowTargetSdk --user $userId$downgrade"
 }
