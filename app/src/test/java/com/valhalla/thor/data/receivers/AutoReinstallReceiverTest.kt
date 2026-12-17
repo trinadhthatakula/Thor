@@ -15,6 +15,7 @@ import com.valhalla.thor.domain.model.PrivilegeState
 import com.valhalla.thor.domain.repository.PackageOperationCoordinator
 import com.valhalla.thor.presentation.FakePreferenceRepository
 import com.valhalla.thor.presentation.FakePrivilegeStateProvider
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -219,6 +220,110 @@ class AutoReinstallReceiverTest {
         packages.setInstallSourceInfo(PACKAGE, "org.fdroid.fdroid", "org.fdroid.fdroid")
         assertNull(wandaAutoReinstall.candidateStamp(PACKAGE, "org.fdroid.fdroid"))
         assertEquals(4_200L, wandaAutoReinstall.candidateStamp(PACKAGE))
+    }
+
+    @Test
+    fun `preserveCustomInstaller uses reinstall session without setInstallerPackageName`() = runTest {
+        val custom = "org.fdroid.fdroid"
+        var current: String? = PLAY
+        val commands = mutableListOf<String>()
+
+        assertTrue(
+            preserveCustomInstaller(
+                packageName = PACKAGE,
+                userId = 0,
+                targetInstaller = custom,
+                privilege = provider(PrivilegeMode.ROOT),
+                currentInstaller = { current },
+                execute = { cmd ->
+                    commands += cmd
+                    current = custom
+                    Result.success(0 to "")
+                },
+            )
+        )
+        assertEquals(1, commands.size)
+        assertFalse(commands.single().contains("set-installer"))
+        assertTrue(commands.single().contains("pm install-create -r -i '$custom' --user 0 --install-reason 0"))
+
+        // Already attributed -> no-op.
+        assertTrue(
+            preserveCustomInstaller(
+                packageName = PACKAGE,
+                userId = 0,
+                targetInstaller = custom,
+                privilege = provider(PrivilegeMode.SHIZUKU),
+                currentInstaller = { custom },
+                execute = { error("Already matching targetInstaller must not run a session") },
+            )
+        )
+
+        // Failed session or unverified readback returns false.
+        assertFalse(
+            preserveCustomInstaller(
+                packageName = PACKAGE,
+                userId = 0,
+                targetInstaller = custom,
+                privilege = provider(PrivilegeMode.ROOT),
+                currentInstaller = { PLAY },
+                execute = { Result.success(1 to "Failed") },
+            )
+        )
+        assertFalse(
+            preserveCustomInstaller(
+                packageName = PACKAGE,
+                userId = 0,
+                targetInstaller = custom,
+                privilege = provider(PrivilegeMode.ROOT),
+                currentInstaller = { PLAY },
+                execute = { Result.success(0 to "") },
+            )
+        )
+    }
+
+    @Test
+    fun `reinstallExistingPackageSessionCommand executes session writes and abandons on failure`() {
+        org.junit.Assume.assumeTrue(File("/bin/sh").canExecute())
+        val script = reinstallExistingPackageSessionCommand(PACKAGE, 10, "org.fdroid.fdroid")
+
+        fun runScript(commitReply: String): Pair<Int, List<String>> {
+            val shell = """
+                id() { echo 0; }
+                pm() {
+                    echo "pm ${'$'}*" >&3
+                    case "${'$'}1" in
+                        path) echo "package:/data/app/base.apk"; echo "package:/data/app/split_en.apk"; return 0 ;;
+                        install-create) echo "Success: created install session [77]"; return 0 ;;
+                        install-write) return 0 ;;
+                        install-commit) echo "$commitReply"; return 0 ;;
+                        install-abandon) return 0 ;;
+                    esac
+                    return 1
+                }
+                exec 3>&1
+                $script
+            """.trimIndent()
+            val process = ProcessBuilder("/bin/sh", "-c", shell).redirectErrorStream(true).start()
+            val lines = process.inputStream.bufferedReader().readLines()
+            return process.waitFor() to lines
+        }
+
+        val (okCode, okLog) = runScript("Success")
+        assertEquals(0, okCode)
+        assertEquals(
+            listOf(
+                "pm path --user 10 $PACKAGE",
+                "pm install-create -r -i org.fdroid.fdroid --user 10 --install-reason 0",
+                "pm install-write 77 split0.apk /data/app/base.apk",
+                "pm install-write 77 split1.apk /data/app/split_en.apk",
+                "pm install-commit 77",
+            ),
+            okLog,
+        )
+
+        val (failCode, failLog) = runScript("Failure [INSTALL_FAILED_ABORTED]")
+        assertEquals(1, failCode)
+        assertTrue(failLog.contains("pm install-abandon 77"))
     }
 
     private fun provider(mode: PrivilegeMode) =

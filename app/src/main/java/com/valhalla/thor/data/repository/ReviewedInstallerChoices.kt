@@ -39,6 +39,7 @@ internal object ReviewedInstallerChoices {
         options: InstallOptions,
         onSuccess: () -> Unit,
         fallbackInstaller: String = BuildConfig.APPLICATION_ID,
+        isUnresolved: (T) -> Boolean = { false },
         install: suspend (onCommitted: () -> Unit) -> T,
     ): T {
         val source = options.installer ?: return install(onSuccess)
@@ -54,6 +55,8 @@ internal object ReviewedInstallerChoices {
                 onSuccess()
                 val stamp = readUpdateTime(pm, app)
                 if (stamp != null) synchronized(this) { completed.put(app, choice to stamp) }
+            }.also { outcome ->
+                if (!confirmed && isUnresolved(outcome)) unresolved = true
             }
         } catch (failure: Throwable) {
             if (failure is InstallSessionUnresolved || failure is ShellCommandTimedOut) {

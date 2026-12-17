@@ -18,6 +18,10 @@ import com.valhalla.thor.domain.gateway.ComponentEnabledState
 import com.valhalla.thor.domain.gateway.SystemGateway
 import com.valhalla.thor.domain.model.DataClass
 import com.valhalla.thor.domain.model.DataClassSize
+import com.valhalla.thor.domain.model.InstallOptions
+import com.valhalla.thor.domain.model.InstallSessionUnresolved
+import com.valhalla.thor.domain.model.InstallerSource
+import com.valhalla.thor.domain.model.Installers
 import com.valhalla.thor.domain.model.ObbProbe
 import com.valhalla.thor.domain.model.PrivilegeCommandClass
 import com.valhalla.thor.domain.model.SuspensionChange
@@ -25,6 +29,7 @@ import com.valhalla.thor.domain.model.PrivilegeExecutionContext
 import com.valhalla.thor.domain.model.PrivilegeExecutionException
 import com.valhalla.thor.domain.model.PrivilegeExecutionLane
 import com.valhalla.thor.domain.model.PrivilegeMode
+import com.valhalla.thor.domain.model.ShellCommandTimedOut
 import com.valhalla.thor.domain.model.capabilityProbeCommand
 import com.valhalla.thor.domain.model.classSizeCommand
 import com.valhalla.thor.domain.model.dataClassRoot
@@ -296,8 +301,25 @@ class SystemRepositoryImpl(
         packageName: String,
         execution: PrivilegeExecutionContext,
     ): Result<Unit> = withContext(ioDispatcher) {
-        runGatewayAction(wandaAction = { wandaActions.reinstall(packageName) }) {
-            it.reinstallAppWithGoogle(packageName, execution)
+        val options = InstallOptions(
+            installer = InstallerSource(Installers.PLAY_STORE, Installers.PLAY_STORE)
+        )
+        ReviewedInstallerChoices.duringInstall(
+            pm = context.packageManager,
+            app = packageName,
+            options = options,
+            onSuccess = {},
+            fallbackInstaller = context.packageName,
+            isUnresolved = { result ->
+                val failure = result.exceptionOrNull()
+                failure is InstallSessionUnresolved || failure is ShellCommandTimedOut
+            },
+        ) { onCommitted ->
+            runGatewayAction(wandaAction = { wandaActions.reinstall(packageName) }) {
+                it.reinstallAppWithGoogle(packageName, execution)
+            }.also { result ->
+                if (result.isSuccess) onCommitted()
+            }
         }
     }
 

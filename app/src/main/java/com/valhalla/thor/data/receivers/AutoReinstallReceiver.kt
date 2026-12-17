@@ -8,17 +8,24 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import com.valhalla.thor.ThorApplication
 import com.valhalla.thor.data.repository.readInstallerOfRecord
+import com.valhalla.thor.data.source.local.thorUserId
 import com.valhalla.thor.domain.model.Installers
+import com.valhalla.thor.domain.model.PackageLeaseResult
+import com.valhalla.thor.domain.model.PackageOperationOwner
+import com.valhalla.thor.domain.model.PrivilegeExecutionTimeouts
 import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.isUsablePackageName
+import com.valhalla.thor.domain.repository.PackageOperationCoordinator
 import com.valhalla.thor.domain.repository.PreferenceRepository
 import com.valhalla.thor.domain.repository.PrivilegeStateProvider
 import com.valhalla.thor.domain.repository.SystemRepository
 import com.valhalla.thor.util.Logger
 import com.valhalla.superuser.utils.escapeForShell
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +41,7 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
     private val systemRepository: SystemRepository by inject()
     private val privilege: PrivilegeStateProvider by inject()
     private val wandaReinstall: WandaAutoReinstall by inject()
+    private val operations: PackageOperationCoordinator by inject()
 
     companion object {
         /** Modern Android delivers implicit package additions and replacements to a live receiver. */
@@ -46,6 +54,7 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
 
         private const val TAG = "AutoReinstallReceiver"
         private val PACKAGE_NAME_REGEX = Regex("^[a-zA-Z0-9._]+$")
+        private val refusedCustomReinstalls = ConcurrentHashMap<String, Long>()
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -78,15 +87,23 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
                         return@withTimeout
                     }
                     if (wandaOnly) return@withTimeout
-                    preserveGooglePlayInstaller(
-                        packageName = packageName,
-                        privilege = privilege,
-                        currentInstaller = {
-                            context.packageManager.readInstallerOfRecord(packageName)
-                        },
-                        execute = { command -> systemRepository.executeShellCommand(command) },
-                        targetInstaller = targetInstaller,
-                    )
+                    if (targetInstaller == Installers.PLAY_STORE) {
+                        preserveGooglePlayInstaller(
+                            packageName = packageName,
+                            privilege = privilege,
+                            currentInstaller = {
+                                context.packageManager.readInstallerOfRecord(packageName)
+                            },
+                            execute = { command -> systemRepository.executeShellCommand(command) },
+                        )
+                    } else {
+                        val stamp = customReinstallCandidateStamp(context, packageName, targetInstaller)
+                            ?: return@withTimeout
+                        if (refusedCustomReinstalls[packageName] == stamp) return@withTimeout
+                        (context.applicationContext as ThorApplication).launchInApplicationScope(Dispatchers.IO) {
+                            runCustomAutoReinstall(context, packageName, targetInstaller, stamp)
+                        }
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -98,6 +115,142 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
         }
     }
 
+    private suspend fun runCustomAutoReinstall(
+        context: Context,
+        packageName: String,
+        targetInstaller: String,
+        eventStamp: Long,
+    ) {
+        try {
+            val lease = operations.withPackageLease(
+                packageName,
+                PackageOperationOwner.REINSTALL,
+                PrivilegeExecutionTimeouts.SWEEP_ADMISSION,
+            ) {
+                val prefs = preferenceRepository.userPreferences.first()
+                if (!prefs.autoReinstallEnabled ||
+                    (prefs.preferredInstallerPackage ?: Installers.PLAY_STORE) != targetInstaller ||
+                    ReviewedInstallerChoices.appliesTo(context, packageName) ||
+                    refusedCustomReinstalls[packageName] == eventStamp ||
+                    customReinstallCandidateStamp(context, packageName, targetInstaller) != eventStamp
+                ) return@withPackageLease
+
+                val verified = preserveCustomInstaller(
+                    packageName = packageName,
+                    userId = thorUserId,
+                    targetInstaller = targetInstaller,
+                    privilege = privilege,
+                    currentInstaller = { context.packageManager.readInstallerOfRecord(packageName) },
+                    execute = { command -> systemRepository.executeShellCommand(command) },
+                )
+                if (verified) {
+                    refusedCustomReinstalls.remove(packageName)
+                } else {
+                    customReinstallCandidateStamp(context, packageName, targetInstaller)?.let {
+                        refusedCustomReinstalls[packageName] = it
+                    }
+                }
+            }
+            if (lease is PackageLeaseResult.Busy) Logger.w(TAG, "Package is busy: $packageName")
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (t: Throwable) {
+            Logger.e(TAG, "Custom auto-reinstall failed for $packageName", t)
+        }
+    }
+
+}
+
+internal fun customReinstallCandidateStamp(
+    context: Context,
+    packageName: String,
+    targetInstaller: String,
+): Long? {
+    if (packageName == context.packageName) return null
+    val pm = context.packageManager
+    return try {
+        val info = pm.getPackageInfo(packageName, 0)
+        if (pm.readInstallerOfRecord(packageName) == targetInstaller) null else info.lastUpdateTime
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    } catch (_: SecurityException) {
+        null
+    }
+}
+
+internal fun reinstallExistingPackageSessionCommand(
+    packageName: String,
+    userId: Int,
+    installerPackage: String,
+): String {
+    require(isUsablePackageName(packageName) && isUsablePackageName(installerPackage) && userId >= 0)
+    val pkg = packageName.escapeForShell()
+    val installer = installerPackage.escapeForShell()
+    return """
+        (
+        case "${'$'}(id -u)" in 0|2000) ;; *) exit 1 ;; esac
+        PATHS=${'$'}(pm path --user $userId $pkg) || exit 1
+        [ -n "${'$'}PATHS" ] || exit 1
+        CREATE_OUT=${'$'}(pm install-create -r -i $installer --user $userId --install-reason 0 2>&1)
+        SID=${'$'}(printf '%s\n' "${'$'}CREATE_OUT" | sed -n 's/.*\[\([0-9]*\)\].*/\1/p')
+        [ -n "${'$'}SID" ] || { printf '%s\n' "${'$'}CREATE_OUT" 1>&2; exit 1; }
+        IDX=0
+        while IFS= read -r LINE; do
+            APK=${'$'}{LINE#package:}
+            [ -n "${'$'}APK" ] || continue
+            case "${'$'}APK" in
+                /*.apk) ;;
+                *) pm install-abandon "${'$'}SID" 2>/dev/null; exit 1 ;;
+            esac
+            if ! WERR=${'$'}(pm install-write "${'$'}SID" "split${'$'}IDX.apk" "${'$'}APK" 2>&1 >/dev/null); then
+                pm install-abandon "${'$'}SID" 2>/dev/null
+                printf '%s\n' "${'$'}WERR" 1>&2
+                exit 1
+            fi
+            IDX=${'$'}((IDX + 1))
+        done <<EOF
+        ${'$'}PATHS
+        EOF
+        if [ "${'$'}IDX" -eq 0 ]; then
+            pm install-abandon "${'$'}SID" 2>/dev/null
+            exit 1
+        fi
+        COMMIT=${'$'}(pm install-commit "${'$'}SID" 2>&1)
+        case "${'$'}COMMIT" in
+            *Success*) exit 0 ;;
+            *) pm install-abandon "${'$'}SID" 2>/dev/null; printf '%s\n' "${'$'}COMMIT" 1>&2; exit 1 ;;
+        esac
+        )
+    """.trimIndent()
+}
+
+internal suspend fun preserveCustomInstaller(
+    packageName: String,
+    userId: Int,
+    targetInstaller: String,
+    privilege: PrivilegeStateProvider,
+    currentInstaller: () -> String?,
+    execute: suspend (String) -> Result<Pair<Int, String?>>,
+): Boolean {
+    require(isUsablePackageName(packageName) && isUsablePackageName(targetInstaller) && userId >= 0)
+    val active = privilege.state.first { it.isReady }.active
+    if (active != PrivilegeMode.ROOT && active != PrivilegeMode.SHIZUKU) return false
+    if (currentInstaller() == targetInstaller) return true
+
+    val result = execute(reinstallExistingPackageSessionCommand(packageName, userId, targetInstaller))
+    result.exceptionOrNull()?.let { error ->
+        if (error is CancellationException) throw error
+        Logger.e("AutoReinstallReceiver", "Failed to run custom installer session", error)
+        return false
+    }
+    val (exitCode, output) = result.getOrThrow()
+    val verified = exitCode == 0 && currentInstaller() == targetInstaller
+    if (verified) {
+        Logger.i("AutoReinstallReceiver", "Verified $targetInstaller installer for $packageName")
+    } else {
+        Logger.e("AutoReinstallReceiver", "Installer was not changed to $targetInstaller for $packageName ($exitCode): $output")
+    }
+    return verified
 }
 
 /** The background equivalent of Fix Store must honor the same capability and readback. */
