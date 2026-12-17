@@ -67,8 +67,8 @@ jobs:
       # `defaults.run.working-directory` does not apply to `uses:` steps, so both
       # paths here are repo-relative on purpose.
       #
-      # node-version-file reads engines.node from web/package.json (>=22.12.0,
-      # matching Astro's own floor) instead of pinning a version here. One place
+      # node-version-file reads engines.node from web/package.json instead of
+      # pinning a version here. One place
       # to bump, and the version CI uses cannot drift from the one the manifest
       # claims to support.
       - name: Setup Node
