@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.presentation.home.components
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,14 +26,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.valhalla.thor.R
+import com.valhalla.thor.presentation.utils.startExternalActivity
 
 data class CommunityLink(
     val titleRes: Int,
@@ -45,8 +47,6 @@ fun SupportCommunitySection(
     modifier: Modifier = Modifier,
     onSupportClick: () -> Unit
 ) {
-    val uriHandler = LocalUriHandler.current
-
     val links = remember {
         listOf(
             CommunityLink(
@@ -115,13 +115,13 @@ fun SupportCommunitySection(
             if (maxWidth < 320.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     links.forEach { link ->
-                        CommunityLinkButton(link, uriHandler, Modifier.fillMaxWidth())
+                        CommunityLinkButton(link, Modifier.fillMaxWidth())
                     }
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     links.forEach { link ->
-                        CommunityLinkButton(link, uriHandler, Modifier.weight(1f))
+                        CommunityLinkButton(link, Modifier.weight(1f))
                     }
                 }
             }
@@ -132,11 +132,13 @@ fun SupportCommunitySection(
 @Composable
 private fun CommunityLinkButton(
     link: CommunityLink,
-    uriHandler: UriHandler,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     OutlinedButton(
-        onClick = { uriHandler.openUri(link.url) },
+        onClick = {
+            context.startExternalActivity(Intent(Intent.ACTION_VIEW, link.url.toUri()), R.string.cannot_launch_app)
+        },
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
     ) {

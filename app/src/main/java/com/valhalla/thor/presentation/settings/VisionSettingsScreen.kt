@@ -3,6 +3,9 @@
 
 package com.valhalla.thor.presentation.settings
 
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -161,8 +164,10 @@ private fun WandaControls(visible: Boolean) {
     val scope = rememberCoroutineScope()
     val state by connection.state.collectAsStateWithLifecycle()
     val prompt by WandaPairingService.prompt.collectAsStateWithLifecycle()
-    var code by remember(prompt.port) { mutableStateOf("") }
-    var port by rememberSaveable(state.paired, state.connected) { mutableStateOf("") }
+    val codeField = remember(prompt.port) { TextFieldState("") }
+    val code = codeField.text.toString()
+    val portField = rememberSaveable(state.paired, state.connected, saver = TextFieldState.Saver) { TextFieldState("") }
+    val port = portField.text.toString()
     val portEditable = state.paired && state.needsAttention && !state.connecting && !state.connected && !prompt.active
     var forget by rememberSaveable { mutableStateOf(false) }
     var denied by rememberSaveable { mutableStateOf(false) }
@@ -175,7 +180,7 @@ private fun WandaControls(visible: Boolean) {
         catch (_: android.content.ActivityNotFoundException) { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
     }
     fun startPairing() {
-        port = ""
+        portField.clearText()
         context.startForegroundService(WandaPairingService.intent(context, WandaPairingService.START))
         openSettings()
     }
@@ -223,11 +228,11 @@ private fun WandaControls(visible: Boolean) {
         if (scanning) {
             val endpoint = prompt.port
             if (endpoint != null && !prompt.submitting) {
-                WandaNumberField(code, R.string.wanda_code, 6) { code = it }
+                WandaNumberField(codeField, R.string.wanda_code, 6)
                 Button(enabled = code.length == 6, onClick = {
                     context.startService(WandaPairingService.intent(context, WandaPairingService.SUBMIT)
                         .putExtra(WandaPairingService.PORT, endpoint).putExtra(WandaPairingService.CODE, code))
-                    code = ""
+                    codeField.clearText()
                 }) { Text(stringResource(R.string.confirm)) }
             }
             TextButton(enabled = !prompt.submitting, onClick = {
@@ -236,7 +241,7 @@ private fun WandaControls(visible: Boolean) {
         } else if (!state.paired) {
             Button(onClick = { request(true) }) { Text(stringResource(R.string.wanda_pair)) }
         } else {
-            if (portEditable) WandaNumberField(port, R.string.wanda_port, 5) { port = it }
+            if (portEditable) WandaNumberField(portField, R.string.wanda_port, 5)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -393,8 +398,10 @@ private fun WandaSwitch(label: Int, description: Int, checked: Boolean, onChange
 private fun Context.granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
 @Composable
-private fun WandaNumberField(value: String, label: Int, digits: Int, change: (String) -> Unit) {
-    OutlinedTextField(value, { if (it.length <= digits && it.all { c -> c in '0'..'9' }) change(it) },
-        modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(label)) }, singleLine = true,
+private fun WandaNumberField(field: TextFieldState, label: Int, digits: Int) {
+    OutlinedTextField(state = field, inputTransformation = {
+        if (length > digits || asCharSequence().any { it !in '0'..'9' }) revertAllChanges()
+    },
+        modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(label)) }, lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
 }

@@ -3,6 +3,11 @@
 
 package com.valhalla.thor.presentation.backup.hub
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.text.input.clearText
 import android.content.Intent
 import android.text.format.Formatter
 import android.widget.Toast
@@ -120,6 +125,10 @@ fun BackupRestoreHubScreen(
     }
 
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val archiveSearch = rememberTextFieldState(state.archiveQuery)
+    LaunchedEffect(archiveSearch, viewModel) {
+        snapshotFlow { archiveSearch.text.toString() }.collect { viewModel.setArchiveQuery(it) }
+    }
     val context = LocalContext.current
     var showInstallerSheet by remember { mutableStateOf(false) }
 
@@ -219,13 +228,12 @@ fun BackupRestoreHubScreen(
                 var sortExpanded by remember { mutableStateOf(false) }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
-                        value = state.archiveQuery,
-                        onValueChange = viewModel::setArchiveQuery,
+                        state = archiveSearch,
                         label = { Text(stringResource(R.string.backup_hub_search_archives)) },
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         modifier = Modifier.fillMaxWidth(),
                         trailingIcon = {
-                            if (state.archiveQuery.isNotEmpty()) IconButton(onClick = { viewModel.setArchiveQuery("") }) {
+                            if (archiveSearch.text.isNotEmpty()) IconButton(onClick = { archiveSearch.clearText() }) {
                                 Icon(painterResource(R.drawable.round_close), stringResource(R.string.cd_clear))
                             }
                         },
@@ -300,7 +308,7 @@ fun BackupRestoreHubScreen(
                 item(key = "no_matches") {
                     Column {
                         Text(stringResource(R.string.backup_hub_no_matches), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        TextButton(onClick = { viewModel.setArchiveQuery(""); viewModel.setFilter(BackupHubFilter.ALL) }) {
+                        TextButton(onClick = { archiveSearch.clearText(); viewModel.setFilter(BackupHubFilter.ALL) }) {
                             Text(stringResource(R.string.cd_settings_search_clear))
                         }
                     }
@@ -884,9 +892,12 @@ private fun AppPickerBottomSheet(
                 color = MaterialTheme.colorScheme.onSurface,
             )
 
+            val appSearch = rememberTextFieldState(searchQuery)
+            LaunchedEffect(appSearch) {
+                snapshotFlow { appSearch.text.toString() }.collect { onSearchChange(it) }
+            }
             OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchChange,
+                state = appSearch,
                 placeholder = { Text(stringResource(R.string.backup_hub_search_apps_placeholder)) },
                 leadingIcon = {
                     Icon(
@@ -896,7 +907,7 @@ private fun AppPickerBottomSheet(
                 },
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
             )
 
             LazyColumn(

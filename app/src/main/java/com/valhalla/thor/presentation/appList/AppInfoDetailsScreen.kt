@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.presentation.appList
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import android.content.Context
 import android.icu.text.DateFormat
 import android.text.format.Formatter
@@ -905,7 +906,8 @@ private fun GeneralTabScreen(details: DetailedAppInfo, obbProbe: ObbProbe?, base
 @Composable
 private fun PermissionsTabScreen(permissions: List<PermissionDetail>) {
     // rememberSaveable so the search query survives rotation / config change.
-    var searchQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    val search = rememberTextFieldState()
+    val searchQuery = search.text.toString()
     val filteredPermissions = remember(searchQuery, permissions) {
         permissions.filter {
             it.name.contains(searchQuery, ignoreCase = true) ||
@@ -915,8 +917,7 @@ private fun PermissionsTabScreen(permissions: List<PermissionDetail>) {
 
     Column(modifier = Modifier.fillMaxSize()) {
         OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
+            state = search,
             placeholder = { Text(stringResource(R.string.permissions_search)) },
             leadingIcon = {
                 Icon(
@@ -1035,13 +1036,13 @@ private fun ComponentsTabScreen(details: DetailedAppInfo) {
     }
 
     // rememberSaveable so the search query survives rotation / config change.
-    var searchQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    val search = rememberTextFieldState()
+    val searchQuery = search.text.toString()
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
+                state = search,
                 placeholder = { Text(stringResource(R.string.search_components_placeholder)) },
                 leadingIcon = {
                     Icon(
