@@ -1,5 +1,5 @@
-• 📦 Choose your preferred installer for Root, Shizuku, and Wanda installs, and keep that choice protected when Auto Reinstall Apps is enabled.
+• 📦 Choose a preferred installer for Root, Shizuku, and Wanda installs, and keep that choice intact for installs Thor finishes in the current session when Auto Reinstall Apps is on.
 
-• 💬 See clear feedback when Android cannot open an app, settings, share chooser, uninstall screen, or community link, while later launches continue working.
+• 💬 See clear feedback when Android cannot open an app, settings, share chooser, uninstall screen, or Home community link, while later launches continue working.
 
 • ⚡ Smoother app-list loading along with updated Material 3 and billing components for improved stability.

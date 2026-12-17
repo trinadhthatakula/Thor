@@ -2,15 +2,15 @@
 
 ## ✨ Highlights
 
-- **Preferred installer selection and protection.** Choose a default installer package under **Settings → Installing & sharing → Preferred installer** for Root, Shizuku, and Wanda installs, override it per install in Advanced Install Options, and keep your chosen installer intact even when **Auto Reinstall Apps** is enabled.
-- **Resilient external activity launches.** Missing or restricted activities when opening apps, app settings, the share chooser, uninstall prompts, or community links now display localized feedback without interrupting subsequent launches.
+- **Preferred installer selection and protection.** Choose a default installer package under **Settings → Installing & sharing → Preferred installer** for Root, Shizuku, and Wanda installs, override it per install in Advanced Install Options, and keep the chosen installer intact for installs Thor records in the current process when **Auto Reinstall Apps** is enabled.
+- **Resilient external activity launches.** Missing or restricted activities when opening apps, app settings, the share chooser, uninstall prompts, or Home community links now display localized feedback without interrupting subsequent launches.
 - **Platform, Material 3, and Odin 1.2.0 upgrades.** Updated Android dependencies (Material 3 `TextFieldState` inputs/sheets, Play Billing 9.2.1), adopted Odin `1.2.0` with explicit application-context initialization, and reduced duplicate APK label loading during overlapping scans.
 
 ## What's Changed
 
 ### 📦 Installer attribution and protection
 
-- Added saved preferred installer selection in Settings (scoped to Root, Shizuku, and Wanda, excluding Dhizuku), marketplace discovery including OEM stores, Thor attribution fallback when a chosen store is unavailable or rejected, readback receipts using resolved install options, and protection against `AutoReinstallReceiver` overwriting explicitly chosen installers—including when shell confirmation times out after Android commits. [PR #667](https://github.com/trinadhthatakula/Thor/pull/667)
+- Added saved preferred installer selection in Settings (scoped to Root, Shizuku, and Wanda, excluding Dhizuku), marketplace discovery including OEM stores, Thor attribution fallback when a chosen store is unavailable or rejected, readback receipts using resolved install options, and in-process protection against `AutoReinstallReceiver` overwriting installers Thor recorded for those installs—including when shell confirmation times out after Android commits. [PR #667](https://github.com/trinadhthatakula/Thor/pull/667)
 
 ### 💬 Activity launch resilience and app-list scanning
 
