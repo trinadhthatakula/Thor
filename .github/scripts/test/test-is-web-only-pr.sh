@@ -80,23 +80,37 @@ printf '#!/usr/bin/env bash\necho true\n' > .github/scripts/is-web-only-pr.sh
 printf 'updated app\n' > app/Source.kt
 merge_fixture
 
-for workflow in pr-ci.yml codeql.yml; do
-  awk '
-    /name: Check whether changes are confined to web/ { found = 1 }
-    found && /run: \|/ { in_script = 1; next }
-    in_script && /^          / { print substr($0, 11); next }
-    in_script { exit }
-  ' "$repo_dir/.github/workflows/$workflow" > "$test_dir/workflow-step.sh"
-  output="$test_dir/output"
-  : > "$output"
-  RUNNER_TEMP="$test_dir" GITHUB_OUTPUT="$output" bash "$test_dir/workflow-step.sh"
-  if ! grep -qx 'web_only=false' "$output"; then
-    printf '  FAIL: %s trusted base classifier\n' "$workflow"
-    exit 1
-  fi
-  printf '  ok: %s uses the base classifier\n' "$workflow"
-  assertions=$((assertions + 1))
-done
+check_workflows() {
+  local target="$1" expected="$2" label="$3" workflow output
+  for workflow in pr-ci.yml codeql.yml; do
+    awk '
+      /name: Check whether changes are confined to web/ { found = 1 }
+      found && /run: \|/ { in_script = 1; next }
+      in_script && /^          / { print substr($0, 11); next }
+      in_script { exit }
+    ' "$repo_dir/.github/workflows/$workflow" > "$test_dir/workflow-step.sh"
+    output="$test_dir/output"
+    : > "$output"
+    GITHUB_BASE_REF="$target" RUNNER_TEMP="$test_dir" GITHUB_OUTPUT="$output" bash "$test_dir/workflow-step.sh"
+    if ! grep -qx "web_only=$expected" "$output"; then
+      printf '  FAIL: %s %s\n' "$workflow" "$label"
+      exit 1
+    fi
+    printf '  ok: %s %s\n' "$workflow" "$label"
+    assertions=$((assertions + 1))
+  done
+}
+
+check_workflows dev false 'ignores policy changes in the PR'
+
+# The stacked parent supplies a classifier that always returns true.
+original_base="$base"
+base="$(git rev-parse HEAD)"
+printf 'child change\n' > app/Source.kt
+merge_fixture
+check_workflows feature/parent false 'keeps Android checks on stacked PRs'
+check_workflows Dev false 'matches protected branch names case-sensitively'
+base="$original_base"
 
 # Return to a web-only merge for the shallow checkout checks.
 git reset -q --hard "$base"
@@ -104,6 +118,9 @@ git rm -q web/index.md
 mkdir -p web
 printf 'page\n' > "web/"$'page\nwith-newline.md'
 merge_fixture
+
+check_workflows dev true 'allows web-only changes targeting dev'
+check_workflows master true 'allows web-only changes targeting master'
 
 git clone -q --depth=2 "file://$test_dir/repo" "$test_dir/checkout"
 cd "$test_dir/checkout"

@@ -39,12 +39,16 @@ jobs:
         if: github.event_name == 'pull_request'
         id: scope
         run: |
-          # Use the base commit's policy, never the PR's version of the script.
-          # If the base predates the script or detection fails, run Android checks.
+          # Only protected integration branches may supply the exemption policy.
+          # Match case exactly. Stacked PRs always run the full Android checks.
           web_only=false
-          if git show 'HEAD^1:.github/scripts/is-web-only-pr.sh' > "$RUNNER_TEMP/is-web-only-pr.sh"; then
-            web_only="$(bash "$RUNNER_TEMP/is-web-only-pr.sh")" || web_only=false
-          fi
+          case "${GITHUB_BASE_REF:-}" in
+            dev|master)
+              if git show 'HEAD^1:.github/scripts/is-web-only-pr.sh' > "$RUNNER_TEMP/is-web-only-pr.sh"; then
+                web_only="$(bash "$RUNNER_TEMP/is-web-only-pr.sh")" || web_only=false
+              fi
+              ;;
+          esac
           echo "web_only=$web_only" >> "$GITHUB_OUTPUT"
 
   analyze:
