@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.SelectableDropdownMenuItem
@@ -114,9 +116,17 @@ private fun <T> InstallField(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val hasChoices = values.size > 1
+    val selectedName = name(selected)
+    val fieldState = rememberTextFieldState(selectedName)
+    LaunchedEffect(selectedName) {
+        if (fieldState.text.toString() != selectedName) {
+            fieldState.setTextAndPlaceCursorAtEnd(selectedName)
+        }
+    }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = hasChoices && it }) {
         OutlinedTextField(
-            value = name(selected), onValueChange = {}, readOnly = true,
+            state = fieldState,
+            readOnly = true,
             label = { Text(label) },
             supportingText = hint?.let { { Text(it) } },
             trailingIcon = if (hasChoices) { { ExposedDropdownMenuDefaults.TrailingIcon(expanded) } } else null,
