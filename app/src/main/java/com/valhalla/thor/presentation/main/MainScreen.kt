@@ -6,6 +6,8 @@ package com.valhalla.thor.presentation.main
 import com.valhalla.thor.presentation.widgets.FixStoreUnavailableDialog
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.text.format.Formatter
@@ -524,7 +526,6 @@ fun MainScreen(
         showExitConfirmation = true
     }
 
-    val canNotLaunchApp = stringResource(R.string.cannot_launch_app)
     val shareApp = stringResource(R.string.share_app)
 
     // The request identity survives activity recreation; the pending continuation lives in the VM.
@@ -556,22 +557,21 @@ fun MainScreen(
                     is MainSideEffect.LaunchApp -> {
                         val intent =
                             context.packageManager.getLaunchIntentForPackage(effect.packageName)
-                        if (intent != null) context.startActivity(intent)
-                        else Toast.makeText(context, canNotLaunchApp, Toast.LENGTH_SHORT).show()
+                        context.startExternalActivity(intent, R.string.cannot_launch_app)
                     }
 
                     is MainSideEffect.OpenAppSettings -> {
                         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                             data = "package:${effect.packageName}".toUri()
                         }
-                        context.startActivity(intent)
+                        context.startExternalActivity(intent)
                     }
 
                     is MainSideEffect.ShareApp -> {
                         val intent = com.valhalla.thor.presentation.share.ShareIntentFactory
                             .createSingleShare(effect.uri, effect.mime)
                         if (intent != null) {
-                            context.startActivity(Intent.createChooser(intent, shareApp))
+                            context.startExternalActivity(Intent.createChooser(intent, shareApp))
                         } else {
                             Toast.makeText(context, R.string.task_dialog_share_expired_message, Toast.LENGTH_SHORT).show()
                         }
@@ -596,7 +596,7 @@ fun MainScreen(
                         val intent = Intent(Intent.ACTION_DELETE).apply {
                             data = "package:${effect.packageName}".toUri()
                         }
-                        context.startActivity(intent)
+                        context.startExternalActivity(intent)
                     }
 
                     is MainSideEffect.Message -> {
@@ -1513,4 +1513,22 @@ private fun AppDetailPlaceholder() {
             )
         }
     }
+}
+
+// A resolved activity can disappear or become inaccessible before Android starts it.
+internal fun Context.startExternalActivity(
+    intent: Intent?,
+    @androidx.annotation.StringRes failureMessage: Int = R.string.unknown_error_occurred,
+) {
+    if (intent != null) {
+        try {
+            startActivity(intent)
+            return
+        } catch (_: ActivityNotFoundException) {
+            // The target may have been disabled or removed since lookup.
+        } catch (_: SecurityException) {
+            // Android denied access to the target.
+        }
+    }
+    Toast.makeText(this, failureMessage, Toast.LENGTH_SHORT).show()
 }
