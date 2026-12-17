@@ -61,6 +61,7 @@ class AppRepositoryImpl(
 ) : AppRepository {
 
     private val pm = context.packageManager
+    private val scanLabels = ScanLabels()
 
     /**
      * Drop Freezer watchlist rows for packages this scan proves are gone.
@@ -303,47 +304,55 @@ class AppRepositoryImpl(
                     val uadMap = uadHelper.uadMap
                     val uadLoadFailed = uadHelper.didLoadFail
 
-                    for (packInfo in installedPackages) {
-                        // The loop below is plain blocking work, so cancelling this flow cannot
-                        // interrupt it on its own. Without this check a torn-down collector's scan
-                        // keeps running to completion and overlaps the scan started by whoever
-                        // replaced it (e.g. two pull-to-refreshes in a row). One volatile read per
-                        // package buys prompt teardown.
-                        ensureActive()
+                    scanLabels.duringScan {
+                        for (packInfo in installedPackages) {
+                            // The loop below is plain blocking work, so cancelling this flow cannot
+                            // interrupt it on its own. Without this check a torn-down collector's scan
+                            // keeps running to completion and overlaps the scan started by whoever
+                            // replaced it (e.g. two pull-to-refreshes in a row). One volatile read per
+                            // package buys prompt teardown.
+                            ensureActive()
 
-                        val appInfo = packInfo.applicationInfo ?: continue
-                        val packageName = packInfo.packageName
+                            val appInfo = packInfo.applicationInfo ?: continue
+                            val packageName = packInfo.packageName
 
-                        val cachedEntry = cachedMap[packageName]
-                        val isSuspended =
-                            (appInfo.flags and android.content.pm.ApplicationInfo.FLAG_SUSPENDED) != 0
+                            val cachedEntry = cachedMap[packageName]
+                            val isSuspended =
+                                (appInfo.flags and android.content.pm.ApplicationInfo.FLAG_SUSPENDED) != 0
 
-                        val isInstalled = (appInfo.flags and android.content.pm.ApplicationInfo.FLAG_INSTALLED) != 0
-                        val isEnabled = appInfo.isEffectivelyEnabled
+                            val isInstalled = (appInfo.flags and android.content.pm.ApplicationInfo.FLAG_INSTALLED) != 0
+                            val isEnabled = appInfo.isEffectivelyEnabled
 
-                        if (!forceRefresh &&
-                            cachedEntry != null &&
-                            // Also a cache miss when the cached code disagrees with the platform's.
-                            // Rows written before versionCode widened to Long hold a truncated
-                            // value, and lastUpdateTime alone never invalidates them: installing
-                            // *Thor* does not change the *target* package's timestamp. Comparing
-                            // the value we already have in hand repairs those rows on the first
-                            // scan, for one Long compare per package and a re-map of only the
-                            // packages that are actually wrong.
-                            cachedEntry.versionCode == packInfo.longVersionCode &&
-                            cachedEntry.lastUpdateTime == packInfo.lastUpdateTime &&
-                            cachedEntry.enabled == isEnabled &&
-                            cachedEntry.isSuspended == isSuspended
-                        ) {
-                            val domain = cachedEntry.toDomain()
-                            currentList.add(domain.copy(isInstalled = isInstalled))
-                        } else {
-                            val mapped =
-                                mapToAppInfo(packInfo, appInfo, pm, isLightweight = true)
-                            currentList.add(mapped)
-                            val entity = AppEntity.fromDomain(mapped)
-                            toUpdate.add(entity)
-                            cachedMap[packageName] = entity
+                            if (!forceRefresh &&
+                                cachedEntry != null &&
+                                // Also a cache miss when the cached code disagrees with the platform's.
+                                // Rows written before versionCode widened to Long hold a truncated
+                                // value, and lastUpdateTime alone never invalidates them: installing
+                                // *Thor* does not change the *target* package's timestamp. Comparing
+                                // the value we already have in hand repairs those rows on the first
+                                // scan, for one Long compare per package and a re-map of only the
+                                // packages that are actually wrong.
+                                cachedEntry.versionCode == packInfo.longVersionCode &&
+                                cachedEntry.lastUpdateTime == packInfo.lastUpdateTime &&
+                                cachedEntry.enabled == isEnabled &&
+                                cachedEntry.isSuspended == isSuspended
+                            ) {
+                                val domain = cachedEntry.toDomain()
+                                currentList.add(domain.copy(isInstalled = isInstalled))
+                            } else {
+                                val label = scanLabels.resolve(
+                                    packageName, packInfo.longVersionCode, packInfo.lastUpdateTime, currentLocale
+                                ) {
+                                    appInfo.loadLabel(pm).toString()
+                                }
+                                val mapped = mapToAppInfo(
+                                    packInfo, appInfo, pm, isLightweight = true, resolvedLabel = label
+                                )
+                                currentList.add(mapped)
+                                val entity = AppEntity.fromDomain(mapped)
+                                toUpdate.add(entity)
+                                cachedMap[packageName] = entity
+                            }
                         }
                     }
 
