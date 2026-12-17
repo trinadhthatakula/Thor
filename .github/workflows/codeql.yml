@@ -20,7 +20,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    name: Check PR scope
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      web_only: ${{ steps.scope.outputs.web_only }}
+    steps:
+      - name: Checkout PR merge commit
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Check whether changes are confined to web
+        if: github.event_name == 'pull_request'
+        id: scope
+        run: |
+          web_only="$(bash .github/scripts/is-web-only-pr.sh)" || web_only=false
+          echo "web_only=$web_only" >> "$GITHUB_OUTPUT"
+
   analyze:
+    needs: scope
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     permissions:
@@ -31,17 +54,10 @@ jobs:
       # One language failing to build a database must not hide the other's findings.
       fail-fast: false
       matrix:
-        include:
-          - language: java-kotlin
-            build-mode: manual
-          - language: javascript-typescript
-            build-mode: none
-          - language: actions
-            build-mode: none
-          - language: python
-            build-mode: none
-          - language: ruby
-            build-mode: none
+        language: [java-kotlin, javascript-typescript, actions, python, ruby]
+        exclude:
+          # An unset output on push, schedule or manual runs keeps all languages.
+          - language: ${{ needs.scope.outputs.web_only == 'true' && 'java-kotlin' || '' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -57,7 +73,7 @@ jobs:
         uses: github/codeql-action/init@v4.39.6
         with:
           languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build-mode }}
+          build-mode: ${{ matrix.language == 'java-kotlin' && 'manual' || 'none' }}
 
       # Kotlin extraction requires a compiler invocation after CodeQL initialization.
       - name: Compile Android sources for both flavors
