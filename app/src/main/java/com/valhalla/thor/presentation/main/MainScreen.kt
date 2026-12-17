@@ -3,11 +3,10 @@
 
 package com.valhalla.thor.presentation.main
 
+import com.valhalla.thor.presentation.utils.startExternalActivity
 import com.valhalla.thor.presentation.widgets.FixStoreUnavailableDialog
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.text.format.Formatter
@@ -1513,22 +1512,4 @@ private fun AppDetailPlaceholder() {
             )
         }
     }
-}
-
-// A resolved activity can disappear or become inaccessible before Android starts it.
-internal fun Context.startExternalActivity(
-    intent: Intent?,
-    @androidx.annotation.StringRes failureMessage: Int = R.string.unknown_error_occurred,
-) {
-    if (intent != null) {
-        try {
-            startActivity(intent)
-            return
-        } catch (_: ActivityNotFoundException) {
-            // The target may have been disabled or removed since lookup.
-        } catch (_: SecurityException) {
-            // Android denied access to the target.
-        }
-    }
-    Toast.makeText(this, failureMessage, Toast.LENGTH_SHORT).show()
 }
