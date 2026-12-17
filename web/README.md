@@ -59,14 +59,14 @@ instead of in Vercel's UI.
 
 ## Pinned versions
 
-**`typescript` is pinned to `^6.0.3`, deliberately.** `@astrojs/check@0.9.10` declares
+**`typescript` is pinned to `^6.0.3`, deliberately.** `@astrojs/check@0.9.12` declares
 `"typescript": "^5.0.0 || ^6.0.0"` as a peer dependency, and npm's `typescript@latest` is already
 7.x. An unpinned bump therefore breaks `astro check` — the *first* gate in `npm run build` — so it
 does not merely redden CI, it breaks the deploy. `.github/dependabot.yml` carries a matching
 `ignore` rule for typescript majors; lift both together, and only alongside an `@astrojs/check`
 release that widens the range.
 
-**`engines.node` is `>=22.12.0`**, which is Astro 7's own floor rather than a number picked here.
+**`engines.node` is `^22.23.4 || ^24.15.0 || >=26.0.0`**, matching the Node.js versions supported by Astro and jsdom.
 `.github/workflows/web-ci.yml` reads it via `node-version-file: web/package.json` instead of pinning
 a version in the workflow, so there is one place to bump and CI cannot drift from what the manifest
 claims to support.
