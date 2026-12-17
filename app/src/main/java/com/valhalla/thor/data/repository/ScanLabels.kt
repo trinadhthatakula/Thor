@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.data.repository
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -38,7 +39,9 @@ internal class ScanLabels {
         val key = Key(packageName, version, updated, locale)
         labels[key] ?: try {
             load().also { labels[key] = it }
-        } catch (_: RuntimeException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
             packageName
         }
     }

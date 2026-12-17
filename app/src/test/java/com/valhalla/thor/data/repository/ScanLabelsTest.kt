@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.data.repository
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -44,6 +45,23 @@ class ScanLabelsTest {
         labels.duringScan {
             assertEquals("pkg", labels.resolve("pkg", 1, 1, "en") { error("unavailable") })
             assertEquals("App", labels.resolve("pkg", 1, 1, "en") { "App" })
+        }
+    }
+
+    @Test
+    fun managedErrorFallsBackToPackageNameWithoutPoisoningNextLookup() = runTest {
+        val labels = ScanLabels()
+        labels.duringScan {
+            assertEquals("pkg", labels.resolve("pkg", 1, 1, "en") { throw AssertionError("bad resource") })
+            assertEquals("App", labels.resolve("pkg", 1, 1, "en") { "App" })
+        }
+    }
+
+    @Test(expected = CancellationException::class)
+    fun cancellationIsNotSwallowedByLabelFallback() = runTest {
+        val labels = ScanLabels()
+        labels.duringScan {
+            labels.resolve("pkg", 1, 1, "en") { throw CancellationException("cancelled") }
         }
     }
 }
