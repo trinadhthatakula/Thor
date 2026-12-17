@@ -296,7 +296,7 @@ open class ThorApplication : Application(), SingletonImageLoader.Factory {
         // later cold start, instead of re-running the mmap + dex parse each time.
         Bypass.init(this)
         Bypass.prepareThor()
-        ThorShellConfig.init()
+        ThorShellConfig.init(this)
 
         // Hand the outcome to DhizukuHelper rather than dropping it. This init runs once, at process
         // start — which for a first-run user is *before* they have authorised Thor in Dhizuku, so it
