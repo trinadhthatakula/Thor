@@ -495,7 +495,7 @@ class BillingProcessorImpl(
                 val active = purchaseList
                     .filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
                     .maxByOrNull { it.purchaseTime }
-                val activeProductId = active?.products?.firstOrNull()
+                val activeProductId = active?.productsList?.firstOrNull()?.productId
                 val activePlan = if (active != null && !activeProductId.isNullOrEmpty()) {
                     ActiveSubscription(activeProductId, active.purchaseToken)
                 } else {

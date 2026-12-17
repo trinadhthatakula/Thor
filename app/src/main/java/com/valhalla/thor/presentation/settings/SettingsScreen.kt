@@ -3,6 +3,9 @@
 
 package com.valhalla.thor.presentation.settings
 
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import com.valhalla.thor.presentation.navigation.LocalFloatingNavigationClearance
 
 import androidx.compose.foundation.background
@@ -141,7 +144,8 @@ fun SettingsScreen(
         }
     }
 
-    var query by rememberSaveable { mutableStateOf("") }
+    val queryField = rememberSaveable(saver = TextFieldState.Saver) { TextFieldState("") }
+    val query = queryField.text.toString()
 
     Column(
         modifier = Modifier
@@ -176,10 +180,9 @@ fun SettingsScreen(
         Spacer(Modifier.height(24.dp))
 
         OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
+            state = queryField,
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             shape = RoundedCornerShape(24.dp),
             placeholder = { Text(stringResource(R.string.settings_search_hint)) },
             leadingIcon = {
@@ -191,7 +194,7 @@ fun SettingsScreen(
             },
             trailingIcon = {
                 if (query.isNotEmpty()) {
-                    IconButton(onClick = { query = "" }) {
+                    IconButton(onClick = { queryField.clearText() }) {
                         Icon(
                             painter = painterResource(R.drawable.round_close),
                             contentDescription = stringResource(R.string.cd_settings_search_clear),

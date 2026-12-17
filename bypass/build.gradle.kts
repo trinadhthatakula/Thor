@@ -12,6 +12,8 @@ kotlin {
 
 
 android {
+    ndkVersion = "31.0.16996043" // llvm-strip for native libraries shipped by AndroidX.
+
     namespace = "com.valhalla.bypass"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
