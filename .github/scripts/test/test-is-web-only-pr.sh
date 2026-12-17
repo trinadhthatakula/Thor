@@ -2,6 +2,7 @@
 set -euo pipefail
 
 script="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/is-web-only-pr.sh"
+repo_dir="$(cd "$(dirname "$script")/../.." && pwd)"
 test_dir="$(mktemp -d)"
 trap 'rm -rf "$test_dir"' EXIT
 
@@ -9,7 +10,8 @@ git init -q "$test_dir/repo"
 cd "$test_dir/repo"
 git config user.email ci@example.invalid
 git config user.name CI
-mkdir web app
+mkdir -p web app .github/scripts
+cp "$script" .github/scripts/is-web-only-pr.sh
 printf 'site\n' > web/index.md
 printf 'app\n' > app/Source.kt
 git add .
@@ -70,6 +72,38 @@ mkdir -p web
 printf 'page\n' > "web/"$'page\nwith-newline.md'
 merge_fixture
 check true 'web-only additions and deletions skip Android checks'
+
+# Exercise the actual workflow steps against a PR that replaces the classifier.
+# The merge result changes an Android file and must still be classified from base.
+git reset -q --hard "$base"
+printf '#!/usr/bin/env bash\necho true\n' > .github/scripts/is-web-only-pr.sh
+printf 'updated app\n' > app/Source.kt
+merge_fixture
+
+for workflow in pr-ci.yml codeql.yml; do
+  awk '
+    /name: Check whether changes are confined to web/ { found = 1 }
+    found && /run: \|/ { in_script = 1; next }
+    in_script && /^          / { print substr($0, 11); next }
+    in_script { exit }
+  ' "$repo_dir/.github/workflows/$workflow" > "$test_dir/workflow-step.sh"
+  output="$test_dir/output"
+  : > "$output"
+  RUNNER_TEMP="$test_dir" GITHUB_OUTPUT="$output" bash "$test_dir/workflow-step.sh"
+  if ! grep -qx 'web_only=false' "$output"; then
+    printf '  FAIL: %s trusted base classifier\n' "$workflow"
+    exit 1
+  fi
+  printf '  ok: %s uses the base classifier\n' "$workflow"
+  assertions=$((assertions + 1))
+done
+
+# Return to a web-only merge for the shallow checkout checks.
+git reset -q --hard "$base"
+git rm -q web/index.md
+mkdir -p web
+printf 'page\n' > "web/"$'page\nwith-newline.md'
+merge_fixture
 
 git clone -q --depth=2 "file://$test_dir/repo" "$test_dir/checkout"
 cd "$test_dir/checkout"

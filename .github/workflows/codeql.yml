@@ -39,11 +39,18 @@ jobs:
         if: github.event_name == 'pull_request'
         id: scope
         run: |
-          web_only="$(bash .github/scripts/is-web-only-pr.sh)" || web_only=false
+          # Use the base commit's policy, never the PR's version of the script.
+          # If the base predates the script or detection fails, run Android checks.
+          web_only=false
+          if git show 'HEAD^1:.github/scripts/is-web-only-pr.sh' > "$RUNNER_TEMP/is-web-only-pr.sh"; then
+            web_only="$(bash "$RUNNER_TEMP/is-web-only-pr.sh")" || web_only=false
+          fi
           echo "web_only=$web_only" >> "$GITHUB_OUTPUT"
 
   analyze:
     needs: scope
+    # A failed scope checkout must not prevent any language analysis.
+    if: ${{ always() && !cancelled() }}
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     permissions:
@@ -57,7 +64,7 @@ jobs:
         language: [java-kotlin, javascript-typescript, actions, python, ruby]
         exclude:
           # An unset output on push, schedule or manual runs keeps all languages.
-          - language: ${{ needs.scope.outputs.web_only == 'true' && 'java-kotlin' || '' }}
+          - language: ${{ needs.scope.result == 'success' && needs.scope.outputs.web_only == 'true' && 'java-kotlin' || '' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
