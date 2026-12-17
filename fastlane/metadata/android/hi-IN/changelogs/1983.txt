@@ -1,4 +1,4 @@
-• 📦 Choose a preferred installer for Root, Shizuku, and Wanda installs, and keep that choice intact for installs Thor finishes in the current session when Auto Reinstall Apps is on.
+• 📦 Choose a preferred installer for Root, Shizuku, and Wanda installs (used by Auto Reinstall Apps too, or Play Store by default), while Reinstall All always uses Play Store.
 
 • 💬 See clear feedback when Android cannot open an app, settings, share chooser, uninstall screen, or Home community link, while later launches continue working.
 

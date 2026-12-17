@@ -35,13 +35,13 @@ internal class WandaAutoReinstall(
     private val refusedInstallations = ConcurrentHashMap<String, Long>()
 
     @Suppress("DEPRECATION")
-    fun candidateStamp(pkg: String): Long? {
+    fun candidateStamp(pkg: String, targetInstaller: String = Installers.PLAY_STORE): Long? {
         if (pkg == context.packageName) return null
         val pm = context.packageManager
         return try {
             val info = pm.getPackageInfo(pkg, 0)
             val app = info.applicationInfo ?: return null
-            if (app.flags and ApplicationInfo.FLAG_SYSTEM != 0 || pm.readInstallerOfRecord(pkg) == Installers.PLAY_STORE)
+            if (app.flags and ApplicationInfo.FLAG_SYSTEM != 0 || pm.readInstallerOfRecord(pkg) == targetInstaller)
                 null else info.lastUpdateTime
         } catch (_: PackageManager.NameNotFoundException) {
             null
@@ -51,30 +51,32 @@ internal class WandaAutoReinstall(
     suspend fun run(pkg: String, eventStamp: Long) {
         try {
             val lease = operations.withPackageLease(pkg, PackageOperationOwner.REINSTALL, PrivilegeExecutionTimeouts.SWEEP_ADMISSION) {
-                if (!preferences.userPreferences.first().autoReinstallEnabled ||
+                val prefs = preferences.userPreferences.first()
+                val targetInstaller = prefs.preferredInstallerPackage ?: Installers.PLAY_STORE
+                if (!prefs.autoReinstallEnabled ||
                     privileges.state.value.active != PrivilegeMode.WANDA || !connection.state.value.connected ||
-                    refusedInstallations[pkg] == eventStamp || candidateStamp(pkg) != eventStamp
+                    refusedInstallations[pkg] == eventStamp || candidateStamp(pkg, targetInstaller) != eventStamp
                 ) return@withPackageLease
 
                 try {
-                    actions.reinstall(pkg)
-                    check(context.packageManager.readInstallerOfRecord(pkg) == Installers.PLAY_STORE)
+                    actions.reinstall(pkg, targetInstaller)
+                    check(context.packageManager.readInstallerOfRecord(pkg) == targetInstaller)
                 } catch (cancel: CancellationException) {
                     throw cancel
                 } catch (failure: Exception) {
                     // If a ROM replaced the APK without attributing it, ignore the broadcast for
                     // that replacement. A later external install has a fresh lastUpdateTime.
-                    candidateStamp(pkg)?.let { refusedInstallations[pkg] = it }
+                    candidateStamp(pkg, targetInstaller)?.let { refusedInstallations[pkg] = it }
                     throw failure
                 }
                 refusedInstallations.remove(pkg)
-                Logger.i("WandaAutoReinstall", "Verified Google Play installer for $pkg")
+                Logger.i("WandaAutoReinstall", "Verified $targetInstaller installer for $pkg")
             }
             if (lease is PackageLeaseResult.Busy) Logger.w("WandaAutoReinstall", "Package is busy: $pkg")
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (failure: Exception) {
-            Logger.e("WandaAutoReinstall", "Could not verify Play attribution for $pkg", failure)
+            Logger.e("WandaAutoReinstall", "Could not verify installer attribution for $pkg", failure)
         }
     }
 }

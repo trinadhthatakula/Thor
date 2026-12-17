@@ -9,8 +9,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.valhalla.thor.data.repository.installerPackageNameOf
 import com.valhalla.thor.data.repository.readInstallerOfRecord
+import com.valhalla.thor.data.wanda.WandaConnection
 import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.PrivilegeState
+import com.valhalla.thor.domain.repository.PackageOperationCoordinator
+import com.valhalla.thor.presentation.FakePreferenceRepository
 import com.valhalla.thor.presentation.FakePrivilegeStateProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -152,6 +155,70 @@ class AutoReinstallReceiverTest {
             )
         }
         assertSame(cancellation, outcome.exceptionOrNull())
+    }
+
+    @Test
+    fun `preserveGooglePlayInstaller honors custom preferred installer when supplied`() = runTest {
+        val custom = "org.fdroid.fdroid"
+        var current: String? = PLAY
+        val commands = mutableListOf<String>()
+
+        assertTrue(
+            preserveGooglePlayInstaller(
+                PACKAGE,
+                provider(PrivilegeMode.ROOT),
+                currentInstaller = { current },
+                execute = { cmd ->
+                    commands += cmd
+                    current = custom
+                    Result.success(0 to "")
+                },
+                targetInstaller = custom,
+            )
+        )
+        assertEquals(1, commands.size)
+        assertTrue(commands.single().contains("pm set-installer '$PACKAGE' '$custom'"))
+
+        // Already attributed to the custom installer -> skips shell command.
+        assertTrue(
+            preserveGooglePlayInstaller(
+                PACKAGE,
+                provider(PrivilegeMode.SHIZUKU),
+                currentInstaller = { custom },
+                execute = { error("Already matching targetInstaller must not run a command") },
+                targetInstaller = custom,
+            )
+        )
+    }
+
+    @Test
+    fun `WandaAutoReinstall candidateStamp checks selected installer or defaults to Play`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val pm = app.packageManager
+        val packages = shadowOf(pm)
+        packages.installPackage(PackageInfo().apply {
+            packageName = PACKAGE
+            lastUpdateTime = 4_200L
+            applicationInfo = android.content.pm.ApplicationInfo().apply {
+                packageName = PACKAGE
+                flags = 0
+            }
+        })
+        val wandaAutoReinstall = WandaAutoReinstall(
+            context = app,
+            connection = WandaConnection(app),
+            preferences = FakePreferenceRepository(),
+            privileges = provider(PrivilegeMode.WANDA),
+            operations = com.valhalla.thor.data.privilege.DefaultPackageOperationCoordinator(),
+        )
+
+        packages.setInstallSourceInfo(PACKAGE, PLAY, PLAY)
+        assertNull(wandaAutoReinstall.candidateStamp(PACKAGE))
+        assertEquals(4_200L, wandaAutoReinstall.candidateStamp(PACKAGE, "org.fdroid.fdroid"))
+
+        packages.setInstallSourceInfo(PACKAGE, "org.fdroid.fdroid", "org.fdroid.fdroid")
+        assertNull(wandaAutoReinstall.candidateStamp(PACKAGE, "org.fdroid.fdroid"))
+        assertEquals(4_200L, wandaAutoReinstall.candidateStamp(PACKAGE))
     }
 
     private fun provider(mode: PrivilegeMode) =

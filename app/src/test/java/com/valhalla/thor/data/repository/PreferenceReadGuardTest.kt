@@ -95,6 +95,17 @@ class PreferenceReadGuardTest {
         assertEquals(UserPreferences(settingsLost = true), prefs)
     }
 
+    @Test
+    fun `installerArgFor uses selected preferred installer or Play Store when auto reinstall is on`() {
+        assertEquals("", installerArgFor(UserPreferences(autoReinstallEnabled = false)))
+        assertEquals("", installerArgFor(UserPreferences(autoReinstallEnabled = false, preferredInstallerPackage = "org.fdroid.fdroid")))
+        assertEquals(" -i com.android.vending", installerArgFor(UserPreferences(autoReinstallEnabled = true)))
+        assertEquals(
+            " -i org.fdroid.fdroid",
+            installerArgFor(UserPreferences(autoReinstallEnabled = true, preferredInstallerPackage = "org.fdroid.fdroid")),
+        )
+    }
+
     /**
      * The other half of the corruption case, and the common one: the handler *did* replace the
      * file, so every read from here on succeeds and returns an empty store. Nothing in the stream

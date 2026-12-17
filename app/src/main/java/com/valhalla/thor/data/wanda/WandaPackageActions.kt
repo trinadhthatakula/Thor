@@ -29,6 +29,7 @@ import com.valhalla.thor.data.source.local.knownThorSuspendDialogs
 import com.valhalla.thor.data.source.local.pmPathCommand
 import com.valhalla.thor.data.source.local.thorUserId
 import com.valhalla.thor.domain.model.OwnedSuspensionSnapshot
+import com.valhalla.thor.domain.model.Installers
 import com.valhalla.thor.domain.model.SuspensionChange
 import com.valhalla.thor.domain.model.SuspensionOwner
 import com.valhalla.thor.domain.model.changeOwnedSuspension
@@ -136,21 +137,22 @@ internal class WandaPackageActions(private val context: Context, private val con
         }
     }
 
-    suspend fun reinstall(name: String) = connection.withShell {
+    suspend fun reinstall(name: String, installerPackage: String = Installers.PLAY_STORE) = connection.withShell {
         target(name)
+        require(isUsablePackageName(installerPackage))
         val user = thorUserId
         val lines = command(pmPathCommand(name.escapeForShell(), user)).lineSequence().filter { it.isNotBlank() }.toList()
         check(lines.isNotEmpty() && lines.all { it.startsWith("package:/") && it.endsWith(".apk") }) {
             "Android did not return the installed APK paths for $name"
         }
         // Stage each split separately so the combined paths cannot exceed WADB's command limit.
-        installSession("pm install-create -r -i com.android.vending --user $user --install-reason 0") { id ->
+        installSession("pm install-create -r -i $installerPackage --user $user --install-reason 0") { id ->
             lines.forEachIndexed { index, line ->
                 val apk = line.removePrefix("package:").escapeForShell()
                 command("pm install-write $id split$index.apk $apk", 90_000)
             }
         }
-        verifier.verify(name, user).getOrThrow()
+        verifier.verify(name, user, installerPackage).getOrThrow()
     }
 
     suspend fun ownedSuspension(name: String): Boolean? = connection.withShell {

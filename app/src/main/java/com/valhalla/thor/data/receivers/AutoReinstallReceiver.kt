@@ -11,7 +11,9 @@ import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import com.valhalla.thor.ThorApplication
 import com.valhalla.thor.data.repository.readInstallerOfRecord
+import com.valhalla.thor.domain.model.Installers
 import com.valhalla.thor.domain.model.PrivilegeMode
+import com.valhalla.thor.domain.model.isUsablePackageName
 import com.valhalla.thor.domain.repository.PreferenceRepository
 import com.valhalla.thor.domain.repository.PrivilegeStateProvider
 import com.valhalla.thor.domain.repository.SystemRepository
@@ -60,12 +62,14 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
             try {
                 // Leave time to finish the pending broadcast even when a privilege probe stalls.
                 withTimeout(8_000) {
-                    if (!preferenceRepository.userPreferences.first().autoReinstallEnabled) {
+                    val prefs = preferenceRepository.userPreferences.first()
+                    if (!prefs.autoReinstallEnabled) {
                         return@withTimeout
                     }
                     if (ReviewedInstallerChoices.appliesTo(context, packageName)) return@withTimeout
+                    val targetInstaller = prefs.preferredInstallerPackage ?: Installers.PLAY_STORE
                     if (privilege.state.first { it.isReady }.active == PrivilegeMode.WANDA) {
-                        val stamp = wandaReinstall.candidateStamp(packageName) ?: return@withTimeout
+                        val stamp = wandaReinstall.candidateStamp(packageName, targetInstaller) ?: return@withTimeout
                         // The paired shell belongs to this live Thor process. A large split set can
                         // outlast the broadcast deadline, so release it after dispatch.
                         (context.applicationContext as ThorApplication).launchInApplicationScope(Dispatchers.IO) {
@@ -81,6 +85,7 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
                             context.packageManager.readInstallerOfRecord(packageName)
                         },
                         execute = { command -> systemRepository.executeShellCommand(command) },
+                        targetInstaller = targetInstaller,
                     )
                 }
             } catch (cancelled: CancellationException) {
@@ -95,24 +100,25 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
 
 }
 
-private const val GOOGLE_PLAY_STORE = "com.android.vending"
-
 /** The background equivalent of Fix Store must honor the same capability and readback. */
 internal suspend fun preserveGooglePlayInstaller(
     packageName: String,
     privilege: PrivilegeStateProvider,
     currentInstaller: () -> String?,
     execute: suspend (String) -> Result<Pair<Int, String?>>,
+    targetInstaller: String = Installers.PLAY_STORE,
 ): Boolean {
+    require(isUsablePackageName(targetInstaller))
     val active = privilege.state.first { it.isReady }.active
     if (active != PrivilegeMode.ROOT && active != PrivilegeMode.SHIZUKU) return false
-    if (currentInstaller() == GOOGLE_PLAY_STORE) return true
+    if (currentInstaller() == targetInstaller) return true
 
     val escapedPackage = packageName.escapeForShell()
+    val escapedInstaller = targetInstaller.escapeForShell()
     // The active gateway can change after the probe. Do not attempt set-installer if routing
     // falls back to an ordinary device-owner UID in the meantime.
     val command = "( case \"\$(id -u)\" in 0|2000) " +
-        "pm set-installer $escapedPackage $GOOGLE_PLAY_STORE;; *) exit 1;; esac )"
+        "pm set-installer $escapedPackage $escapedInstaller;; *) exit 1;; esac )"
     val result = execute(command)
     result.exceptionOrNull()?.let { error ->
         if (error is CancellationException) throw error
@@ -120,11 +126,11 @@ internal suspend fun preserveGooglePlayInstaller(
         return false
     }
     val (exitCode, output) = result.getOrThrow()
-    val verified = exitCode == 0 && currentInstaller() == GOOGLE_PLAY_STORE
+    val verified = exitCode == 0 && currentInstaller() == targetInstaller
     if (verified) {
-        Logger.i("AutoReinstallReceiver", "Verified Google Play installer for $packageName")
+        Logger.i("AutoReinstallReceiver", "Verified $targetInstaller installer for $packageName")
     } else {
-        Logger.e("AutoReinstallReceiver", "Installer was not changed for $packageName ($exitCode): $output")
+        Logger.e("AutoReinstallReceiver", "Installer was not changed to $targetInstaller for $packageName ($exitCode): $output")
     }
     return verified
 }

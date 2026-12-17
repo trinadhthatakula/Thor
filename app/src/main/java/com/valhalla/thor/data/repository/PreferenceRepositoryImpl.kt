@@ -23,6 +23,7 @@ import com.valhalla.thor.domain.model.AppFilterPreferences
 import com.valhalla.thor.domain.model.AppGridDensity
 import com.valhalla.thor.domain.model.AppInfoActionId
 import com.valhalla.thor.domain.model.AppListType
+import com.valhalla.thor.domain.model.Installers
 import com.valhalla.thor.domain.model.DefaultTab
 import com.valhalla.thor.domain.model.NavigationBarPreferences
 import com.valhalla.thor.domain.model.FilterType
@@ -511,9 +512,7 @@ class PreferenceRepositoryImpl(
         context.dataStore.guardedWrite(SETTINGS_STORE) { it[Keys.AUTO_REINSTALL_ENABLED] = enabled }
     }
 
-    override suspend fun getInstallerArg(): String {
-        return if (userPreferences.first().autoReinstallEnabled) " -i com.android.vending" else ""
-    }
+    override suspend fun getInstallerArg(): String = installerArgFor(userPreferences.first())
 
     override suspend fun setGrantAllPermissionsOnInstall(enabled: Boolean) {
         context.dataStore.guardedWrite(SETTINGS_STORE) {
@@ -930,3 +929,6 @@ internal fun Preferences.toUserPreferences(
         ),
     )
 }
+
+internal fun installerArgFor(prefs: UserPreferences): String =
+    if (!prefs.autoReinstallEnabled) "" else " -i ${prefs.preferredInstallerPackage ?: Installers.PLAY_STORE}"
