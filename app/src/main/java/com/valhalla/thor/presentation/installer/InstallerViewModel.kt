@@ -665,15 +665,15 @@ class InstallerViewModel(
                 if (committed) {
                     val meta = request.analysis.metadata
                     val record = try {
-                        repository.installedRecord(request.mode, request.options.target, meta.packageName)
+                        repository.installedRecord(request.mode, options.target, meta.packageName)
                     } catch (cancel: CancellationException) {
                         throw cancel
                     } catch (_: Exception) {
                         null
                     }
                     if (record != null && (meta.versionCode == null || record.versionCode == meta.versionCode)) {
-                        _installedRecord.value = ReviewedInstallReceipt(request.options, record)
-                    } else if (request.options.customized) {
+                        _installedRecord.value = ReviewedInstallReceipt(options, record)
+                    } else if (options.customized) {
                         eventBus.emit(InstallState.Error(UiText.StringResource(R.string.install_readback_failed)))
                     }
                 }

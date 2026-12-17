@@ -972,7 +972,7 @@
     <string name="install_conflicting_files">Эти APK не образуют совместимый подписанный комплект.</string>
     <string name="install_method_field">Способ установки</string>
     <string name="install_preferred_source">Предпочитаемый установщик</string>
-    <string name="install_preferred_source_desc">Используется при установке с расширенными правами. Если выбранный установщик недоступен или отклонён, используется Thor.</string>
+    <string name="install_preferred_source_desc">Используется при установке через Root, Shizuku или Wanda. Если выбранный установщик недоступен или отклонён, используется Thor.</string>
     <string name="install_advanced_options">Дополнительные параметры</string>
     <string name="install_target_field">Профиль для установки</string>
     <string name="install_reason_field">Причина установки</string>

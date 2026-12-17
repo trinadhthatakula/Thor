@@ -906,7 +906,7 @@
     <string name="install_conflicting_files">これらの APK は署名と構成が一致していません。</string>
     <string name="install_method_field">インストール方法</string>
     <string name="install_preferred_source">優先するインストーラ</string>
-    <string name="install_preferred_source_desc">特権を使用するインストールに適用します。選択したインストーラが利用できない場合や拒否された場合は Thor を使用します。</string>
+    <string name="install_preferred_source_desc">Root、Shizuku、または Wanda でのインストールに適用します。選択したインストーラが利用できない場合や拒否された場合は Thor を使用します。</string>
     <string name="install_advanced_options">詳細オプション</string>
     <string name="install_target_field">インストール先</string>
     <string name="install_reason_field">インストール理由</string>

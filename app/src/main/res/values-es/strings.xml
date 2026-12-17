@@ -1068,7 +1068,7 @@
     <string name="install_conflicting_files">Estos APK no forman un conjunto firmado compatible.</string>
     <string name="install_method_field">Instalar con</string>
     <string name="install_preferred_source">Instalador preferido</string>
-    <string name="install_preferred_source_desc">Se usa en instalaciones con privilegios. Se usa Thor si el instalador elegido no está disponible o Android lo rechaza.</string>
+    <string name="install_preferred_source_desc">Se usa en instalaciones con Root, Shizuku o Wanda. Se usa Thor si el instalador elegido no está disponible o Android lo rechaza.</string>
     <string name="install_advanced_options">Opciones avanzadas</string>
     <string name="install_target_field">Instalar para</string>
     <string name="install_reason_field">Motivo de instalación</string>

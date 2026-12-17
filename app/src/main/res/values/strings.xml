@@ -1121,7 +1121,7 @@
     <string name="install_conflicting_files">These APKs do not form a matching, signed install set.</string>
     <string name="install_method_field">Install with</string>
     <string name="install_preferred_source">Preferred installer</string>
-    <string name="install_preferred_source_desc">Used for privileged installs. Thor takes over if the selected installer is unavailable or rejected.</string>
+    <string name="install_preferred_source_desc">Used for Root, Shizuku, and Wanda installs. Thor takes over if the selected installer is unavailable or rejected.</string>
     <string name="install_advanced_options">Advanced options</string>
     <string name="install_target_field">Install for</string>
     <string name="install_reason_field">Install reason</string>

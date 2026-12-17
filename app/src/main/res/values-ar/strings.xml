@@ -1164,7 +1164,7 @@
     <string name="install_conflicting_files">لا تشكّل ملفات APK هذه مجموعة تثبيت متطابقة وموقّعة.</string>
     <string name="install_method_field">طريقة التثبيت</string>
     <string name="install_preferred_source">جهة التثبيت المفضّلة</string>
-    <string name="install_preferred_source_desc">تُستخدم لعمليات التثبيت ذات الامتيازات. يُستخدم Thor إذا كانت جهة التثبيت المحددة غير متاحة أو رُفضت.</string>
+    <string name="install_preferred_source_desc">تُستخدم لعمليات التثبيت عبر Root أو Shizuku أو Wanda. يُستخدم Thor إذا كانت جهة التثبيت المحددة غير متاحة أو رُفضت.</string>
     <string name="install_advanced_options">خيارات متقدمة</string>
     <string name="install_target_field">التثبيت للمستخدم</string>
     <string name="install_reason_field">سبب التثبيت</string>
