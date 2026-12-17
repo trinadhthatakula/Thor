@@ -7,11 +7,9 @@ name: PR CI
 # as the PR is open. A site-only or docs-only PR would therefore become unmergeable
 # with nothing in the UI explaining why.
 #
-# The cost is real and will keep inviting the change: a PR that only touches web/ still
-# pays the ~7 minutes of Android build, unit tests and lint below. Seven minutes of CI
-# is cheaper than a PR that cannot merge. The three release callers
-# (1-dev-publish.yml, 2-master-promote.yml, 3-production-promote.yml) and web-ci.yml do
-# filter — all four are safe to filter precisely because none of them is a required check.
+# The required job always runs. Its Android steps are skipped only when the
+# PR merge result changes files exclusively under web/. Web CI covers those
+# files through its own workflow.
 #
 # No `branches:` filter either, and for the same reason one level up: a filter here
 # does not make a PR unchecked-and-obviously-so, it makes it unchecked-and-green.
@@ -39,8 +37,7 @@ name: PR CI
 # claimed before any job's `if` is evaluated: a body edit during a real run would
 # cancel that run, then skip, and a skipped required check counts as a PASS to the
 # ruleset. That is a false green, which is the exact defect this file is being
-# edited to remove. Rerunning on a body edit only wastes minutes. Same trade as
-# the paths note above — CI time is the cheap side.
+# edited to remove. Rerunning on a body edit keeps the required check tied to the current PR.
 #
 # The cost is that a stack now pays for CI twice, parent and child, on shared
 # files. That is the correct price: the alternative is the child never being built
@@ -82,8 +79,28 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 2
+
+      - name: Check whether changes are confined to web
+        id: scope
+        run: |
+          # Only protected integration branches may supply the exemption policy.
+          # Match case exactly. Stacked PRs always run the full Android checks.
+          web_only=false
+          case "${GITHUB_BASE_REF:-}" in
+            dev|master)
+              if git show 'HEAD^1:.github/scripts/is-web-only-pr.sh' > "$RUNNER_TEMP/is-web-only-pr.sh"; then
+                web_only="$(bash "$RUNNER_TEMP/is-web-only-pr.sh")" || web_only=false
+              fi
+              ;;
+          esac
+          echo "web_only=$web_only" >> "$GITHUB_OUTPUT"
+          if [ "$web_only" = true ]; then
+            echo "All changed paths are under web/. Skipping Android build, tests and lint."
+          fi
 
       - name: Setup JDK 21
+        if: steps.scope.outputs.web_only != 'true'
         uses: actions/setup-java@v6.3.0
         with:
           distribution: 'zulu'
@@ -91,6 +108,7 @@ jobs:
           cache: 'gradle'
 
       - name: Grant execute permission for gradlew
+        if: steps.scope.outputs.web_only != 'true'
         run: chmod +x gradlew
 
       # compileFossDebugAndroidTestKotlin is not decoration. Nothing else in this repo
@@ -108,6 +126,7 @@ jobs:
       # that exists, which is the failure mode that actually happens when a refactor sweeps
       # main/ and leaves androidTest/ behind.
       - name: Assemble + unit test + androidTest compile (foss debug)
+        if: steps.scope.outputs.web_only != 'true'
         run: >
           ./gradlew assembleFossDebug testFossDebugUnitTest
           :app:compileFossDebugAndroidTestKotlin --stacktrace
@@ -124,6 +143,7 @@ jobs:
       # type is where the strict detectors live. A debug-variant lint pass says very little
       # about what actually ships.
       - name: Android Lint (store release)
+        if: steps.scope.outputs.web_only != 'true'
         id: lint
         run: ./gradlew lintStoreRelease --stacktrace
 
@@ -147,7 +167,7 @@ jobs:
       # assembles release — but every one of those triggers on a push to an already-merged
       # branch. On the PR itself nothing minified was ever built: assembleFossDebug above does
       # not minify (app/build.gradle.kts: `debug { isMinifyEnabled = false }`), lintStoreRelease
-      # analyses unminified classes, and codeql.yml builds with `build-mode: none`. So the first
+      # analyses unminified classes. So the first
       # minified build of any change was the build that published it, and a shrinker break was
       # discovered by the release rather than by review. gradle.properties runs R8 in full mode
       # with android.r8.strictFullModeForKeepRules=true, which is exactly the configuration where
@@ -168,6 +188,7 @@ jobs:
       # small: lintStoreRelease above has already compiled the store release variant, so this
       # adds shrink/dex/package for store rather than a second full Kotlin compile.
       - name: Assemble minified release (R8)
+        if: steps.scope.outputs.web_only != 'true'
         id: r8
         run: ./gradlew assembleFossRelease assembleStoreRelease --stacktrace
 
