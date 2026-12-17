@@ -112,8 +112,7 @@ internal fun typographyFor(preset: FontPreset): Typography = when (preset) {
     FontPreset.SYSTEM -> systemTypography
 }
 
-// Construct both presets with the same metrics. This constructor also carries each family
-// into its emphasized counterpart; copying only the 15 ordinary styles would leave those behind.
+// Material 3 defaults emphasized roles independently, so apply each preset to all 30 roles.
 private fun createAppTypography(families: AppFontFamilies) = Typography(
     displayLarge = baseline.displayLarge.copy(
         fontFamily = families.headings,
@@ -166,4 +165,19 @@ private fun createAppTypography(families: AppFontFamilies) = Typography(
         fontFamily = families.labels,
         fontWeight = FontWeight.Normal
     ),
+    displayLargeEmphasized = baseline.displayLargeEmphasized.copy(fontFamily = families.headings),
+    displayMediumEmphasized = baseline.displayMediumEmphasized.copy(fontFamily = families.headings),
+    displaySmallEmphasized = baseline.displaySmallEmphasized.copy(fontFamily = families.headings),
+    headlineLargeEmphasized = baseline.headlineLargeEmphasized.copy(fontFamily = families.headings),
+    headlineMediumEmphasized = baseline.headlineMediumEmphasized.copy(fontFamily = families.headings),
+    headlineSmallEmphasized = baseline.headlineSmallEmphasized.copy(fontFamily = families.headings),
+    titleLargeEmphasized = baseline.titleLargeEmphasized.copy(fontFamily = families.headings),
+    titleMediumEmphasized = baseline.titleMediumEmphasized.copy(fontFamily = families.headings),
+    titleSmallEmphasized = baseline.titleSmallEmphasized.copy(fontFamily = families.headings),
+    bodyLargeEmphasized = baseline.bodyLargeEmphasized.copy(fontFamily = families.body),
+    bodyMediumEmphasized = baseline.bodyMediumEmphasized.copy(fontFamily = families.body),
+    bodySmallEmphasized = baseline.bodySmallEmphasized.copy(fontFamily = families.body),
+    labelLargeEmphasized = baseline.labelLargeEmphasized.copy(fontFamily = families.labels),
+    labelMediumEmphasized = baseline.labelMediumEmphasized.copy(fontFamily = families.labels),
+    labelSmallEmphasized = baseline.labelSmallEmphasized.copy(fontFamily = families.labels),
 )

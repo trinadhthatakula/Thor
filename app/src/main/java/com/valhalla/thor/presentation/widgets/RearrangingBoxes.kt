@@ -48,7 +48,7 @@ fun RearrangingBoxesAnimation(modifier: Modifier = Modifier) {
                 // Lottie stops at the final frame when system animations are disabled. Suspend
                 // until motion returns, instead of keeping an invisible infinite frame loop alive.
                 progress = 1f
-                snapshotFlow { motionScale?.scaleFactor ?: 1f }.first { it > 0f }
+                snapshotFlow { motionScale.scaleFactor }.first { it > 0f }
                 previousFrameNanos = Long.MIN_VALUE
             }
             withInfiniteAnimationFrameNanos { frameNanos ->

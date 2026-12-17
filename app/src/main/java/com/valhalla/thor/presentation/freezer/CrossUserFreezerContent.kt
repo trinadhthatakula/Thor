@@ -3,6 +3,10 @@
 
 package com.valhalla.thor.presentation.freezer
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.material3.SheetValue
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +29,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -111,9 +115,10 @@ internal fun CrossUserFreezerContent(
     onScopeSelected: (FreezerUser?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var query by remember { mutableStateOf("") }
+    val search = remember { TextFieldState() }
+    val query = search.text.toString()
     var filter by remember { mutableStateOf(AppListType.USER) }
-    var selection by remember { mutableStateOf(emptySet<String>()) }
+    var selection by remember(query) { mutableStateOf(emptySet<String>()) }
     var showAdd by remember { mutableStateOf(false) }
     var showProfiles by remember { mutableStateOf(false) }
     var editor by remember { mutableStateOf<FreezeProfile?>(null) }
@@ -148,11 +153,10 @@ internal fun CrossUserFreezerContent(
         }
         FreezerUserPicker(state.users, user, onScopeSelected)
         OutlinedTextField(
-            value = query,
-            onValueChange = { query = it; selection = emptySet() },
+            state = search,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.search_apps)) },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
         )
         if (state.loading) CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
         if (listed.isEmpty() && !state.loading) {
@@ -165,7 +169,7 @@ internal fun CrossUserFreezerContent(
         LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
             items(listed, key = { it.packageName }) { app ->
                 ListItem(
-                    headlineContent = { Text(app.label) },
+                    content = { Text(app.label) },
                     supportingContent = {
                         Text(stringResource(when {
                             app.isSuspended -> R.string.status_suspended
@@ -207,7 +211,7 @@ internal fun CrossUserFreezerContent(
         val apps = menuApps
         ModalBottomSheet(
             onDismissRequest = { menuApps = emptyList() },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
         ) {
             Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
@@ -315,16 +319,17 @@ private fun ScopedFreezerAddSheet(
     onDismiss: () -> Unit,
     onApp: (ScopedFreezerApp) -> Unit,
 ) {
-    var query by remember { mutableStateOf("") }
+    val search = remember { TextFieldState() }
+    val query = search.text.toString()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
     ) {
         Column(Modifier.padding(horizontal = 24.dp)) {
             Text(stringResource(R.string.add_to_freezer), style = MaterialTheme.typography.titleLarge)
             Text(userName, style = MaterialTheme.typography.bodyMedium)
-            OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.search_apps)) }, singleLine = true)
+            OutlinedTextField(state = search, modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.search_apps)) }, lineLimits = TextFieldLineLimits.SingleLine)
             val candidates = state.apps.filter {
                 it.packageName !in state.watchlist && it.label.contains(query, ignoreCase = true) &&
                     !it.isDisabled && it.canFreeze

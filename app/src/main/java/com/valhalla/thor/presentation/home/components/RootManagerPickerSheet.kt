@@ -3,6 +3,8 @@
 
 package com.valhalla.thor.presentation.home.components
 
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +60,8 @@ internal fun RootManagerPickerSheet(
     onRetry: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
+    val queryField = rememberSaveable(saver = TextFieldState.Saver) { TextFieldState("") }
+    val query = queryField.text.toString()
     val visibleApps = remember(apps, query) {
         val search = query.trim()
         apps.filter {
@@ -106,10 +109,9 @@ internal fun RootManagerPickerSheet(
                 item { Text(stringResource(R.string.root_manager_picker_description)) }
                 item {
                     OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
+                        state = queryField,
                         label = { Text(stringResource(R.string.search_apps)) },
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

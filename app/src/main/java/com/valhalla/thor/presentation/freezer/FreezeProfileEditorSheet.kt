@@ -3,6 +3,8 @@
 
 package com.valhalla.thor.presentation.freezer
 
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -102,7 +104,8 @@ fun FreezeProfileEditorSheet(
     // rather than carrying the previous profile's name and ticks into it. The id, not the
     // profile: a save that re-emits the list must not throw away the edit in progress.
     var icon by rememberSaveable(profile?.id) { mutableStateOf(profile?.icon ?: FreezeProfileIcon.FREEZER) }
-    var name by rememberSaveable(profile?.id) { mutableStateOf(profile?.name.orEmpty()) }
+    val nameField = rememberSaveable(profile?.id, saver = TextFieldState.Saver) { TextFieldState(profile?.name.orEmpty()) }
+    val name = nameField.text.toString()
     var selection by rememberSaveable(
         profile?.id,
         stateSaver = listSaver<Set<String>, String>(
@@ -188,10 +191,9 @@ fun FreezeProfileEditorSheet(
                     scopeLabel?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
 
             OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
+                        state = nameField,
                         enabled = !isSaving,
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         label = { Text(stringResource(R.string.profile_name_label)) },
                         isError = name.isNotEmpty() && nameError != ProfileNameError.OK,
                         supportingText = {
