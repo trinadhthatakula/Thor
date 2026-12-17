@@ -273,6 +273,10 @@ class SettingsViewModel(
         viewModelScope.launch { preferenceRepository.setExtensionsTileVisibility(visible) }
     }
 
+    fun setPreferredInstallerPackage(packageName: String?) {
+        viewModelScope.launch { preferenceRepository.setPreferredInstallerPackage(packageName) }
+    }
+
     fun setAutoReinstallEnabled(enabled: Boolean) {
         viewModelScope.launch { preferenceRepository.setAutoReinstallEnabled(enabled) }
     }

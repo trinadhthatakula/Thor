@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.domain.repository
 
+import com.valhalla.thor.domain.model.InstallerSource
 import com.valhalla.thor.domain.model.AnimationIntensity
 import com.valhalla.thor.domain.model.AppGridDensity
 import com.valhalla.thor.domain.model.AppInfoActionId
@@ -160,6 +161,8 @@ interface PreferenceRepository {
     suspend fun setExtensionConsentAccepted(accepted: Boolean)
 
     // --- Auto Reinstall ---
+    suspend fun setPreferredInstallerPackage(packageName: String?)
+
     suspend fun setAutoReinstallEnabled(enabled: Boolean)
     suspend fun getInstallerArg(): String
 
@@ -205,3 +208,6 @@ interface PreferenceRepository {
     )
     suspend fun resetMultiAppActionsCustomization(layout: MultiAppActionLayout)
 }
+
+internal suspend fun PreferenceRepository.getInstallerArg(installer: InstallerSource?): String =
+    installer?.let { " -i ${it.packageName}" } ?: getInstallerArg()

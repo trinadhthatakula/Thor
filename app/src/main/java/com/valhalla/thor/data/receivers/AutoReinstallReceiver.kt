@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.data.receivers
 
+import com.valhalla.thor.data.repository.ReviewedInstallerChoices
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -62,6 +63,7 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
                     if (!preferenceRepository.userPreferences.first().autoReinstallEnabled) {
                         return@withTimeout
                     }
+                    if (ReviewedInstallerChoices.appliesTo(context, packageName)) return@withTimeout
                     if (privilege.state.first { it.isReady }.active == PrivilegeMode.WANDA) {
                         val stamp = wandaReinstall.candidateStamp(packageName) ?: return@withTimeout
                         // The paired shell belongs to this live Thor process. A large split set can

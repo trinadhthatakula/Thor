@@ -14,10 +14,12 @@ import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.valhalla.thor.data.repository.ReviewedInstallerChoices
 import com.valhalla.thor.data.repository.baseApkSha256
 import com.valhalla.thor.domain.InstallState
 import com.valhalla.thor.domain.InstallerEventBus
 import com.valhalla.thor.domain.model.InstallOptions
+import com.valhalla.thor.domain.model.InstallerSource
 import com.valhalla.thor.domain.model.InstalledPackageRecord
 import com.valhalla.thor.domain.model.FreezerUser
 import com.valhalla.thor.domain.model.InstallGroup
@@ -138,6 +140,14 @@ class InstallerViewModel(
     val options = _options.asStateFlow()
     private val _installedRecord = MutableStateFlow<ReviewedInstallReceipt?>(null)
     internal val installedRecord = _installedRecord.asStateFlow()
+
+    suspend fun installerSources(target: FreezerUser?) = try {
+        repository.installerSources(_installMode.value, target)
+    } catch (cancel: CancellationException) {
+        throw cancel
+    } catch (_: Exception) {
+        emptyList()
+    }
 
     suspend fun installTargets(): List<FreezerUser> {
         val input = analyzed ?: return emptyList()
@@ -268,16 +278,20 @@ class InstallerViewModel(
                             if (selectionRevision != revision) break
                             if (!awaitBatchLegacyConsent(meta)) continue
                         }
+                        val options = resolveInstallOptions(mode, InstallOptions())
                         if (selectionRevision != revision) break
                         update(GroupStatus.INSTALLING)
                         var installed = false
                         val error = eventBus.captureInstallError {
-                            repository.installPackage(apk.staged, Uri.EMPTY, mode,
-                                canDowngrade = version.requestDowngrade(mode),
-                                bypassLowTargetSdkBlock = legacy,
-                                onInstallSucceeded = { installed = true },
-                                allowTestOnly = row.allowTest && apk.metadata.testOnly,
-                            )
+                            ReviewedInstallerChoices.duringInstall(packageManager, meta.packageName, options, { installed = true }) { onCommitted ->
+                                repository.installPackage(apk.staged, Uri.EMPTY, mode,
+                                    canDowngrade = version.requestDowngrade(mode),
+                                    bypassLowTargetSdkBlock = legacy,
+                                    onInstallSucceeded = onCommitted,
+                                    allowTestOnly = row.allowTest && apk.metadata.testOnly,
+                                    options = options,
+                                )
+                            }
                         }
                         if (installed) update(GroupStatus.INSTALLED)
                         else update(GroupStatus.FAILED, error ?: UiText.StringResource(R.string.unknown_error_occurred))
@@ -625,31 +639,43 @@ class InstallerViewModel(
         request.revision == selectionRevision && request.analysis === analyzed &&
             request.uri == pendingUri && request.mode == _installMode.value
 
+    private suspend fun resolveInstallOptions(mode: InstallMode, options: InstallOptions): InstallOptions {
+        if (options.installer != null || !mode.supportsReviewedShellOptions) return options
+        val pkg = preferenceRepository.userPreferences.first().preferredInstallerPackage ?: return options
+        return options.copy(installer = InstallerSource(pkg, pkg))
+    }
+
     private suspend fun install(request: InstallRequest, bypassLowTargetSdkBlock: Boolean) {
         _isInstallCallActive.value = true
         try {
             runInstallerPresentationBoundary(eventBus) {
+                val options = resolveInstallOptions(request.mode, request.options)
+                if (!requestIsCurrent(request)) return@runInstallerPresentationBoundary
                 var committed = false
-                repository.installPackage(
-                    request.analysis.staged, request.uri, request.mode,
-                    request.canDowngrade, request.grantAllPermissions,
-                    bypassLowTargetSdkBlock = bypassLowTargetSdkBlock,
-                    allowTestOnly = request.allowTestOnly,
-                    options = request.options,
-                    onInstallSucceeded = { committed = true },
-                )
-                if (committed && request.options.customized) {
+                ReviewedInstallerChoices.duringInstall(packageManager, request.analysis.metadata.packageName, options, { committed = true }) { onCommitted ->
+                    repository.installPackage(
+                        request.analysis.staged, request.uri, request.mode,
+                        request.canDowngrade, request.grantAllPermissions,
+                        bypassLowTargetSdkBlock = bypassLowTargetSdkBlock,
+                        allowTestOnly = request.allowTestOnly,
+                        options = options,
+                        onInstallSucceeded = onCommitted,
+                    )
+                }
+                if (committed) {
                     val meta = request.analysis.metadata
                     val record = try {
-                        repository.installedRecord(request.mode, request.options.target, meta.packageName)
+                        repository.installedRecord(request.mode, options.target, meta.packageName)
                     } catch (cancel: CancellationException) {
                         throw cancel
                     } catch (_: Exception) {
                         null
                     }
-                    if (record == null || (meta.versionCode != null && record.versionCode != meta.versionCode)) {
+                    if (record != null && (meta.versionCode == null || record.versionCode == meta.versionCode)) {
+                        _installedRecord.value = ReviewedInstallReceipt(options, record)
+                    } else if (options.customized) {
                         eventBus.emit(InstallState.Error(UiText.StringResource(R.string.install_readback_failed)))
-                    } else _installedRecord.value = ReviewedInstallReceipt(request.options, record)
+                    }
                 }
             }
         } finally {

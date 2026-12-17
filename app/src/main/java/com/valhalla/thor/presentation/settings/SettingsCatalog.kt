@@ -170,6 +170,7 @@ enum class SettingsRowId(
     ),
 
     // ── Installing & sharing ────────────────────────────────────────────────────────────────────
+    PREFERRED_INSTALLER(SettingsCategory.INSTALLING, R.string.install_preferred_source, R.string.install_preferred_source_desc),
     AUTO_REINSTALL(SettingsCategory.INSTALLING, R.string.auto_reinstall, R.string.auto_reinstall_desc),
     GRANT_ALL_PERMISSIONS(
         SettingsCategory.INSTALLING,

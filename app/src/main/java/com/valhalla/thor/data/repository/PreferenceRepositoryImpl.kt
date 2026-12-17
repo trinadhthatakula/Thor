@@ -233,6 +233,7 @@ class PreferenceRepositoryImpl(
         val EXTENSION_CONSENT_ACCEPTED = booleanPreferencesKey("extension_consent_accepted")
 
         // Auto Reinstall
+        val PREFERRED_INSTALLER_PACKAGE = stringPreferencesKey("preferred_installer_package")
         val AUTO_REINSTALL_ENABLED = booleanPreferencesKey("auto_reinstall_enabled")
 
         // Installing
@@ -495,6 +496,14 @@ class PreferenceRepositoryImpl(
     override suspend fun setExtensionConsentAccepted(accepted: Boolean) {
         context.dataStore.guardedWrite(SETTINGS_STORE) {
             it[Keys.EXTENSION_CONSENT_ACCEPTED] = accepted
+        }
+    }
+
+    override suspend fun setPreferredInstallerPackage(packageName: String?) {
+        require(packageName == null || isUsablePackageName(packageName))
+        context.dataStore.guardedWrite(SETTINGS_STORE) { prefs ->
+            if (packageName == null) prefs.remove(Keys.PREFERRED_INSTALLER_PACKAGE)
+            else prefs[Keys.PREFERRED_INSTALLER_PACKAGE] = packageName
         }
     }
 
@@ -898,6 +907,7 @@ internal fun Preferences.toUserPreferences(
         appGridDensity = appGridDensity,
         extensionsUnlocked = prefs[Keys.EXTENSIONS_UNLOCKED] ?: false,
         extensionConsentAccepted = prefs[Keys.EXTENSION_CONSENT_ACCEPTED] ?: false,
+        preferredInstallerPackage = prefs[Keys.PREFERRED_INSTALLER_PACKAGE]?.takeIf(::isUsablePackageName),
         autoReinstallEnabled = prefs[Keys.AUTO_REINSTALL_ENABLED] ?: false,
         grantAllPermissionsOnInstall = prefs[Keys.GRANT_ALL_PERMISSIONS_ON_INSTALL] ?: false,
         allowLegacyApkInstall = prefs[Keys.ALLOW_LEGACY_APK_INSTALL] ?: false,

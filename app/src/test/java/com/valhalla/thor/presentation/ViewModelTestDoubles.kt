@@ -846,6 +846,10 @@ class FakePreferenceRepository(
         write { it.copy(extensionConsentAccepted = accepted) }
     }
 
+    override suspend fun setPreferredInstallerPackage(packageName: String?) {
+        write { it.copy(preferredInstallerPackage = packageName) }
+    }
+
     override suspend fun setAutoReinstallEnabled(enabled: Boolean) {
         write { it.copy(autoReinstallEnabled = enabled) }
     }

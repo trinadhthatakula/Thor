@@ -87,6 +87,7 @@ data class UserPreferences(
 
     // Auto Reinstall Config
     val autoReinstallEnabled: Boolean = false,
+    val preferredInstallerPackage: String? = null,
 
     /**
      * Whether a privileged install hands the package every runtime permission it declares, without

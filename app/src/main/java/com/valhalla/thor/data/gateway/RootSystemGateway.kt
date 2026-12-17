@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.data.gateway
 
+import com.valhalla.thor.domain.repository.getInstallerArg
 import com.valhalla.thor.domain.model.InstallOptions
 import com.valhalla.thor.data.source.local.SuspensionMarkers
 import com.valhalla.thor.domain.model.SHELL_SUSPENDER_IDENTITY
@@ -1001,10 +1002,11 @@ class RootSystemGateway internal constructor(
                 // override a user who had turned the setting on.
                 grantAllPermissions = grantAllPermissions
                     ?: preferenceRepository.shouldGrantAllPermissionsOnInstall(),
-                installerArg = if (options.recordThor) " -i ${context.packageName}" else preferenceRepository.getInstallerArg(),
+                installerArg = preferenceRepository.getInstallerArg(options.installer),
                 bypassLowTargetSdkBlock = bypassLowTargetSdkBlock,
                 allowTestOnly = allowTestOnly,
                 reason = options.reason,
+                fallbackInstaller = if (options.installer != null) context.packageName else null,
             ),
             execution,
             INSTALL_SESSION,

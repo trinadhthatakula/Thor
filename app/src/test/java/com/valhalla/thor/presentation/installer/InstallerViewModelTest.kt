@@ -3,9 +3,12 @@
 
 package com.valhalla.thor.presentation.installer
 
+import com.valhalla.thor.domain.model.FreezerUser
 import com.valhalla.thor.domain.model.InstallOptions
 import com.valhalla.thor.domain.model.InstallGroup
 import com.valhalla.thor.domain.model.InstallSessionUnresolved
+import com.valhalla.thor.domain.model.InstalledPackageRecord
+import com.valhalla.thor.domain.model.InstallerSource
 import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageInfo
@@ -953,11 +956,42 @@ class InstallerViewModelTest {
         assertTrue(vm.batch.value.all { it.status == GroupStatus.INSTALLED })
     }
 
+    @Test fun `saved preferred installer populates receipt options and flags readback failure`() = runTest {
+        val preferred = "org.fdroid.fdroid"
+        val successFixture = fixture(
+            preferredInstallerPackage = preferred,
+            installedRecordResult = InstalledPackageRecord(1L, preferred),
+        )
+        successFixture.parseReadyPackage()
+        val firstCompletion = successFixture.startAndObserveCompletion()
+        runCurrent()
+        assertNull(firstCompletion.await())
+        val receipt = requireNotNull(successFixture.viewModel.installedRecord.value)
+        assertEquals(InstallerSource(preferred, preferred), receipt.options.installer)
+        assertEquals(preferred, receipt.record.installer)
+
+        val failedReadbackFixture = fixture(
+            preferredInstallerPackage = preferred,
+            installedRecordResult = null,
+        )
+        failedReadbackFixture.parseReadyPackage()
+        val secondCompletion = failedReadbackFixture.startAndObserveCompletion()
+        runCurrent()
+        assertNull(secondCompletion.await())
+        assertNull(failedReadbackFixture.viewModel.installedRecord.value)
+        assertEquals(
+            InstallState.Error(UiText.StringResource(R.string.install_readback_failed)),
+            failedReadbackFixture.eventBus.latest,
+        )
+    }
+
     private fun fixture(
         failure: Throwable? = null,
         targetSdk: Int? = null,
         testOnly: Boolean = false,
         allowLegacyApkInstall: Boolean = false,
+        preferredInstallerPackage: String? = null,
+        installedRecordResult: InstalledPackageRecord? = null,
         legacyReadHook: (suspend () -> Boolean)? = null,
         privileges: FakePrivilegeStateProvider = FakePrivilegeStateProvider(
             PrivilegeState(root = true, active = PrivilegeMode.ROOT, isReady = true),
@@ -982,8 +1016,8 @@ class InstallerViewModelTest {
             staged = staged,
         )
         val analyzer = SuccessfulAnalyzer(analyzed)
-        val repository = FailingInstallerRepository(failure)
-        val preferences = TrackingPreferenceRepository(allowLegacyApkInstall, legacyReadHook)
+        val repository = FailingInstallerRepository(failure, installedRecordResult)
+        val preferences = TrackingPreferenceRepository(allowLegacyApkInstall, preferredInstallerPackage, legacyReadHook)
         val eventBus = InstallerEventBus()
         val application = ApplicationProvider.getApplicationContext<Application>()
         val viewModel = InstallerViewModel(
@@ -1046,9 +1080,13 @@ class InstallerViewModelTest {
 
     private class TrackingPreferenceRepository(
         initialAllowLegacyApkInstall: Boolean,
+        initialPreferredInstallerPackage: String? = null,
         private val readHook: (suspend () -> Boolean)? = null,
         private val delegate: FakePreferenceRepository = FakePreferenceRepository(
-            UserPreferences(allowLegacyApkInstall = initialAllowLegacyApkInstall),
+            UserPreferences(
+                allowLegacyApkInstall = initialAllowLegacyApkInstall,
+                preferredInstallerPackage = initialPreferredInstallerPackage,
+            ),
         ),
     ) : PreferenceRepository by delegate {
         var legacyWrites = 0
@@ -1105,9 +1143,16 @@ class InstallerViewModelTest {
 
     private class FailingInstallerRepository(
         private val failure: Throwable?,
+        private val installedRecordResult: InstalledPackageRecord? = null,
     ) : InstallerRepository {
         val calls = mutableListOf<InstallCall>()
         var onInstall: suspend () -> Unit = {}
+
+        override suspend fun installedRecord(
+            mode: InstallMode,
+            target: FreezerUser?,
+            pkg: String,
+        ): InstalledPackageRecord? = installedRecordResult
 
         override suspend fun installPackage(
             staged: StagedPackage,

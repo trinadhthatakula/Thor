@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.data.source.local
 
+import com.valhalla.thor.domain.model.isUsablePackageName
 import com.valhalla.thor.domain.model.InstallReason
 import com.valhalla.superuser.utils.escapeForShell
 
@@ -116,13 +117,14 @@ internal fun installViaSessionCommand(
     bypassLowTargetSdkBlock: Boolean = false,
     allowTestOnly: Boolean = false,
     reason: InstallReason = InstallReason.DEFAULT,
+    fallbackInstaller: String? = null,
 ): String {
     require(apks.isNotEmpty()) { "installViaSessionCommand needs at least one APK" }
 
     val sb = StringBuilder()
     sb.append("(\n")
     sb.append("set -o pipefail\n")
-    val create = installSessionCreateCommand(userId, canDowngrade, grantAllPermissions, installerArg, bypassLowTargetSdkBlock, allowTestOnly, reason)
+    val create = installSessionCreateCommand(userId, canDowngrade, grantAllPermissions, installerArg, bypassLowTargetSdkBlock, allowTestOnly, reason, fallbackInstaller)
     sb.append("CREATE_OUT=\$(").append(create).append(" 2>&1)\n")
     // install-create prints "Success: created install session [<id>]".
     sb.append("SID=\$(printf '%s\\n' \"\$CREATE_OUT\" | sed -n 's/.*\\[\\([0-9]*\\)\\].*/\\1/p')\n")
@@ -160,6 +162,7 @@ internal fun installSessionCreateCommand(
     installerArg: String, bypassLowTargetSdkBlock: Boolean,
     allowTestOnly: Boolean = false,
     reason: InstallReason = InstallReason.DEFAULT,
+    fallbackInstaller: String? = null,
 ): String {
     val installReason = reason.value?.let { " --install-reason $it" }.orEmpty()
     val test = if (allowTestOnly) " -t" else ""
@@ -168,5 +171,29 @@ internal fun installSessionCreateCommand(
     val installer = installerArg.trim().let { if (it.isEmpty()) "" else " $it" }
     val bypassLowTargetSdk = if (bypassLowTargetSdkBlock) " --bypass-low-target-sdk-block" else ""
 
-    return "pm install-create -r$installReason$test$grant$installer$bypassLowTargetSdk --user $userId$downgrade"
+    fun create(attribution: String) = "pm install-create -r$installReason$test$grant$attribution$bypassLowTargetSdk --user $userId$downgrade"
+    val preferred = create(installer)
+    if (fallbackInstaller == null || installer.isEmpty()) return preferred
+    val source = installer.removePrefix(" -i ")
+    require(isUsablePackageName(source) && isUsablePackageName(fallbackInstaller))
+    if (source == fallbackInstaller) return preferred
+    val fallback = create(" -i $fallbackInstaller")
+
+    // Do this before writing any APK bytes. Only a missing source or an explicit attribution
+    // rejection can select the fallback. An uncertain session response must never create another.
+    return """
+        (
+        if pm list packages -e --user $userId $source | grep -Fx 'package:$source' >/dev/null; then
+            reply=${'$'}($preferred 2>&1)
+            status=${'$'}?
+            case "${'$'}reply" in
+                *'Success: created install session'*) printf '%s\n' "${'$'}reply"; exit "${'$'}status" ;;
+                *'Unknown installer'*|*'Invalid installer'*|*'installer package'*|*'installerPackageName'*|*'Unknown package: $source'*|*'Package $source does not belong'*) $fallback ;;
+                *) printf '%s\n' "${'$'}reply"; exit "${'$'}status" ;;
+            esac
+        else
+            $fallback
+        fi
+        )
+    """.trimIndent()
 }
