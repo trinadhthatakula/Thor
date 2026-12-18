@@ -73,6 +73,7 @@
     <string name="restore_cancelled">Thorはこの復元を実行していません。キューで先行する処理が失敗したため、開始前にキャンセルされました。データは変更されていません。もう一度お試しください。</string>
     <string name="restore_cancelled_after_start">この復元は開始後にキャンセルされました。</string>
     <string name="restore_interrupted">%1$sの復元は完了しませんでした。このアプリのデータが不完全な可能性があります。修復するには、もう一度復元してください。</string>
+    <string name="restore_interrupted_install_only">%1$sのインストールは完了しませんでした。パッケージがすでにインストールされている可能性があるため、再試行する前にアプリを確認してください。</string>
     <string name="restore_interrupted_dismiss">了解</string>
     <string name="restore_outcome_dismiss">了解</string>
     <string name="restore_refused_signer_mismatch">このバックアップは、別の開発者が署名したアプリから作成されました。復元すると別のアプリにデータを渡してしまうため、Thorは復元しません。</string>

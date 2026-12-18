@@ -217,6 +217,7 @@
     -->
     <string name="restore_cancelled_after_start">Esta restauración se canceló cuando ya había empezado.</string>
     <string name="restore_interrupted">La restauración de %1$s no terminó. Los datos de esa aplicación pueden estar incompletos — volver a restaurarla es la solución.</string>
+    <string name="restore_interrupted_install_only">La instalación de %1$s no terminó. Es posible que el paquete se haya instalado de todos modos — verifica la aplicación antes de volver a intentarlo.</string>
     <string name="restore_interrupted_dismiss">Entendido</string>
     <!--
       The outcome card's dismiss, split out from restore_interrupted_dismiss above. That one belongs to

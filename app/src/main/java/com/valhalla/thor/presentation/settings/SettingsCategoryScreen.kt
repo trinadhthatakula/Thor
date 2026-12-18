@@ -716,7 +716,14 @@ fun SettingsCategoryScreen(
                         // can clear it, and a dismiss in two places is two chances to lose the notice.
                         interrupted?.let { crumb ->
                             Text(
-                                text = stringResource(R.string.restore_interrupted, crumb.appLabel),
+                                text = stringResource(
+                                    if (crumb.includesPrivateData) {
+                                        R.string.restore_interrupted
+                                    } else {
+                                        R.string.restore_interrupted_install_only
+                                    },
+                                    crumb.appLabel,
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.padding(horizontal = 8.dp)

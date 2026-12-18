@@ -226,6 +226,7 @@
     -->
     <string name="restore_cancelled_after_start">This restore was cancelled after it had already started.</string>
     <string name="restore_interrupted">The restore of %1$s did not finish. That app\'s data may be incomplete — restoring it again is the fix.</string>
+    <string name="restore_interrupted_install_only">The install of %1$s did not finish. The package may still have been installed — verify the app before trying again.</string>
     <string name="restore_interrupted_dismiss">Got it</string>
     <!--
       The outcome card's dismiss, split out from restore_interrupted_dismiss above. That one belongs to

@@ -216,6 +216,7 @@
     -->
     <string name="restore_cancelled_after_start">这次恢复在已经开始之后被取消。</string>
     <string name="restore_interrupted">%1$s 的恢复未完成。该应用的数据可能不完整——再次恢复即可解决。</string>
+    <string name="restore_interrupted_install_only">%1$s 的安装未完成。该软件包可能仍已安装——请先检查应用，再重试。</string>
     <string name="restore_interrupted_dismiss">知道了</string>
     <!--
       The outcome card's dismiss, split out from restore_interrupted_dismiss above. That one belongs to

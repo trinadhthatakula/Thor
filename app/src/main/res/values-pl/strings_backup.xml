@@ -219,6 +219,7 @@
     -->
     <string name="restore_cancelled_after_start">To przywracanie zostało anulowane już po rozpoczęciu.</string>
     <string name="restore_interrupted">Przywracanie aplikacji %1$s nie zostało ukończone. Dane tej aplikacji mogą być niekompletne — rozwiązaniem jest ponowne przywrócenie.</string>
+    <string name="restore_interrupted_install_only">Instalacja aplikacji %1$s nie została ukończona. Pakiet mógł mimo to zostać zainstalowany — sprawdź aplikację przed ponowną próbą.</string>
     <string name="restore_interrupted_dismiss">Rozumiem</string>
     <!--
       The outcome card's dismiss, split out from restore_interrupted_dismiss above. That one belongs to

@@ -308,6 +308,7 @@ internal class ArchiveRestoreViewModel(
      */
     private var passphrase: CharArray? = null
     private var uriString: String? = null
+    private var preferredRestoreObb: Boolean = true
     private var watching: Job? = null
     private var reattach: Job? = null
 
@@ -484,6 +485,7 @@ internal class ArchiveRestoreViewModel(
                 val held = header.heldClasses()
                 val defaultSelected = held.intersect(supportedClasses)
                 updateForOpen(generation) { state ->
+                    preferredRestoreObb = obbCount > 0
                     state.copy(
                         fileName = source.displayName,
                         header = header,
@@ -554,14 +556,19 @@ internal class ArchiveRestoreViewModel(
             state.copy(
                 selected = nextSelected,
                 obbOffered = nextObbOffered,
-                restoreObb = if (nextSelected.isEmpty()) obbCount > 0 else state.restoreObb,
+                restoreObb = if (nextObbOffered) preferredRestoreObb else state.restoreObb,
             )
         }
         evaluate()
     }
 
     fun setRestoreObb(restore: Boolean) = _uiState.update { state ->
-        if (!state.obbOffered) state else state.copy(restoreObb = restore)
+        if (!state.obbOffered) {
+            state
+        } else {
+            preferredRestoreObb = restore
+            state.copy(restoreObb = restore)
+        }
     }
 
     fun setConfirmed(confirmed: Boolean) = _uiState.update { it.copy(confirmed = confirmed) }
@@ -764,18 +771,24 @@ internal class ArchiveRestoreViewModel(
                     installFirst = decision.installFirst,
                     installBundleOnly = decision.installBundleOnly,
                     obbOffered = obbCount > 0 && !decision.installFirst && !decision.installBundleOnly,
-                    restoreObb = if (decision.installFirst || decision.installBundleOnly) obbCount > 0 else it.restoreObb,
+                    restoreObb = if (decision.installFirst || decision.installBundleOnly) {
+                        obbCount > 0
+                    } else {
+                        preferredRestoreObb
+                    },
                 )
             }
 
             is ArchiveRestoreDecision.Refused -> _uiState.update {
                 val obbCount = header.appBundle?.obbCount ?: 0
+                val nextObbOffered = obbCount > 0 && it.selected.isNotEmpty()
                 it.copy(
                     refusal = decision.reason,
                     warnings = emptyList(),
                     installFirst = false,
                     installBundleOnly = false,
-                    obbOffered = obbCount > 0 && it.selected.isNotEmpty(),
+                    obbOffered = nextObbOffered,
+                    restoreObb = if (nextObbOffered) preferredRestoreObb else it.restoreObb,
                 )
             }
         }

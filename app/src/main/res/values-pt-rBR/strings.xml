@@ -583,6 +583,7 @@
     <string name="restore_cancelled">O Thor não executou esta restauração — a tarefa que estava à frente na fila falhou, então ela foi cancelada antes de começar. Nada foi alterado. Tente novamente.</string>
     <string name="restore_cancelled_after_start">Esta restauração foi cancelada depois de já ter começado.</string>
     <string name="restore_interrupted">A restauração de %1$s não terminou. Os dados desse aplicativo podem estar incompletos — restaurar novamente é a solução.</string>
+    <string name="restore_interrupted_install_only">A instalação de %1$s não terminou. O pacote ainda pode ter sido instalado — verifique o aplicativo antes de tentar novamente.</string>
     <string name="restore_refused_signer_mismatch">Este backup foi feito a partir de um aplicativo assinado por outro desenvolvedor. Restaurá-lo entregaria a um aplicativo os dados de outro, por isso o Thor não faz isso.</string>
     <string name="restore_refused_signer_unverifiable">O Thor não conseguiu ler a assinatura do aplicativo instalado, por isso não pode verificar se este backup pertence a ele.</string>
     <string name="restore_refused_app_absent">Este aplicativo não está instalado e este backup não contém nenhum instalador com o qual adicioná-lo.</string>

@@ -221,6 +221,7 @@
     -->
     <string name="restore_cancelled_after_start">أُلغيت هذه الاستعادة بعد أن كانت قد بدأت بالفعل.</string>
     <string name="restore_interrupted">لم تكتمل استعادة %1$s. قد تكون بيانات ذلك التطبيق ناقصة — والحل هو استعادته من جديد.</string>
+    <string name="restore_interrupted_install_only">لم يكتمل تثبيت %1$s. ربما تم تثبيت الحزمة رغم ذلك — تحقق من التطبيق قبل المحاولة مرة أخرى.</string>
     <string name="restore_interrupted_dismiss">حسنًا</string>
     <!--
       The outcome card's dismiss, split out from restore_interrupted_dismiss above. That one belongs to

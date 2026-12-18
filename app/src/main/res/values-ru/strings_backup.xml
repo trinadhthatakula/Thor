@@ -74,6 +74,7 @@
     <string name="restore_cancelled">Thor не запустил это восстановление — предыдущая задача в очереди завершилась с ошибкой, поэтому эта была отменена до запуска. Ничего не изменилось. Попробуйте снова.</string>
     <string name="restore_cancelled_after_start">Восстановление было отменено уже после запуска.</string>
     <string name="restore_interrupted">Восстановление %1$s не завершилось. Данные приложения могут быть неполными — повторное восстановление исправит это.</string>
+    <string name="restore_interrupted_install_only">Установка %1$s не завершилась. Пакет всё равно мог быть установлен — проверьте приложение перед повторной попыткой.</string>
     <string name="restore_interrupted_dismiss">Понятно</string>
     <string name="restore_outcome_dismiss">Понятно</string>
     <string name="restore_refused_signer_mismatch">Эта резервная копия создана для приложения с подписью другого разработчика. Восстановление передаст данные одного приложения другому, поэтому Thor отклонил операцию.</string>

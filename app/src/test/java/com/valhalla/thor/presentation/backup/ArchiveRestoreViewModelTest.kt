@@ -1758,6 +1758,42 @@ class ArchiveRestoreViewModelTest {
             assertEquals(true, vm.uiState.value.restoreObb)
         }
 
+    @Test
+    fun `deselecting all classes and reselecting CE preserves user restoreObb choice`() =
+        runTest(dispatcher) {
+            val withCeAndObb = header(
+                classes = listOf(DataClass.CE),
+                bundle = ArchiveBundleInfo(bytes = 100L, obbCapture = "present", obbCount = 2),
+            )
+            val vm = viewModel(
+                head = withCeAndObb,
+                vaultStore = FakeVaultStore(null),
+            )
+
+            vm.open(URI)
+            testScheduler.advanceUntilIdle()
+            vm.submitPassphrase(passphrase.toCharArray())
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(true, vm.uiState.value.obbOffered)
+            assertEquals(true, vm.uiState.value.restoreObb)
+
+            vm.setRestoreObb(false)
+            assertEquals(false, vm.uiState.value.restoreObb)
+
+            // Deselect CE -> refused as NOTHING_SELECTED, hides checkbox without resetting restoreObb
+            vm.toggleClass(DataClass.CE)
+            assertEquals(ArchiveRestoreRefusal.NOTHING_SELECTED, vm.uiState.value.refusal)
+            assertEquals(false, vm.uiState.value.obbOffered)
+            assertEquals(false, vm.uiState.value.restoreObb)
+
+            // Reselect CE -> returns to data restore and preserves user's restoreObb=false choice
+            vm.toggleClass(DataClass.CE)
+            assertNull(vm.uiState.value.refusal)
+            assertEquals(true, vm.uiState.value.obbOffered)
+            assertEquals(false, vm.uiState.value.restoreObb)
+        }
+
     private fun archiveRestoreViewModelSource(): String {
         var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
         while (directory != null) {

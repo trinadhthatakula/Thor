@@ -276,8 +276,16 @@ private fun RestoreSheetBody(
             ) {
                 Text(
                     // §8.5, in the words the spec uses: the user is told the data may be incomplete
-                    // rather than discovering it when the app crashes.
-                    text = stringResource(R.string.restore_interrupted, crumb.appLabel),
+                    // rather than discovering it when the app crashes — or, for installer-only
+                    // restores, to verify the installed app rather than re-running a privileged install.
+                    text = stringResource(
+                        if (crumb.includesPrivateData) {
+                            R.string.restore_interrupted
+                        } else {
+                            R.string.restore_interrupted_install_only
+                        },
+                        crumb.appLabel,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
