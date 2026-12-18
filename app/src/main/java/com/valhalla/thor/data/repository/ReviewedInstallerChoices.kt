@@ -15,7 +15,7 @@ import com.valhalla.thor.domain.model.ShellCommandTimedOut
 internal object ReviewedInstallerChoices {
     private class Choice(val app: String, val installer: String, val stampBefore: Long?)
     private val active = mutableSetOf<Choice>()
-    private val completed = LruCache<String, Pair<Choice, Long>>(64)
+    private val completed = LruCache<String, Pair<Choice, Long>>(2048)
 
     private fun readUpdateTime(pm: PackageManager, app: String): Long? = try {
         pm.getPackageInfo(app, 0).lastUpdateTime
@@ -39,6 +39,7 @@ internal object ReviewedInstallerChoices {
         options: InstallOptions,
         onSuccess: () -> Unit,
         fallbackInstaller: String = BuildConfig.APPLICATION_ID,
+        isUnresolved: (T) -> Boolean = { false },
         install: suspend (onCommitted: () -> Unit) -> T,
     ): T {
         val source = options.installer ?: return install(onSuccess)
@@ -54,6 +55,8 @@ internal object ReviewedInstallerChoices {
                 onSuccess()
                 val stamp = readUpdateTime(pm, app)
                 if (stamp != null) synchronized(this) { completed.put(app, choice to stamp) }
+            }.also { outcome ->
+                if (!confirmed && isUnresolved(outcome)) unresolved = true
             }
         } catch (failure: Throwable) {
             if (failure is InstallSessionUnresolved || failure is ShellCommandTimedOut) {

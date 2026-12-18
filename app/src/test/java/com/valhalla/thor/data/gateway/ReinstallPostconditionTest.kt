@@ -59,6 +59,21 @@ class ReinstallPostconditionTest {
     }
 
     @Test
+    fun `reinstall verifier honors custom expected installer when provided`() = runTest {
+        val verifier = ReinstallPostconditionVerifier(
+            RecordingReinstallStateReader(
+                ReinstallFinalState(
+                    installedForThorUser = true,
+                    installerPackageName = "org.fdroid.fdroid",
+                )
+            )
+        )
+
+        assertTrue(verifier.verify(PACKAGE, USER_ID, "org.fdroid.fdroid").isSuccess)
+        assertTrue(verifier.verify(PACKAGE, USER_ID).exceptionOrNull() is DomainReinstallPostconditionFailed)
+    }
+
+    @Test
     fun `exit zero with failed postcondition is failure`() = runTest {
         val commands = SuccessfulReinstallCommandExecutor()
         val verifier = ReinstallPostconditionVerifier(

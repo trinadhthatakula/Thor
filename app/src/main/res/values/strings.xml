@@ -29,7 +29,7 @@
     <string name="show_extensions_tile">Show Extensions Tile</string>
     <string name="show_extensions_tile_desc">Show Extensions on the home screen</string>
     <string name="auto_reinstall">Auto Reinstall Apps</string>
-    <string name="auto_reinstall_desc">Automatically preserve Google Play Store as the installer of record to enable background updates</string>
+    <string name="auto_reinstall_desc">Automatically preserve the selected installer of record (Google Play Store by default) to enable background updates</string>
     <string name="grant_all_permissions">Grant All Permissions on Install</string>
     <string name="grant_all_permissions_desc">Grant requested runtime permissions at installation using Root, Wanda or Shizuku. Off by default; you can change this for one install. Updates retain existing permission grants.</string>
     <string name="grant_all_permissions_install">Grant all requested permissions</string>
@@ -1132,4 +1132,8 @@
     <string name="install_profile_hint">Only eligible profiles appear here. Archives with game data install for the current user.</string>
     <string name="install_target_lost">The selected profile is unavailable for this APK. Review the destination again.</string>
     <string name="install_readback_failed">Android reported success, but Thor could not verify the package version in the selected profile.</string>
+    <string name="auto_reinstall_target_label">Preserving installer</string>
+    <string name="auto_reinstall_target_title">Auto Reinstall installer</string>
+    <string name="auto_reinstall_target_desc">Choose which installer Auto Reinstall Apps preserves. Google Play Store updates attribution directly under Root or Shizuku; other stores reinstall updated apps in the background.</string>
+    <string name="auto_reinstall_play_store">Google Play Store</string>
 </resources>

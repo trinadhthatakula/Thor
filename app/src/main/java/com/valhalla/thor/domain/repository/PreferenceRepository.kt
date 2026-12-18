@@ -164,6 +164,7 @@ interface PreferenceRepository {
     suspend fun setPreferredInstallerPackage(packageName: String?)
 
     suspend fun setAutoReinstallEnabled(enabled: Boolean)
+    suspend fun setAutoReinstallInstallerPackage(packageName: String?)
     suspend fun getInstallerArg(): String
 
     // --- Installing ---

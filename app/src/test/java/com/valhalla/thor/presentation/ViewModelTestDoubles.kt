@@ -854,6 +854,10 @@ class FakePreferenceRepository(
         write { it.copy(autoReinstallEnabled = enabled) }
     }
 
+    override suspend fun setAutoReinstallInstallerPackage(packageName: String?) {
+        write { it.copy(autoReinstallInstallerPackage = packageName?.takeUnless { pkg -> pkg == com.valhalla.thor.domain.model.Installers.PLAY_STORE }) }
+    }
+
     override suspend fun getInstallerArg(): String = ""
 
     override suspend fun setGrantAllPermissionsOnInstall(enabled: Boolean) {

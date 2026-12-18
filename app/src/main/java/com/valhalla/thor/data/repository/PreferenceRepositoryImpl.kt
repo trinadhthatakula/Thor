@@ -23,6 +23,7 @@ import com.valhalla.thor.domain.model.AppFilterPreferences
 import com.valhalla.thor.domain.model.AppGridDensity
 import com.valhalla.thor.domain.model.AppInfoActionId
 import com.valhalla.thor.domain.model.AppListType
+import com.valhalla.thor.domain.model.Installers
 import com.valhalla.thor.domain.model.DefaultTab
 import com.valhalla.thor.domain.model.NavigationBarPreferences
 import com.valhalla.thor.domain.model.FilterType
@@ -235,6 +236,7 @@ class PreferenceRepositoryImpl(
         // Auto Reinstall
         val PREFERRED_INSTALLER_PACKAGE = stringPreferencesKey("preferred_installer_package")
         val AUTO_REINSTALL_ENABLED = booleanPreferencesKey("auto_reinstall_enabled")
+        val AUTO_REINSTALL_INSTALLER_PACKAGE = stringPreferencesKey("auto_reinstall_installer_package")
 
         // Installing
         val GRANT_ALL_PERMISSIONS_ON_INSTALL =
@@ -511,9 +513,16 @@ class PreferenceRepositoryImpl(
         context.dataStore.guardedWrite(SETTINGS_STORE) { it[Keys.AUTO_REINSTALL_ENABLED] = enabled }
     }
 
-    override suspend fun getInstallerArg(): String {
-        return if (userPreferences.first().autoReinstallEnabled) " -i com.android.vending" else ""
+    override suspend fun setAutoReinstallInstallerPackage(packageName: String?) {
+        require(packageName == null || isUsablePackageName(packageName))
+        val stored = packageName?.takeUnless { it == Installers.PLAY_STORE }
+        context.dataStore.guardedWrite(SETTINGS_STORE) { prefs ->
+            if (stored == null) prefs.remove(Keys.AUTO_REINSTALL_INSTALLER_PACKAGE)
+            else prefs[Keys.AUTO_REINSTALL_INSTALLER_PACKAGE] = stored
+        }
     }
+
+    override suspend fun getInstallerArg(): String = installerArgFor(userPreferences.first())
 
     override suspend fun setGrantAllPermissionsOnInstall(enabled: Boolean) {
         context.dataStore.guardedWrite(SETTINGS_STORE) {
@@ -909,6 +918,9 @@ internal fun Preferences.toUserPreferences(
         extensionConsentAccepted = prefs[Keys.EXTENSION_CONSENT_ACCEPTED] ?: false,
         preferredInstallerPackage = prefs[Keys.PREFERRED_INSTALLER_PACKAGE]?.takeIf(::isUsablePackageName),
         autoReinstallEnabled = prefs[Keys.AUTO_REINSTALL_ENABLED] ?: false,
+        autoReinstallInstallerPackage = prefs[Keys.AUTO_REINSTALL_INSTALLER_PACKAGE]
+            ?.takeIf(::isUsablePackageName)
+            ?.takeUnless { it == Installers.PLAY_STORE },
         grantAllPermissionsOnInstall = prefs[Keys.GRANT_ALL_PERMISSIONS_ON_INSTALL] ?: false,
         allowLegacyApkInstall = prefs[Keys.ALLOW_LEGACY_APK_INSTALL] ?: false,
         exportDirUri = prefs[Keys.EXPORT_DIR_URI],
@@ -930,3 +942,6 @@ internal fun Preferences.toUserPreferences(
         ),
     )
 }
+
+internal fun installerArgFor(prefs: UserPreferences): String =
+    if (!prefs.autoReinstallEnabled) "" else " -i ${prefs.autoReinstallInstallerPackage ?: Installers.PLAY_STORE}"

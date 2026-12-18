@@ -559,17 +559,13 @@ fun SettingsCategoryScreen(
                         highlighted = lit,
                         onSelect = viewModel::setPreferredInstallerPackage,
                     )
-                    SettingsRowId.AUTO_REINSTALL -> SettingsSwitchRow(
-                        icon = R.drawable.settings_backup_restore,
-                        title = stringResource(R.string.auto_reinstall),
-                        subtitle = stringResource(
-                            if (state.canFixStore) R.string.auto_reinstall_desc
-                            else R.string.setting_requires_root_or_shizuku
-                        ),
+                    SettingsRowId.AUTO_REINSTALL -> AutoReinstallRow(
                         checked = prefs.autoReinstallEnabled,
                         enabled = state.canFixStore,
+                        selectedInstallerPackage = prefs.autoReinstallInstallerPackage,
                         highlighted = lit,
-                        onCheckedChange = { viewModel.setAutoReinstallEnabled(it) }
+                        onCheckedChange = viewModel::setAutoReinstallEnabled,
+                        onSelectInstaller = viewModel::setAutoReinstallInstallerPackage,
                     )
 
                     // Install-time grants need Root or Shizuku. Device-owner policy grants

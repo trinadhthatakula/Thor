@@ -37,7 +37,7 @@
     <string name="show_extensions_tile">Mostrar o bloco de extensões</string>
     <string name="show_extensions_tile_desc">Mostrar Extensões na tela inicial</string>
     <string name="auto_reinstall">Reinstalar aplicativos automaticamente</string>
-    <string name="auto_reinstall_desc">Preservar automaticamente a Google Play Store como instalador registrado, para permitir atualizações em segundo plano</string>
+    <string name="auto_reinstall_desc">Preservar automaticamente o instalador selecionado como instalador registrado (Google Play Store por padrão), para permitir atualizações em segundo plano</string>
     <string name="grant_all_permissions">Conceder todas as permissões ao instalar</string>
     <string name="grant_all_permissions_desc">Conceder as permissões de execução solicitadas durante a instalação com Root, Wanda ou Shizuku. Desativado por padrão; você pode alterar isso para uma única instalação. As atualizações mantêm as permissões já concedidas.</string>
     <string name="grant_all_permissions_install">Conceder todas as permissões solicitadas</string>
@@ -940,4 +940,8 @@
     <string name="install_profile_hint">Só aparecem perfis disponíveis. Os arquivos com dados de jogos são instalados para o usuário atual.</string>
     <string name="install_target_lost">O perfil selecionado está indisponível para este APK. Confira o destino.</string>
     <string name="install_readback_failed">O Android informou sucesso, mas o Thor não conseguiu verificar a versão do pacote no perfil selecionado.</string>
+    <string name="auto_reinstall_target_label">Instalador preservado</string>
+    <string name="auto_reinstall_target_title">Instalador da reinstalação automática</string>
+    <string name="auto_reinstall_target_desc">Escolha qual instalador a reinstalação automática preserva. A Google Play Store atualiza a atribuição diretamente com Root ou Shizuku; outras lojas reinstalam os aplicativos atualizados em segundo plano.</string>
+    <string name="auto_reinstall_play_store">Google Play Store</string>
 </resources>

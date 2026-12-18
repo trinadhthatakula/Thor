@@ -99,7 +99,7 @@ internal fun SettingsIconBox(
  * arrival (see `SettingsCategoryScreen`) and a colour that simply vanishes reads as a glitch.
  */
 @Composable
-private fun rowContainerColor(highlighted: Boolean) = animateColorAsState(
+internal fun rowContainerColor(highlighted: Boolean) = animateColorAsState(
     targetValue = if (highlighted) MaterialTheme.colorScheme.secondaryContainer
     else MaterialTheme.colorScheme.surfaceContainerLow,
     label = "settingsRowContainer"
@@ -287,7 +287,7 @@ internal fun SettingsPickerRow(
 
 /** Compact by default; consent-affecting settings can keep their complete label visible. */
 @Composable
-private fun RowTitle(title: String, maxLines: Int = 1) {
+internal fun RowTitle(title: String, maxLines: Int = 1) {
     Text(
         title,
         // Expanded copy uses the whole text column, with consistent rendered/semantic bounds.
@@ -301,7 +301,7 @@ private fun RowTitle(title: String, maxLines: Int = 1) {
 
 /** Two lines by default, with an explicit allowance for a complete security description. */
 @Composable
-private fun RowSubtitle(subtitle: String, maxLines: Int = 2) {
+internal fun RowSubtitle(subtitle: String, maxLines: Int = 2) {
     Text(
         subtitle,
         modifier = if (maxLines == Int.MAX_VALUE) Modifier.fillMaxWidth() else Modifier,

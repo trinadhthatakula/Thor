@@ -281,6 +281,10 @@ class SettingsViewModel(
         viewModelScope.launch { preferenceRepository.setAutoReinstallEnabled(enabled) }
     }
 
+    fun setAutoReinstallInstallerPackage(packageName: String?) {
+        viewModelScope.launch { preferenceRepository.setAutoReinstallInstallerPackage(packageName) }
+    }
+
     fun setGrantAllPermissionsOnInstall(enabled: Boolean) {
         viewModelScope.launch { preferenceRepository.setGrantAllPermissionsOnInstall(enabled) }
     }

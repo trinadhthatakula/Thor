@@ -109,4 +109,71 @@ class ReviewedInstallerChoicesTest {
 
         assertFalse(ReviewedInstallerChoices.appliesTo(app, pkg))
     }
+
+    @Test
+    fun unresolvedResultValueWithCommittedPackageRemainsProtected() = runTest {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val pm = app.packageManager
+        val pkg = "com.example.choice.result.timeout"
+        val playOptions = InstallOptions(installer = InstallerSource("com.android.vending", "com.android.vending"))
+        shadowOf(pm).installPackage(PackageInfo().apply {
+            packageName = pkg
+            lastUpdateTime = 1_000L
+        })
+
+        val outcome = ReviewedInstallerChoices.duringInstall(
+            pm = pm,
+            app = pkg,
+            options = playOptions,
+            onSuccess = {},
+            fallbackInstaller = app.packageName,
+            isUnresolved = { it.exceptionOrNull() is ShellCommandTimedOut },
+        ) { _ ->
+            shadowOf(pm).installPackage(PackageInfo().apply {
+                packageName = pkg
+                lastUpdateTime = 2_000L
+            })
+            shadowOf(pm).setInstallSourceInfo(pkg, "com.android.vending", "com.android.vending")
+            Result.failure<Unit>(ShellCommandTimedOut(PrivilegeCommandClass("reinstall")))
+        }
+
+        assertTrue(outcome.isFailure)
+        assertTrue(ReviewedInstallerChoices.appliesTo(app, pkg))
+    }
+
+    @Test
+    fun retainsMoreThan64CompletedChoicesDuringBulkSweep() = runTest {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val pm = app.packageManager
+        val playOptions = InstallOptions(installer = InstallerSource("com.android.vending", "com.android.vending"))
+        val total = 100
+        val packages = (1..total).map { "com.example.choice.bulk.$it" }
+
+        packages.forEachIndexed { index, pkg ->
+            shadowOf(pm).installPackage(PackageInfo().apply {
+                packageName = pkg
+                lastUpdateTime = 1_000L + index
+            })
+            ReviewedInstallerChoices.duringInstall(
+                pm = pm,
+                app = pkg,
+                options = playOptions,
+                onSuccess = {},
+                fallbackInstaller = app.packageName,
+            ) { onCommitted ->
+                shadowOf(pm).installPackage(PackageInfo().apply {
+                    packageName = pkg
+                    lastUpdateTime = 5_000L + index
+                })
+                shadowOf(pm).setInstallSourceInfo(pkg, "com.android.vending", "com.android.vending")
+                onCommitted()
+            }
+        }
+
+        assertTrue(
+            "Earliest package in a $total-package sweep must still be protected",
+            ReviewedInstallerChoices.appliesTo(app, packages.first()),
+        )
+        assertTrue(ReviewedInstallerChoices.appliesTo(app, packages.last()))
+    }
 }
