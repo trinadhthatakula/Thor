@@ -350,6 +350,7 @@ private fun RestoreSheetBody(
                 }
             }
 
+            val bundleObbCount = header.appBundle?.obbCount ?: 0
             if (state.installFirst) {
                 Text(
                     // §8.1 is explicit that this is not a refusal, so it is stated as a plan rather
@@ -363,7 +364,15 @@ private fun RestoreSheetBody(
                 )
             } else if (state.installBundleOnly) {
                 Text(
-                    text = stringResource(R.string.restore_installer_only_present),
+                    text = if (bundleObbCount > 0) {
+                        pluralStringResource(
+                            R.plurals.restore_installer_only_present_with_obb,
+                            bundleObbCount,
+                            bundleObbCount,
+                        )
+                    } else {
+                        stringResource(R.string.restore_installer_only_present)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -486,8 +495,12 @@ private fun RestoreSheetBody(
                     // "Replaces", not "restores", when data classes are selected. When only the
                     // installer is being applied, no data class is deleted or overwritten.
                     label = stringResource(
-                        if (state.selected.isEmpty()) R.string.restore_confirm_install_only
-                        else R.string.restore_confirm_replace
+                        when {
+                            state.selected.isEmpty() && bundleObbCount > 0 ->
+                                R.string.restore_confirm_install_only_with_obb
+                            state.selected.isEmpty() -> R.string.restore_confirm_install_only
+                            else -> R.string.restore_confirm_replace
+                        }
                     ),
                     detail = null,
                     onCheckedChange = viewModel::setConfirmed

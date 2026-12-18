@@ -330,7 +330,12 @@
     <string name="restore_installer_only_absent">This app is not installed, and this archive has only an APK bundle (no app data saved). Continuing will install the app.</string>
     <string name="restore_installer_only_present">This archive has only an APK bundle — no app data was saved. Continuing will install the bundled APK without touching existing app data.</string>
     <string name="restore_installer_only_notice">This archive contains only an APK bundle with no saved app data.</string>
+    <plurals name="restore_installer_only_present_with_obb">
+        <item quantity="one">This archive has an APK bundle and %1$d game data (OBB) file — no private app data was saved. Continuing will install the bundled APK and place its game data without touching private app data.</item>
+        <item quantity="other">This archive has an APK bundle and %1$d game data (OBB) files — no private app data was saved. Continuing will install the bundled APK and place its game data without touching private app data.</item>
+    </plurals>
     <string name="restore_confirm_install_only">I understand this installs the bundled APK from this archive.</string>
+    <string name="restore_confirm_install_only_with_obb">I understand this installs the bundled APK and places its game data (OBB), replacing any existing OBB files.</string>
     <string name="backup_done_warnings">Saved with notices:</string>
     <string name="restore_unlocked_manual">Passphrase verified.</string>
 </resources>

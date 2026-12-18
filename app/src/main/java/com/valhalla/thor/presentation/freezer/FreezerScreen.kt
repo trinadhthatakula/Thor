@@ -231,8 +231,14 @@ internal fun CurrentUserFreezerScreen(
         deriveFreezerDisplayState(state)
     }
 
-    LaunchedEffect(state.isLoading, state.hasShownDisabledAppsPrompt, display.disabledAppsNotInFreezer) {
+    LaunchedEffect(
+        state.isLoading,
+        state.hasShownDisabledAppsPrompt,
+        display.disabledAppsNotInFreezer,
+        activeOverlay,
+    ) {
         if (!state.isLoading && !state.hasShownDisabledAppsPrompt && !hasCheckedAutoPrompt &&
+            activeOverlay == FreezerSheetOverlay.None &&
             display.disabledAppsNotInFreezer.isNotEmpty()
         ) {
             activeOverlay = FreezerSheetOverlay.ImportDisabled

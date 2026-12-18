@@ -1183,7 +1183,8 @@
     <string name="launch_recovery_state_enabled">تعذر تشغيل %1$s رغم أن Thor فعّله. هل تريد تجميده مرة أخرى؟</string>
     <string name="launch_recovery_state_unsuspended">تعذر تشغيل %1$s رغم أن Thor ألغى تعليقه. هل تريد تعليقه مرة أخرى؟</string>
     <string name="launch_recovery_restore_action">استعادة التقييد</string>
-    <string name="launch_recovery_keep_active">إبقاؤه نشطًا</string>
+    <string name="launch_recovery_keep_active">إبقاؤه مفعّلًا</string>
+    <string name="launch_recovery_target_changed">تغيّر %1$s أو أُزيل بعد التشغيل، لذا تركه Thor دون تغيير.</string>
     <string name="suspend_system_app_title">تعليق تطبيق النظام؟</string>
     <string name="suspend_system_app_desc">يؤدي تعليق تطبيق نظام إلى تقييد نشاطه في الخلفية ومنع تشغيله. هل تريد المتابعة؟</string>
     <string name="suspend_blocked">تم حظر التعليق</string>

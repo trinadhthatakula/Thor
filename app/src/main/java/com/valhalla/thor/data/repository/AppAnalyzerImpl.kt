@@ -250,7 +250,14 @@ internal class AppAnalyzerImpl(
                 ?: return Result.failure(
                     Exception("Failed to parse APK manifest. The file might be corrupted or encrypted.")
                 )
-            return Result.success(metadataFrom(archiveInfo, bundleFile, iconBytes = null))
+            return Result.success(
+                metadataFrom(
+                    archiveInfo = archiveInfo,
+                    tempFile = bundleFile,
+                    iconBytes = null,
+                    monolithic = true,
+                )
+            )
         }
 
         // Phase 3: Sidecar-metadata hint. The XAPK manifest.json / APKMirror

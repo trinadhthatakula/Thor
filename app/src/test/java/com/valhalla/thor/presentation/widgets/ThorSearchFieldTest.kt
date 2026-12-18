@@ -116,4 +116,37 @@ class ThorSearchFieldTest {
         assertTrue(second.contains("work"))
         assertTrue(first != second)
     }
+
+    @Test
+    fun appSearchBarEnablesBackClearImmediatelyBeforeUpstreamQueryEchoes() {
+        var latestQuery = ""
+        val dispatcherOwner = androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+
+        rule.setContent {
+            val owner = dispatcherOwner.current!!
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column {
+                    AppSearchBar(
+                        query = "",
+                        onQueryChange = { latestQuery = it },
+                    )
+                    androidx.compose.material3.Button(onClick = {
+                        owner.onBackPressedDispatcher.onBackPressed()
+                    }) {
+                        androidx.compose.material3.Text("Dispatch Back")
+                    }
+                }
+            }
+        }
+
+        rule.onNode(hasSetTextAction()).performTextInput("a")
+        rule.waitForIdle()
+        assertEquals("a", latestQuery)
+
+        // Upstream `query` is still "", yet BackHandler is already enabled from typed input.
+        rule.onNodeWithText("Dispatch Back").performClick()
+        rule.waitForIdle()
+        assertEquals("", latestQuery)
+        rule.onNodeWithText("Search apps…").assertExists()
+    }
 }

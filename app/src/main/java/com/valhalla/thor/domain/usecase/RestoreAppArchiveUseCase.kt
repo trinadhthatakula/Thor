@@ -223,13 +223,30 @@ internal class RestoreAppArchiveUseCase(
 
         // §8.5's marker, written once at whichever irreversible step comes first.
         var breadcrumbWritten = false
+        var priorForeignBreadcrumb: com.valhalla.thor.domain.repository.ArchiveBreadcrumb? = null
         suspend fun markRestoreStarted() {
             if (breadcrumbWritten) return
+            priorForeignBreadcrumb = runCatching { breadcrumbs.read() }
+                .getOrNull()
+                ?.takeIf { it.packageName != pkg }
             breadcrumbWritten = true
             if (!breadcrumbs.write(pkg, appLabel)) {
+                priorForeignBreadcrumb = null
                 Logger.e(TAG, "the restore breadcrumb could not be written; proceeding without it")
                 warnings += "Thor could not record that this restore started, " +
                     "so it will not be able to report it if the restore is interrupted"
+            }
+        }
+
+        suspend fun clearOwnedBreadcrumb() {
+            if (!breadcrumbWritten) return
+            val foreign = priorForeignBreadcrumb
+            if (foreign != null) {
+                if (!breadcrumbs.write(foreign.packageName, foreign.appLabel)) {
+                    Logger.e(TAG, "could not restore prior breadcrumb for ${foreign.packageName}")
+                }
+            } else {
+                breadcrumbs.clear()
             }
         }
 
@@ -251,7 +268,7 @@ internal class RestoreAppArchiveUseCase(
             classPossiblyCleared: DataClass? = null,
         ): ArchiveRestoreOutcome.Failed {
             val rollbackClean = rollbackIfNeeded()
-            if (!keepBreadcrumb && breadcrumbWritten) breadcrumbs.clear()
+            if (!keepBreadcrumb) clearOwnedBreadcrumb()
             val reportedReason = if (rollbackClean) reason else "$reason. $ROLLBACK_FAILURE_WARNING"
             return ArchiveRestoreOutcome.Failed(
                 reportedReason,
@@ -292,9 +309,7 @@ internal class RestoreAppArchiveUseCase(
                         "its game data too, so it was not left out"
                 }
                 onProgress(ThorJobProgress(ThorJobStage.INSTALLING, appLabel))
-                if (installFirst) {
-                    markRestoreStarted()
-                }
+                markRestoreStarted()
                 Logger.i(TAG, "Installing archive bundle package=$pkg")
                 val installResult = installer.installBundle(
                     bundle!!,
@@ -324,7 +339,7 @@ internal class RestoreAppArchiveUseCase(
                         Logger.e(TAG, "Bundle install was unconfirmed")
                         return failRestore(
                             "Thor could not confirm $appLabel finished installing, so it wrote no data",
-                            keepBreadcrumb = installFirst,
+                            keepBreadcrumb = shouldInstallBundle,
                         )
                     }
                 }
@@ -343,7 +358,7 @@ internal class RestoreAppArchiveUseCase(
 
             if (classes.isEmpty()) {
                 onProgress(ThorJobProgress(ThorJobStage.FINISHING, appLabel, 0L, 0L))
-                breadcrumbs.clear()
+                clearOwnedBreadcrumb()
                 rollbackReceipt = null
                 Logger.i(TAG, "Installer-only restore completed without touching app data")
                 return ArchiveRestoreOutcome.Completed(emptyList(), warnings, obb = null)
@@ -421,14 +436,14 @@ internal class RestoreAppArchiveUseCase(
                     warnings += "the game data could not be placed: ${placement.reason}"
                 }
                 gateway.forceStop(pkg)
-                breadcrumbs.clear()
+                clearOwnedBreadcrumb()
                 rollbackReceipt = null
                 return ArchiveRestoreOutcome.Completed(restored, warnings, placement)
             }
 
             onProgress(ThorJobProgress(ThorJobStage.FINISHING, appLabel, totalBytes, totalBytes))
             gateway.forceStop(pkg)
-            breadcrumbs.clear()
+            clearOwnedBreadcrumb()
             rollbackReceipt = null
             Logger.i(TAG, "Restore completed successfully: classesRestored=$restored, warnings=$warnings")
             return ArchiveRestoreOutcome.Completed(restored, warnings, obb = null)

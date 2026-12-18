@@ -1683,6 +1683,53 @@ class RestoreAppArchiveUseCaseTest {
         val completed = outcome as ArchiveRestoreOutcome.Completed
         assertEquals(emptyList<DataClass>(), completed.classesRestored)
         assertEquals(listOf("install"), calls)
+        assertNull(crumbs.current)
+        assertEquals(listOf("write", "clear"), crumbs.history)
+    }
+
+    @Test
+    fun `installer-only restore preserves another app's unacknowledged breadcrumb`() = runTest {
+        val (header, source) = archive(emptyList(), withBundle = true)
+        val other = ArchiveBreadcrumb("com.example.other", "Other App", startedAt = 42L)
+        val crumbs = RecordingBreadcrumbs().apply { current = other }
+
+        val outcome = useCase(FakeGateway(), FakeInstaller(calls = calls), crumbs)(
+            source = source,
+            header = header,
+            key = key,
+            classes = emptyList(),
+            installFirst = false,
+            installBundleOnly = true,
+            restoreObb = false,
+        )
+
+        assertTrue(outcome is ArchiveRestoreOutcome.Completed)
+        assertEquals("com.example.other", crumbs.current?.packageName)
+        assertEquals("Other App", crumbs.current?.appLabel)
+    }
+
+    @Test
+    fun `unconfirmed installer-only restore keeps its interruption breadcrumb`() = runTest {
+        val (header, source) = archive(emptyList(), withBundle = true)
+        val crumbs = RecordingBreadcrumbs()
+
+        val outcome = useCase(
+            FakeGateway(),
+            FakeInstaller(outcome = ArchiveInstallOutcome.Unconfirmed, calls = calls),
+            crumbs,
+        )(
+            source = source,
+            header = header,
+            key = key,
+            classes = emptyList(),
+            installFirst = false,
+            installBundleOnly = true,
+            restoreObb = false,
+            appLabel = "Example",
+        )
+
+        assertTrue(outcome is ArchiveRestoreOutcome.Failed)
+        assertEquals("com.example.app", crumbs.current?.packageName)
     }
 
     private companion object {

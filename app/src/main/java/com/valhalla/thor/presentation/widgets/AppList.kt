@@ -507,13 +507,15 @@ internal fun AppSearchBar(
     resetKey: Any? = Unit,
 ) {
     var clearTrigger by remember { mutableIntStateOf(0) }
+    var hasInputText by remember(resetKey) { mutableStateOf(query.isNotEmpty()) }
 
     val keyboardController = LocalSoftwareKeyboardController.current
     val isImeVisible = WindowInsets.isImeVisible
 
-    BackHandler(enabled = isImeVisible || query.isNotEmpty()) {
+    BackHandler(enabled = isImeVisible || hasInputText || query.isNotEmpty()) {
         if (isImeVisible) keyboardController?.hide()
         else {
+            hasInputText = false
             clearTrigger++
             onQueryChange("")
         }
@@ -528,7 +530,10 @@ internal fun AppSearchBar(
     ) {
         ThorSearchField(
             query = query,
-            onQueryChange = onQueryChange,
+            onQueryChange = { updated ->
+                hasInputText = updated.isNotEmpty()
+                onQueryChange(updated)
+            },
             placeholder = stringResource(R.string.search_apps),
             onSearch = { keyboardController?.hide() },
             modifier = Modifier.weight(1f),

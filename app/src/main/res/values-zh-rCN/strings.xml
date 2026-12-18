@@ -1065,6 +1065,7 @@
     <string name="launch_recovery_state_unsuspended">尽管 Thor 已取消暂停 %1$s，仍无法启动。是否重新暂停？</string>
     <string name="launch_recovery_restore_action">恢复限制</string>
     <string name="launch_recovery_keep_active">保持启用</string>
+    <string name="launch_recovery_target_changed">启动后 %1$s 已被更改或移除，Thor 未作修改。</string>
     <string name="suspend_system_app_title">暂停系统应用？</string>
     <string name="suspend_system_app_desc">暂停系统应用会限制其后台活动并阻止启动。是否继续？</string>
     <string name="suspend_blocked">已阻止暂停</string>

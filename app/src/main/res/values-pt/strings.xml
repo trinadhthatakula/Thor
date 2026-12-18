@@ -1135,7 +1135,8 @@
     <string name="launch_recovery_state_enabled">Não foi possível iniciar %1$s, mesmo após o Thor a ter ativado. Congelar novamente?</string>
     <string name="launch_recovery_state_unsuspended">Não foi possível iniciar %1$s, mesmo após o Thor ter levantado a suspensão. Suspender novamente?</string>
     <string name="launch_recovery_restore_action">Restaurar restrição</string>
-    <string name="launch_recovery_keep_active">Manter ativa</string>
+    <string name="launch_recovery_keep_active">Manter ativada</string>
+    <string name="launch_recovery_target_changed">%1$s mudou ou foi removida após iniciar, pelo que o Thor deixou-a intacta.</string>
     <string name="suspend_system_app_title">Suspender aplicação do sistema?</string>
     <string name="suspend_system_app_desc">Suspender uma aplicação do sistema restringe a sua atividade em segundo plano e impede o seu arranque. Continuar?</string>
     <string name="suspend_blocked">Suspensão bloqueada</string>

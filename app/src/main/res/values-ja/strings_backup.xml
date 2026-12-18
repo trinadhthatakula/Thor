@@ -129,7 +129,11 @@
     <string name="restore_installer_only_absent">このアプリはインストールされておらず、このアーカイブには APK バンドルのみが含まれています（アプリデータは保存されていません）。続行するとアプリがインストールされます。</string>
     <string name="restore_installer_only_present">このアーカイブには APK バンドルのみが含まれており、アプリデータは保存されていません。続行すると既存のアプリデータを変更せずに同梱の APK をインストールします。</string>
     <string name="restore_installer_only_notice">このアーカイブには保存されたアプリデータがなく、APK バンドルのみが含まれています。</string>
+    <plurals name="restore_installer_only_present_with_obb">
+        <item quantity="other">このアーカイブには APK バンドルと %1$d 個のゲームデータ（OBB）が含まれており、プライベートアプリデータは保存されていません。続行するとプライベートアプリデータに触れずに同梱の APK とゲームデータを配置します。</item>
+    </plurals>
     <string name="restore_confirm_install_only">このアーカイブから同梱の APK をインストールすることを理解しました。</string>
+    <string name="restore_confirm_install_only_with_obb">同梱の APK をインストールし、ゲームデータ（OBB）を配置して既存の OBB ファイルを置き換えることを理解しました。</string>
     <string name="backup_done_warnings">注意事項付きで保存されました：</string>
     <string name="restore_unlocked_manual">パスフレーズを確認しました。</string>
 </resources>

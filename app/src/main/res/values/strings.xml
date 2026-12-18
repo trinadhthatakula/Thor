@@ -1140,7 +1140,8 @@
     <string name="launch_recovery_state_enabled">%1$s could not be launched, even though Thor enabled it. Freeze it again?</string>
     <string name="launch_recovery_state_unsuspended">%1$s could not be launched, even though Thor unsuspended it. Suspend it again?</string>
     <string name="launch_recovery_restore_action">Restore restriction</string>
-    <string name="launch_recovery_keep_active">Keep active</string>
+    <string name="launch_recovery_keep_active">Keep enabled</string>
+    <string name="launch_recovery_target_changed">%1$s changed or was removed after launching, so Thor left it untouched.</string>
     <string name="suspend_system_app_title">Suspend System App?</string>
     <string name="suspend_system_app_desc">Suspending a system app restricts its background activity and stops it from launching. Proceed?</string>
     <string name="suspend_blocked">Suspend Blocked</string>

@@ -926,6 +926,7 @@
     <string name="launch_recovery_state_unsuspended">Thor が一時停止を解除しましたが、%1$s を起動できませんでした。再度一時停止しますか？</string>
     <string name="launch_recovery_restore_action">制限を復元</string>
     <string name="launch_recovery_keep_active">有効のままにする</string>
+    <string name="launch_recovery_target_changed">起動後に %1$s が変更または削除されたため、Thor は変更を加えませんでした。</string>
     <string name="suspend_system_app_title">システムアプリを一時停止しますか？</string>
     <string name="suspend_system_app_desc">システムアプリを一時停止すると、バックグラウンド動作が制限され起動できなくなります。続行しますか？</string>
     <string name="suspend_blocked">一時停止がブロックされました</string>

@@ -1176,7 +1176,8 @@
     <string name="launch_recovery_state_enabled">Nie udało się uruchomić %1$s, mimo że Thor włączył aplikację. Zamrozić ją ponownie?</string>
     <string name="launch_recovery_state_unsuspended">Nie udało się uruchomić %1$s, mimo że Thor cofnął jej zawieszenie. Zawiesić ją ponownie?</string>
     <string name="launch_recovery_restore_action">Przywróć ograniczenie</string>
-    <string name="launch_recovery_keep_active">Pozostaw aktywną</string>
+    <string name="launch_recovery_keep_active">Pozostaw włączoną</string>
+    <string name="launch_recovery_target_changed">Aplikacja %1$s zmieniła się lub została usunięta po uruchomieniu, więc Thor pozostawił ją bez zmian.</string>
     <string name="suspend_system_app_title">Zawiesić aplikację systemową?</string>
     <string name="suspend_system_app_desc">Zawieszenie aplikacji systemowej ogranicza jej działanie w tle i blokuje uruchamianie. Kontynuować?</string>
     <string name="suspend_blocked">Zawieszenie zablokowane</string>

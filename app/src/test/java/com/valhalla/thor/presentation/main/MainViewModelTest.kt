@@ -1833,6 +1833,7 @@ class MainViewModelTest {
             enabled = false,
             isSuspended = true,
         )
+        appRepository.apps.value = listOf(restrictedApp)
 
         vm.onAppAction(AppClickAction.Launch(restrictedApp))
         advanceUntilIdle()
@@ -1857,6 +1858,49 @@ class MainViewModelTest {
             baseSystem.calls.contains("setAppSuspended:com.example.restricted:true"),
         )
         assertNull(vm.uiState.value.launchFailureRecovery)
+    }
+
+    @Test
+    fun `restoreLaunchRestriction refuses when target app changed or became BLOCKED`() = runTest {
+        val vm = viewModel(launchActivityChecker = { true })
+        val effects = effectsOf(vm)
+        val originalApp = userApp(
+            packageName = "com.example.mutable",
+            appName = "Mutable",
+            enabled = false,
+            lastUpdateTime = 100L,
+        )
+
+        // Case 1: target upgraded / replaced before recovery accepted
+        appRepository.apps.value = listOf(originalApp)
+        vm.onAppAction(AppClickAction.Launch(originalApp))
+        advanceUntilIdle()
+        vm.onLaunchFailed("com.example.mutable")
+        appRepository.apps.value = listOf(originalApp.copy(lastUpdateTime = 200L))
+        system.calls.clear()
+
+        vm.restoreLaunchRestriction()
+        advanceUntilIdle()
+        assertTrue(system.calls.none { it.startsWith("setAppDisabled") || it.startsWith("setAppSuspended") })
+
+        // Case 2: same target becomes BLOCKED before recovery accepted
+        val sysApp = com.valhalla.thor.presentation.systemApp(
+            packageName = "com.android.critical",
+            appName = "Critical",
+            recommendation = "Expert",
+            enabled = false,
+        )
+        appRepository.apps.value = listOf(sysApp)
+        vm.onAppAction(AppClickAction.Launch(sysApp))
+        advanceUntilIdle()
+        vm.onLaunchFailed("com.android.critical")
+        appRepository.apps.value = listOf(sysApp.copy(bloatRecommendation = "Unsafe"))
+        system.calls.clear()
+        effects.size // keep collector active
+
+        vm.restoreLaunchRestriction()
+        advanceUntilIdle()
+        assertTrue(system.calls.none { it.startsWith("setAppDisabled") || it.startsWith("setAppSuspended") })
     }
 
     @Test

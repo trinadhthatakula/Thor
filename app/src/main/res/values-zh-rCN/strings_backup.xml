@@ -316,7 +316,11 @@
     <string name="restore_installer_only_absent">此应用尚未安装，且此归档仅包含 APK 安装包（未保存应用数据）。继续将安装该应用。</string>
     <string name="restore_installer_only_present">此归档仅包含 APK 安装包——未保存应用数据。继续将安装其中的 APK，不会改动现有应用数据。</string>
     <string name="restore_installer_only_notice">此归档仅包含 APK 安装包，不含已保存的应用数据。</string>
+    <plurals name="restore_installer_only_present_with_obb">
+        <item quantity="other">此归档包含 APK 安装包和 %1$d 个游戏数据（OBB）文件——未保存应用私有数据。继续将安装 APK 并放置游戏数据，不会改动应用私有数据。</item>
+    </plurals>
     <string name="restore_confirm_install_only">我了解这将安装此归档中包含的 APK。</string>
+    <string name="restore_confirm_install_only_with_obb">我了解这将安装包含的 APK 并放置游戏数据（OBB），覆盖现有 OBB 文件。</string>
     <string name="backup_done_warnings">已保存（含提示）：</string>
     <string name="restore_unlocked_manual">口令已验证。</string>
 </resources>

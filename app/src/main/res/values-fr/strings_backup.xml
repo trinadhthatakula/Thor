@@ -323,7 +323,12 @@
     <string name="restore_installer_only_absent">Cette application n\'est pas installée et cette archive contient uniquement un paquet APK (aucune donnée sauvegardée). Continuer installera l\'application.</string>
     <string name="restore_installer_only_present">Cette archive contient uniquement un paquet APK — aucune donnée n\'a été sauvegardée. Continuer installera l\'APK inclus sans toucher aux données existantes.</string>
     <string name="restore_installer_only_notice">Cette archive contient uniquement un paquet APK sans aucune donnée d\'application sauvegardée.</string>
+    <plurals name="restore_installer_only_present_with_obb">
+        <item quantity="one">Cette archive contient un paquet APK et %1$d fichier de données de jeu (OBB) — aucune donnée privée n\'a été sauvegardée. Continuer installera l\'APK et placera ses données de jeu sans toucher aux données privées.</item>
+        <item quantity="other">Cette archive contient un paquet APK et %1$d fichiers de données de jeu (OBB) — aucune donnée privée n\'a été sauvegardée. Continuer installera l\'APK et placera ses données de jeu sans toucher aux données privées.</item>
+    </plurals>
     <string name="restore_confirm_install_only">Je comprends que cela installe l\'APK inclus dans cette archive.</string>
+    <string name="restore_confirm_install_only_with_obb">Je comprends que cela installe l\'APK inclus et place ses données de jeu (OBB), en remplaçant les fichiers OBB existants.</string>
     <string name="backup_done_warnings">Enregistrée avec des avertissements :</string>
     <string name="restore_unlocked_manual">Phrase secrète vérifiée.</string>
 </resources>

@@ -991,7 +991,8 @@
     <string name="launch_recovery_state_enabled">Не удалось запустить %1$s, хотя Thor включил его. Заморозить снова?</string>
     <string name="launch_recovery_state_unsuspended">Не удалось запустить %1$s, хотя Thor снял с него приостановку. Приостановить снова?</string>
     <string name="launch_recovery_restore_action">Восстановить ограничение</string>
-    <string name="launch_recovery_keep_active">Оставить активным</string>
+    <string name="launch_recovery_keep_active">Оставить включённым</string>
+    <string name="launch_recovery_target_changed">Приложение %1$s изменилось или было удалено после запуска, поэтому Thor оставил его без изменений.</string>
     <string name="suspend_system_app_title">Приостановить системное приложение?</string>
     <string name="suspend_system_app_desc">Приостановка системного приложения ограничивает его фоновую работу и запрещает запуск. Продолжить?</string>
     <string name="suspend_blocked">Приостановка заблокирована</string>

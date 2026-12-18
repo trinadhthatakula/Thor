@@ -33,6 +33,7 @@ import com.valhalla.thor.domain.model.fixStoreCandidates
 import com.valhalla.thor.domain.model.fixStoreRoute
 import com.valhalla.thor.domain.model.freezeTier
 import com.valhalla.thor.domain.model.isActive
+import com.valhalla.thor.domain.model.isBlockedFromFreeze
 import com.valhalla.thor.domain.model.isFrozen
 import com.valhalla.thor.domain.model.UserPreferences
 import com.valhalla.thor.domain.usecase.BackupRejection
@@ -224,6 +225,10 @@ data class LaunchFailureRecovery(
     val appName: String,
     val restoreDisable: Boolean,
     val restoreSuspend: Boolean,
+    val targetVersionCode: Long? = null,
+    val targetLastUpdateTime: Long? = null,
+    val targetFirstInstallTime: Long? = null,
+    val targetSourceDir: String? = null,
     val statusDetail: UiText? = null,
 )
 
@@ -769,6 +774,10 @@ class MainViewModel(
                                                 appName = app.appName ?: app.packageName,
                                                 restoreDisable = true,
                                                 restoreSuspend = false,
+                                                targetVersionCode = app.versionCode,
+                                                targetLastUpdateTime = app.lastUpdateTime,
+                                                targetFirstInstallTime = app.firstInstallTime,
+                                                targetSourceDir = app.sourceDir,
                                                 statusDetail = feedback,
                                             )
                                         )
@@ -782,6 +791,10 @@ class MainViewModel(
                                     appName = app.appName ?: app.packageName,
                                     restoreDisable = !app.enabled,
                                     restoreSuspend = wasSuspendedByThor,
+                                    targetVersionCode = app.versionCode,
+                                    targetLastUpdateTime = app.lastUpdateTime,
+                                    targetFirstInstallTime = app.firstInstallTime,
+                                    targetSourceDir = app.sourceDir,
                                 ).takeIf { it.restoreDisable || it.restoreSuspend }
                                 _effect.send(MainSideEffect.LaunchApp(app.packageName))
                             }
@@ -1492,6 +1505,25 @@ class MainViewModel(
         val recovery = _uiState.value.launchFailureRecovery ?: return
         _uiState.update { it.copy(launchFailureRecovery = null) }
         viewModelScope.launch {
+            val (userApps, systemApps) = getInstalledAppsUseCase().first()
+            val currentApp = (userApps + systemApps).firstOrNull { it.packageName == recovery.packageName }
+            val matchesTarget = currentApp != null &&
+                (recovery.targetVersionCode == null || currentApp.versionCode == recovery.targetVersionCode) &&
+                (recovery.targetLastUpdateTime == null || currentApp.lastUpdateTime == recovery.targetLastUpdateTime) &&
+                (recovery.targetFirstInstallTime == null || currentApp.firstInstallTime == recovery.targetFirstInstallTime) &&
+                (recovery.targetSourceDir == null || currentApp.sourceDir == recovery.targetSourceDir)
+            if (!matchesTarget) {
+                _effect.send(
+                    MainSideEffect.Message(
+                        UiText.StringResource(R.string.launch_recovery_target_changed, recovery.appName)
+                    )
+                )
+                return@launch
+            }
+            if (isBlockedFromFreeze(currentApp)) {
+                _effect.send(MainSideEffect.Message(UiText.StringResource(R.string.freeze_blocked)))
+                return@launch
+            }
             var error: Throwable? = null
             if (recovery.restoreDisable) {
                 val res = manageAppUseCase.setAppDisabled(recovery.packageName, true)

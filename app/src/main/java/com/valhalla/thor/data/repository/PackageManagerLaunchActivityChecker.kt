@@ -16,25 +16,32 @@ class PackageManagerLaunchActivityChecker(
 ) : LaunchActivityChecker {
 
     override fun hasLauncherActivity(packageName: String): Boolean {
-        val intent = Intent(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_LAUNCHER)
-            .setPackage(packageName)
         val flags = PackageManager.MATCH_DISABLED_COMPONENTS or
             PackageManager.MATCH_DIRECT_BOOT_AWARE or
-            PackageManager.MATCH_DIRECT_BOOT_UNAWARE
-        val matches = try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.packageManager.queryIntentActivities(
-                    intent,
-                    PackageManager.ResolveInfoFlags.of(flags.toLong()),
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                context.packageManager.queryIntentActivities(intent, flags)
+            PackageManager.MATCH_DIRECT_BOOT_UNAWARE or
+            PackageManager.MATCH_UNINSTALLED_PACKAGES
+        // Mirror PackageManager.getLaunchIntentForPackage category order (INFO first, then LAUNCHER).
+        for (category in listOf(Intent.CATEGORY_INFO, Intent.CATEGORY_LAUNCHER)) {
+            val intent = Intent(Intent.ACTION_MAIN)
+                .addCategory(category)
+                .setPackage(packageName)
+            val matches = try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    context.packageManager.queryIntentActivities(
+                        intent,
+                        PackageManager.ResolveInfoFlags.of(flags.toLong()),
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    context.packageManager.queryIntentActivities(intent, flags)
+                }
+            } catch (_: Exception) {
+                return false
             }
-        } catch (_: Exception) {
-            return false
+            if (matches.any { it.activityInfo?.enabled == true }) {
+                return true
+            }
         }
-        return matches.any { it.activityInfo?.enabled == true }
+        return false
     }
 }

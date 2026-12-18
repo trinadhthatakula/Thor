@@ -247,21 +247,18 @@ fun AppInfoSheet(
         val bottomInset = WindowInsets.safeDrawing.getBottom(density)
         var bodyTopInWindow by remember { mutableFloatStateOf(0f) }
         var actionsBottomInWindow by remember { mutableFloatStateOf(0f) }
-        LaunchedEffect(
-            actionsBottomInWindow,
-            windowHeight,
-            bottomInset,
-            sheetState.currentValue,
-        ) {
-            if (!autoExpandedForActions &&
-                windowHeight > 0 &&
-                actionsBottomInWindow > 0f &&
-                sheetState.currentValue == SheetValue.PartiallyExpanded &&
-                actionsBottomInWindow > (windowHeight - bottomInset)
-            ) {
-                autoExpandedForActions = true
-                sheetState.expand()
+        LaunchedEffect(sheetState, windowHeight, bottomInset) {
+            snapshotFlow {
+                Triple(actionsBottomInWindow, sheetState.currentValue, autoExpandedForActions)
+            }.first { (bottom, currentValue, alreadyExpanded) ->
+                !alreadyExpanded &&
+                    windowHeight > 0 &&
+                    bottom > 0f &&
+                    currentValue == SheetValue.PartiallyExpanded &&
+                    bottom > (windowHeight - bottomInset)
             }
+            sheetState.expand()
+            autoExpandedForActions = true
         }
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize().onGloballyPositioned {

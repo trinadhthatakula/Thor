@@ -319,7 +319,14 @@
     <string name="restore_installer_only_absent">Ta aplikacja nie jest zainstalowana, a to archiwum zawiera wyłącznie pakiet APK (bez danych aplikacji). Kontynuacja zainstaluje aplikację.</string>
     <string name="restore_installer_only_present">To archiwum zawiera wyłącznie pakiet APK — nie zapisano danych aplikacji. Kontynuacja zainstaluje dołączony APK bez naruszania obecnych danych.</string>
     <string name="restore_installer_only_notice">To archiwum zawiera wyłącznie pakiet APK bez zapisanych danych aplikacji.</string>
+    <plurals name="restore_installer_only_present_with_obb">
+        <item quantity="one">To archiwum zawiera pakiet APK i %1$d plik danych gry (OBB) — prywatne dane aplikacji nie zostały zapisane. Kontynuacja zainstaluje APK i umieści dane gry bez naruszania prywatnych danych.</item>
+        <item quantity="few">To archiwum zawiera pakiet APK i %1$d pliki danych gry (OBB) — prywatne dane aplikacji nie zostały zapisane. Kontynuacja zainstaluje APK i umieści dane gry bez naruszania prywatnych danych.</item>
+        <item quantity="many">To archiwum zawiera pakiet APK i %1$d plików danych gry (OBB) — prywatne dane aplikacji nie zostały zapisane. Kontynuacja zainstaluje APK i umieści dane gry bez naruszania prywatnych danych.</item>
+        <item quantity="other">To archiwum zawiera pakiet APK i %1$d pliku danych gry (OBB) — prywatne dane aplikacji nie zostały zapisane. Kontynuacja zainstaluje APK i umieści dane gry bez naruszania prywatnych danych.</item>
+    </plurals>
     <string name="restore_confirm_install_only">Rozumiem, że spowoduje to instalację pakietu APK z tego archiwum.</string>
+    <string name="restore_confirm_install_only_with_obb">Rozumiem, że spowoduje to instalację pakietu APK i umieszczenie danych gry (OBB), zastępując istniejące pliki OBB.</string>
     <string name="backup_done_warnings">Zapisano z uwagami:</string>
     <string name="restore_unlocked_manual">Hasło zweryfikowane.</string>
 </resources>

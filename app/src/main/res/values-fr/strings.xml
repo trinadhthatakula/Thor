@@ -1087,7 +1087,8 @@
     <string name="launch_recovery_state_enabled">Impossible de lancer %1$s, même si Thor l\'a activée. La geler à nouveau ?</string>
     <string name="launch_recovery_state_unsuspended">Impossible de lancer %1$s, même si Thor a levé sa suspension. La suspendre à nouveau ?</string>
     <string name="launch_recovery_restore_action">Restaurer la restriction</string>
-    <string name="launch_recovery_keep_active">Laisser active</string>
+    <string name="launch_recovery_keep_active">Laisser activée</string>
+    <string name="launch_recovery_target_changed">%1$s a changé ou a été supprimée après le lancement ; Thor ne l\'a pas modifiée.</string>
     <string name="suspend_system_app_title">Suspendre l\'application système ?</string>
     <string name="suspend_system_app_desc">Suspendre une application système restreint son activité en arrière-plan et empêche son lancement. Continuer ?</string>
     <string name="suspend_blocked">Suspension bloquée</string>
