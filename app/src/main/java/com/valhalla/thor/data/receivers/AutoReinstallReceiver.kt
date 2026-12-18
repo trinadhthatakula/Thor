@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import com.valhalla.thor.ThorApplication
@@ -54,7 +55,7 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
 
         private const val TAG = "AutoReinstallReceiver"
         private val PACKAGE_NAME_REGEX = Regex("^[a-zA-Z0-9._]+$")
-        private val refusedCustomReinstalls = ConcurrentHashMap<String, Long>()
+        internal val refusedCustomReinstalls = ConcurrentHashMap<String, Set<Long>>()
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -99,7 +100,9 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
                     } else {
                         val stamp = customReinstallCandidateStamp(context, packageName, targetInstaller)
                             ?: return@withTimeout
-                        if (refusedCustomReinstalls[packageName] == stamp) return@withTimeout
+                        if (isCustomReinstallRefused(refusedCustomReinstalls, packageName, targetInstaller, stamp)) {
+                            return@withTimeout
+                        }
                         (context.applicationContext as ThorApplication).launchInApplicationScope(Dispatchers.IO) {
                             runCustomAutoReinstall(context, packageName, targetInstaller, stamp)
                         }
@@ -125,31 +128,33 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
             val lease = operations.withPackageLease(
                 packageName,
                 PackageOperationOwner.REINSTALL,
-                PrivilegeExecutionTimeouts.SWEEP_ADMISSION,
+                PrivilegeExecutionTimeouts.SWEEP_COMMAND,
             ) {
                 val prefs = preferenceRepository.userPreferences.first()
                 if (!prefs.autoReinstallEnabled ||
                     (prefs.preferredInstallerPackage ?: Installers.PLAY_STORE) != targetInstaller ||
                     ReviewedInstallerChoices.appliesTo(context, packageName) ||
-                    refusedCustomReinstalls[packageName] == eventStamp ||
+                    isCustomReinstallRefused(refusedCustomReinstalls, packageName, targetInstaller, eventStamp) ||
                     customReinstallCandidateStamp(context, packageName, targetInstaller) != eventStamp
                 ) return@withPackageLease
 
-                val verified = preserveCustomInstaller(
+                val outcome = preserveCustomInstallerOutcome(
                     packageName = packageName,
                     userId = thorUserId,
                     targetInstaller = targetInstaller,
                     privilege = privilege,
                     currentInstaller = { context.packageManager.readInstallerOfRecord(packageName) },
                     execute = { command -> systemRepository.executeShellCommand(command) },
+                    allowTestOnly = isTestOnlyPackage(context, packageName),
                 )
-                if (verified) {
-                    refusedCustomReinstalls.remove(packageName)
-                } else {
-                    customReinstallCandidateStamp(context, packageName, targetInstaller)?.let {
-                        refusedCustomReinstalls[packageName] = it
-                    }
-                }
+                recordCustomReinstallResult(
+                    refusals = refusedCustomReinstalls,
+                    packageName = packageName,
+                    targetInstaller = targetInstaller,
+                    eventStamp = eventStamp,
+                    outcome = outcome,
+                    readCurrentStamp = { customReinstallCandidateStamp(context, packageName, targetInstaller) },
+                )
             }
             if (lease is PackageLeaseResult.Busy) Logger.w(TAG, "Package is busy: $packageName")
         } catch (cancel: CancellationException) {
@@ -159,6 +164,51 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
         }
     }
 
+}
+
+internal data class CustomInstallerPreserveOutcome(
+    val verified: Boolean,
+    val sessionCommitted: Boolean,
+)
+
+internal fun customReinstallRefusalKey(packageName: String, targetInstaller: String): String =
+    "$packageName|$targetInstaller"
+
+internal fun isCustomReinstallRefused(
+    refusals: Map<String, Set<Long>>,
+    packageName: String,
+    targetInstaller: String,
+    stamp: Long,
+): Boolean = refusals[customReinstallRefusalKey(packageName, targetInstaller)]?.contains(stamp) == true
+
+internal fun recordCustomReinstallResult(
+    refusals: MutableMap<String, Set<Long>>,
+    packageName: String,
+    targetInstaller: String,
+    eventStamp: Long,
+    outcome: CustomInstallerPreserveOutcome,
+    readCurrentStamp: () -> Long?,
+) {
+    val key = customReinstallRefusalKey(packageName, targetInstaller)
+    if (outcome.verified) {
+        refusals.remove(key)
+        return
+    }
+    val committedStamp = if (outcome.sessionCommitted) readCurrentStamp() else null
+    refusals[key] = buildSet {
+        add(eventStamp)
+        if (committedStamp != null) add(committedStamp)
+    }
+}
+
+@Suppress("DEPRECATION")
+internal fun isTestOnlyPackage(context: Context, packageName: String): Boolean = try {
+    val flags = context.packageManager.getPackageInfo(packageName, 0).applicationInfo?.flags ?: 0
+    (flags and ApplicationInfo.FLAG_TEST_ONLY) != 0
+} catch (_: PackageManager.NameNotFoundException) {
+    false
+} catch (_: SecurityException) {
+    false
 }
 
 internal fun customReinstallCandidateStamp(
@@ -182,16 +232,18 @@ internal fun reinstallExistingPackageSessionCommand(
     packageName: String,
     userId: Int,
     installerPackage: String,
+    allowTestOnly: Boolean = false,
 ): String {
     require(isUsablePackageName(packageName) && isUsablePackageName(installerPackage) && userId >= 0)
     val pkg = packageName.escapeForShell()
     val installer = installerPackage.escapeForShell()
+    val testOnlyFlag = if (allowTestOnly) " -t" else ""
     return """
         (
         case "${'$'}(id -u)" in 0|2000) ;; *) exit 1 ;; esac
         PATHS=${'$'}(pm path --user $userId $pkg) || exit 1
         [ -n "${'$'}PATHS" ] || exit 1
-        CREATE_OUT=${'$'}(pm install-create -r -i $installer --user $userId --install-reason 0 2>&1)
+        CREATE_OUT=${'$'}(pm install-create -r$testOnlyFlag -i $installer --user $userId --install-reason 0 2>&1)
         SID=${'$'}(printf '%s\n' "${'$'}CREATE_OUT" | sed -n 's/.*\[\([0-9]*\)\].*/\1/p')
         [ -n "${'$'}SID" ] || { printf '%s\n' "${'$'}CREATE_OUT" 1>&2; exit 1; }
         IDX=0
@@ -231,26 +283,57 @@ internal suspend fun preserveCustomInstaller(
     privilege: PrivilegeStateProvider,
     currentInstaller: () -> String?,
     execute: suspend (String) -> Result<Pair<Int, String?>>,
-): Boolean {
+    allowTestOnly: Boolean = false,
+): Boolean = preserveCustomInstallerOutcome(
+    packageName = packageName,
+    userId = userId,
+    targetInstaller = targetInstaller,
+    privilege = privilege,
+    currentInstaller = currentInstaller,
+    execute = execute,
+    allowTestOnly = allowTestOnly,
+).verified
+
+internal suspend fun preserveCustomInstallerOutcome(
+    packageName: String,
+    userId: Int,
+    targetInstaller: String,
+    privilege: PrivilegeStateProvider,
+    currentInstaller: () -> String?,
+    execute: suspend (String) -> Result<Pair<Int, String?>>,
+    allowTestOnly: Boolean = false,
+): CustomInstallerPreserveOutcome {
     require(isUsablePackageName(packageName) && isUsablePackageName(targetInstaller) && userId >= 0)
     val active = privilege.state.first { it.isReady }.active
-    if (active != PrivilegeMode.ROOT && active != PrivilegeMode.SHIZUKU) return false
-    if (currentInstaller() == targetInstaller) return true
+    if (active != PrivilegeMode.ROOT && active != PrivilegeMode.SHIZUKU) {
+        return CustomInstallerPreserveOutcome(verified = false, sessionCommitted = false)
+    }
+    if (currentInstaller() == targetInstaller) {
+        return CustomInstallerPreserveOutcome(verified = true, sessionCommitted = false)
+    }
 
-    val result = execute(reinstallExistingPackageSessionCommand(packageName, userId, targetInstaller))
+    val result = execute(
+        reinstallExistingPackageSessionCommand(
+            packageName = packageName,
+            userId = userId,
+            installerPackage = targetInstaller,
+            allowTestOnly = allowTestOnly,
+        )
+    )
     result.exceptionOrNull()?.let { error ->
         if (error is CancellationException) throw error
         Logger.e("AutoReinstallReceiver", "Failed to run custom installer session", error)
-        return false
+        return CustomInstallerPreserveOutcome(verified = false, sessionCommitted = false)
     }
     val (exitCode, output) = result.getOrThrow()
-    val verified = exitCode == 0 && currentInstaller() == targetInstaller
+    val sessionCommitted = exitCode == 0
+    val verified = sessionCommitted && currentInstaller() == targetInstaller
     if (verified) {
         Logger.i("AutoReinstallReceiver", "Verified $targetInstaller installer for $packageName")
     } else {
         Logger.e("AutoReinstallReceiver", "Installer was not changed to $targetInstaller for $packageName ($exitCode): $output")
     }
-    return verified
+    return CustomInstallerPreserveOutcome(verified = verified, sessionCommitted = sessionCommitted)
 }
 
 /** The background equivalent of Fix Store must honor the same capability and readback. */

@@ -15,7 +15,7 @@ import com.valhalla.thor.domain.model.ShellCommandTimedOut
 internal object ReviewedInstallerChoices {
     private class Choice(val app: String, val installer: String, val stampBefore: Long?)
     private val active = mutableSetOf<Choice>()
-    private val completed = LruCache<String, Pair<Choice, Long>>(64)
+    private val completed = LruCache<String, Pair<Choice, Long>>(2048)
 
     private fun readUpdateTime(pm: PackageManager, app: String): Long? = try {
         pm.getPackageInfo(app, 0).lastUpdateTime

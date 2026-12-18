@@ -4,6 +4,7 @@
 package com.valhalla.thor.data.receivers
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -324,6 +325,113 @@ class AutoReinstallReceiverTest {
         val (failCode, failLog) = runScript("Failure [INSTALL_FAILED_ABORTED]")
         assertEquals(1, failCode)
         assertTrue(failLog.contains("pm install-abandon 77"))
+    }
+
+    @Test
+    fun `isTestOnlyPackage and preserveCustomInstaller support testOnly packages while keeping no-op`() = runTest {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val pm = app.packageManager
+        val packages = shadowOf(pm)
+        val regularPkg = "com.example.regular"
+        val testOnlyPkg = "com.example.testonly"
+        packages.installPackage(PackageInfo().apply {
+            packageName = regularPkg
+            applicationInfo = ApplicationInfo().apply {
+                packageName = regularPkg
+                flags = 0
+            }
+        })
+        packages.installPackage(PackageInfo().apply {
+            packageName = testOnlyPkg
+            applicationInfo = ApplicationInfo().apply {
+                packageName = testOnlyPkg
+                flags = ApplicationInfo.FLAG_TEST_ONLY
+            }
+        })
+
+        assertFalse(isTestOnlyPackage(app, regularPkg))
+        assertTrue(isTestOnlyPackage(app, testOnlyPkg))
+
+        val custom = "org.fdroid.fdroid"
+        var current: String? = PLAY
+        val commands = mutableListOf<String>()
+        assertTrue(
+            preserveCustomInstaller(
+                packageName = testOnlyPkg,
+                userId = 0,
+                targetInstaller = custom,
+                privilege = provider(PrivilegeMode.ROOT),
+                currentInstaller = { current },
+                execute = { cmd ->
+                    commands += cmd
+                    current = custom
+                    Result.success(0 to "")
+                },
+                allowTestOnly = isTestOnlyPackage(app, testOnlyPkg),
+            )
+        )
+        assertTrue(commands.single().contains("pm install-create -r -t -i '$custom' --user 0 --install-reason 0"))
+
+        // Matching installer remains a no-op even for testOnly packages.
+        assertTrue(
+            preserveCustomInstaller(
+                packageName = testOnlyPkg,
+                userId = 0,
+                targetInstaller = custom,
+                privilege = provider(PrivilegeMode.SHIZUKU),
+                currentInstaller = { custom },
+                execute = { error("Already matching targetInstaller must not run a session") },
+                allowTestOnly = true,
+            )
+        )
+    }
+
+    @Test
+    fun `recordCustomReinstallResult avoids suppressing external updates on pre-commit failure and scopes by installer`() {
+        val refusals = mutableMapOf<String, Set<Long>>()
+        val fdroid = "org.fdroid.fdroid"
+        val aurora = "com.aurora.store"
+
+        // Pre-commit failure records eventStamp only and does not reread a later external stamp.
+        var externalStamp = 2_000L
+        recordCustomReinstallResult(
+            refusals = refusals,
+            packageName = PACKAGE,
+            targetInstaller = fdroid,
+            eventStamp = 1_000L,
+            outcome = CustomInstallerPreserveOutcome(verified = false, sessionCommitted = false),
+            readCurrentStamp = { externalStamp },
+        )
+        assertTrue(isCustomReinstallRefused(refusals, PACKAGE, fdroid, 1_000L))
+        assertFalse(isCustomReinstallRefused(refusals, PACKAGE, fdroid, externalStamp))
+        assertFalse(isCustomReinstallRefused(refusals, PACKAGE, aurora, 1_000L))
+
+        // Committed-but-misattributed reinstall suppresses both eventStamp and the new committed stamp.
+        val committedStamp = 1_500L
+        recordCustomReinstallResult(
+            refusals = refusals,
+            packageName = PACKAGE,
+            targetInstaller = fdroid,
+            eventStamp = 1_000L,
+            outcome = CustomInstallerPreserveOutcome(verified = false, sessionCommitted = true),
+            readCurrentStamp = { committedStamp },
+        )
+        assertTrue(isCustomReinstallRefused(refusals, PACKAGE, fdroid, 1_000L))
+        assertTrue(isCustomReinstallRefused(refusals, PACKAGE, fdroid, committedStamp))
+        assertFalse(isCustomReinstallRefused(refusals, PACKAGE, fdroid, externalStamp))
+        assertFalse(isCustomReinstallRefused(refusals, PACKAGE, aurora, committedStamp))
+
+        // Verification clears refusal for that package + installer.
+        recordCustomReinstallResult(
+            refusals = refusals,
+            packageName = PACKAGE,
+            targetInstaller = fdroid,
+            eventStamp = 1_000L,
+            outcome = CustomInstallerPreserveOutcome(verified = true, sessionCommitted = true),
+            readCurrentStamp = { committedStamp },
+        )
+        assertFalse(isCustomReinstallRefused(refusals, PACKAGE, fdroid, 1_000L))
+        assertFalse(isCustomReinstallRefused(refusals, PACKAGE, fdroid, committedStamp))
     }
 
     private fun provider(mode: PrivilegeMode) =

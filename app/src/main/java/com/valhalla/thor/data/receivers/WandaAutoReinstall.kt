@@ -6,6 +6,7 @@ package com.valhalla.thor.data.receivers
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import com.valhalla.thor.data.repository.ReviewedInstallerChoices
 import com.valhalla.thor.data.repository.readInstallerOfRecord
 import com.valhalla.thor.data.wanda.WandaConnection
 import com.valhalla.thor.data.wanda.WandaPackageActions
@@ -54,6 +55,7 @@ internal class WandaAutoReinstall(
                 val prefs = preferences.userPreferences.first()
                 val targetInstaller = prefs.preferredInstallerPackage ?: Installers.PLAY_STORE
                 if (!prefs.autoReinstallEnabled ||
+                    ReviewedInstallerChoices.appliesTo(context, pkg) ||
                     privileges.state.value.active != PrivilegeMode.WANDA || !connection.state.value.connected ||
                     refusedInstallations[pkg] == eventStamp || candidateStamp(pkg, targetInstaller) != eventStamp
                 ) return@withPackageLease
