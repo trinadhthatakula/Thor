@@ -96,13 +96,16 @@ class PreferenceReadGuardTest {
     }
 
     @Test
-    fun `installerArgFor uses selected preferred installer or Play Store when auto reinstall is on`() {
+    fun `installerArgFor uses selected auto-reinstall installer or Play Store when enabled`() {
         assertEquals("", installerArgFor(UserPreferences(autoReinstallEnabled = false)))
-        assertEquals("", installerArgFor(UserPreferences(autoReinstallEnabled = false, preferredInstallerPackage = "org.fdroid.fdroid")))
-        assertEquals(" -i com.android.vending", installerArgFor(UserPreferences(autoReinstallEnabled = true)))
+        assertEquals("", installerArgFor(UserPreferences(autoReinstallEnabled = false, autoReinstallInstallerPackage = "org.fdroid.fdroid")))
+        assertEquals(
+            " -i com.android.vending",
+            installerArgFor(UserPreferences(autoReinstallEnabled = true, preferredInstallerPackage = "org.fdroid.fdroid")),
+        )
         assertEquals(
             " -i org.fdroid.fdroid",
-            installerArgFor(UserPreferences(autoReinstallEnabled = true, preferredInstallerPackage = "org.fdroid.fdroid")),
+            installerArgFor(UserPreferences(autoReinstallEnabled = true, autoReinstallInstallerPackage = "org.fdroid.fdroid")),
         )
     }
 

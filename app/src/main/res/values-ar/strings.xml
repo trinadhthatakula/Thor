@@ -543,7 +543,7 @@
     <string name="freeze_system_app_disable_refused">لا يمكن تجميد %1$s. رفض هذا الجهاز تعطيله، لذلك تركه Thor دون تغيير — فإزالته بدلاً من ذلك قد تُخرجك من الحسابات التي يديرها.</string>
     <string name="freeze_system_app_disable_failed">لا يمكن تجميد %1$s. لم يرفض أي شيء في هذا الجهاز الطلب، لذا فالأرجح أن هذا خلل في Thor وليس قيدًا من النظام. بقي التطبيق مثبّتًا دون تغيير — نرجو الإبلاغ عن المشكلة.</string>
     <string name="auto_reinstall">إعادة التثبيت التلقائي للتطبيقات</string>
-    <string name="auto_reinstall_desc">الحفاظ تلقائيًا على متجر Google Play كمثبت رئيسي لتمكين التحديثات في الخلفية</string>
+    <string name="auto_reinstall_desc">الحفاظ تلقائيًا على المثبت المحدد كمثبت رئيسي (متجر Google Play افتراضيًا) لتمكين التحديثات في الخلفية</string>
     <string name="grant_all_permissions">منح كل الأذونات عند التثبيت</string>
     <string name="grant_all_permissions_desc">منح أذونات وقت التشغيل المطلوبة عند التثبيت باستخدام Root، Wanda أو Shizuku. معطّل افتراضيًا؛ يمكنك تغييره لعملية تثبيت واحدة. تحتفظ التحديثات بالأذونات الممنوحة سابقًا.</string>
     <string name="grant_all_permissions_install">منح كل الأذونات المطلوبة</string>
@@ -1175,4 +1175,8 @@
     <string name="install_profile_hint">تظهر الملفات الشخصية المؤهلة فقط. يتم تثبيت الأرشيفات التي تتضمن بيانات ألعاب للمستخدم الحالي.</string>
     <string name="install_target_lost">الملف الشخصي المحدد غير متاح لهذا التطبيق. راجع الوجهة مجددًا.</string>
     <string name="install_readback_failed">أبلغ Android عن نجاح التثبيت لكن تعذر على Thor التحقق من إصدار الحزمة في الملف الشخصي المحدد.</string>
+    <string name="auto_reinstall_target_label">المثبت المحفوظ</string>
+    <string name="auto_reinstall_target_title">مثبت إعادة التثبيت التلقائي</string>
+    <string name="auto_reinstall_target_desc">اختر المثبت الذي تحافظ عليه ميزة إعادة التثبيت التلقائي. يحدث متجر Google Play الإسناد مباشرة مع Root أو Shizuku؛ وتعيد المتاجر الأخرى تثبيت التطبيقات المحدثة في الخلفية.</string>
+    <string name="auto_reinstall_play_store">متجر Google Play</string>
 </resources>

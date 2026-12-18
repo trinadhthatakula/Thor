@@ -501,7 +501,7 @@
     <string name="freeze_system_app_disable_refused">无法冻结 %1$s。本设备拒绝停用它，因此 Thor 未对该应用做任何改动——改为移除它可能会让你退出它所管理的账号。</string>
     <string name="freeze_system_app_disable_failed">无法冻结 %1$s。本设备并未拒绝该请求，所以这更可能是 Thor 的缺陷，而不是系统限制。该应用仍保持安装且未做改动——请反馈此问题。</string>
     <string name="auto_reinstall">自动重新安装应用</string>
-    <string name="auto_reinstall_desc">自动保留 Google Play 商店作为主安装程序，以启用后台更新</string>
+    <string name="auto_reinstall_desc">自动保留所选安装程序作为主安装程序（默认为 Google Play 商店），以启用后台更新</string>
     <string name="grant_all_permissions">安装时授予全部权限</string>
     <string name="grant_all_permissions_desc">通过 Root、Wanda 或 Shizuku 安装时授予应用请求的运行时权限。默认关闭，可为单次安装更改此选项。更新会保留已授予的权限。</string>
     <string name="grant_all_permissions_install">授予其请求的全部权限</string>
@@ -1056,4 +1056,8 @@
     <string name="install_profile_hint">仅显示可用的个人资料。含有游戏数据的压缩包只能为当前用户安装。</string>
     <string name="install_target_lost">所选个人资料不适用于此 APK。请重新检查安装目标。</string>
     <string name="install_readback_failed">Android 报告安装成功，但 Thor 无法验证所选个人资料中的软件包版本。</string>
+    <string name="auto_reinstall_target_label">保留的安装程序</string>
+    <string name="auto_reinstall_target_title">自动重新安装的目标安装程序</string>
+    <string name="auto_reinstall_target_desc">选择“自动重新安装应用”保留的安装程序。Google Play 商店在 Root 或 Shizuku 下直接更新来源记录；其他商店会在后台重新安装已更新的应用。</string>
+    <string name="auto_reinstall_play_store">Google Play 商店</string>
 </resources>

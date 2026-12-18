@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.valhalla.thor.data.repository.installerPackageNameOf
 import com.valhalla.thor.data.repository.readInstallerOfRecord
 import com.valhalla.thor.data.wanda.WandaConnection
+import com.valhalla.thor.data.wanda.wandaReinstallSessionCreateCommand
 import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.PrivilegeState
 import com.valhalla.thor.domain.repository.PackageOperationCoordinator
@@ -432,6 +433,118 @@ class AutoReinstallReceiverTest {
         )
         assertFalse(isCustomReinstallRefused(refusals, PACKAGE, fdroid, 1_000L))
         assertFalse(isCustomReinstallRefused(refusals, PACKAGE, fdroid, committedStamp))
+    }
+
+    @Test
+    fun `readCustomReinstallSnapshot and expectedPaths guard abort when successor APK paths change`() {
+        org.junit.Assume.assumeTrue(File("/bin/sh").canExecute())
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val pm = app.packageManager
+        val packages = shadowOf(pm)
+        packages.installPackage(PackageInfo().apply {
+            packageName = PACKAGE
+            lastUpdateTime = 4_200L
+            applicationInfo = ApplicationInfo().apply {
+                packageName = PACKAGE
+                flags = ApplicationInfo.FLAG_TEST_ONLY
+                sourceDir = "/data/app/v1/base.apk"
+                splitSourceDirs = arrayOf("/data/app/v1/split_en.apk")
+            }
+        })
+        packages.setInstallSourceInfo(PACKAGE, PLAY, PLAY)
+
+        val snapshot = readCustomReinstallSnapshot(app, PACKAGE, "org.fdroid.fdroid")
+        assertEquals(4_200L, snapshot?.stamp)
+        assertEquals(listOf("/data/app/v1/base.apk", "/data/app/v1/split_en.apk"), snapshot?.apkPaths)
+        assertTrue(snapshot?.allowTestOnly == true)
+
+        val script = reinstallExistingPackageSessionCommand(
+            packageName = PACKAGE,
+            userId = 0,
+            installerPackage = "org.fdroid.fdroid",
+            allowTestOnly = snapshot!!.allowTestOnly,
+            expectedPaths = snapshot.apkPaths,
+        )
+
+        fun runWithPaths(paths: List<String>): Pair<Int, List<String>> {
+            val pathEchoes = paths.joinToString("\n") { "echo \"package:$it\"" }
+            val shell = """
+                id() { echo 0; }
+                pm() {
+                    echo "pm ${'$'}*" >&3
+                    case "${'$'}1" in
+                        path)
+                            $pathEchoes
+                            return 0 ;;
+                        install-create) echo "Success: created install session [91]"; return 0 ;;
+                        install-write) return 0 ;;
+                        install-commit) echo "Success"; return 0 ;;
+                        install-abandon) return 0 ;;
+                    esac
+                    return 1
+                }
+                exec 3>&1
+                $script
+            """.trimIndent()
+            val process = ProcessBuilder("/bin/sh", "-c", shell).redirectErrorStream(true).start()
+            val lines = process.inputStream.bufferedReader().readLines()
+            return process.waitFor() to lines
+        }
+
+        // Exact paths in different order still match checked generation and succeed.
+        val (sameCode, sameLog) = runWithPaths(listOf("/data/app/v1/split_en.apk", "/data/app/v1/base.apk"))
+        assertEquals(0, sameCode)
+        assertTrue(sameLog.contains("pm install-commit 91"))
+
+        // Concurrent successor update changing APK paths aborts before install-create.
+        val (staleCode, staleLog) = runWithPaths(listOf("/data/app/v2/base.apk", "/data/app/v2/split_en.apk"))
+        assertEquals(1, staleCode)
+        assertFalse(staleLog.any { it.startsWith("pm install-create") })
+    }
+
+    @Test
+    fun `WandaAutoReinstall refusal tracking scopes by installer and clears all package entries on success`() {
+        val refusals = mutableMapOf<String, Set<Long>>()
+        val otherPkg = "com.example.other"
+        val fdroid = "org.fdroid.fdroid"
+        val aurora = "com.aurora.store"
+
+        recordWandaReinstallFailure(
+            refusals = refusals,
+            pkg = PACKAGE,
+            targetInstaller = fdroid,
+            eventStamp = 1_000L,
+            readCurrentStamp = { 1_500L },
+        )
+        recordWandaReinstallFailure(
+            refusals = refusals,
+            pkg = otherPkg,
+            targetInstaller = fdroid,
+            eventStamp = 1_000L,
+            readCurrentStamp = { 1_000L },
+        )
+
+        assertTrue(isWandaReinstallRefused(refusals, PACKAGE, fdroid, 1_000L))
+        assertTrue(isWandaReinstallRefused(refusals, PACKAGE, fdroid, 1_500L))
+        assertFalse(isWandaReinstallRefused(refusals, PACKAGE, aurora, 1_000L))
+        assertFalse(isWandaReinstallRefused(refusals, PACKAGE, aurora, 1_500L))
+
+        clearWandaReinstallRefusals(refusals, PACKAGE)
+        assertFalse(isWandaReinstallRefused(refusals, PACKAGE, fdroid, 1_000L))
+        assertFalse(isWandaReinstallRefused(refusals, PACKAGE, fdroid, 1_500L))
+        assertTrue(isWandaReinstallRefused(refusals, otherPkg, fdroid, 1_000L))
+    }
+
+    @Test
+    fun `wandaReinstallSessionCreateCommand honors testOnly flag`() {
+        assertEquals(
+            "pm install-create -r -i org.fdroid.fdroid --user 0 --install-reason 0",
+            wandaReinstallSessionCreateCommand("org.fdroid.fdroid", userId = 0, allowTestOnly = false),
+        )
+        assertEquals(
+            "pm install-create -r -t -i org.fdroid.fdroid --user 0 --install-reason 0",
+            wandaReinstallSessionCreateCommand("org.fdroid.fdroid", userId = 0, allowTestOnly = true),
+        )
     }
 
     private fun provider(mode: PrivilegeMode) =

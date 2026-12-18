@@ -30,7 +30,7 @@
     <string name="show_extensions_tile">Pokaż kafelek rozszerzeń</string>
     <string name="show_extensions_tile_desc">Pokaż Rozszerzenia na ekranie głównym</string>
     <string name="auto_reinstall">Automatyczna reinstalacja aplikacji</string>
-    <string name="auto_reinstall_desc">Automatycznie zachowuj Google Play Store jako zarejestrowany instalator, aby umożliwić aktualizacje w tle</string>
+    <string name="auto_reinstall_desc">Automatycznie zachowuj wybrany instalator jako zarejestrowany (domyślnie Google Play Store), aby umożliwić aktualizacje w tle</string>
     <string name="grant_all_permissions">Przyznaj wszystkie uprawnienia przy instalacji</string>
     <string name="grant_all_permissions_desc">Przyznawaj żądane uprawnienia czasu wykonywania podczas instalacji przez Root, Wanda lub Shizuku. Domyślnie wyłączone; możesz zmienić to dla pojedynczej instalacji. Aktualizacje zachowują wcześniej przyznane uprawnienia.</string>
     <string name="grant_all_permissions_install">Przyznaj wszystkie żądane uprawnienia</string>
@@ -1168,4 +1168,8 @@
     <string name="install_profile_hint">Widoczne są tylko dostępne profile. Archiwa z danymi gier są instalowane dla bieżącego użytkownika.</string>
     <string name="install_target_lost">Wybrany profil jest niedostępny dla tego APK. Sprawdź miejsce instalacji.</string>
     <string name="install_readback_failed">Android zgłosił powodzenie, ale Thor nie mógł zweryfikować wersji pakietu w wybranym profilu.</string>
+    <string name="auto_reinstall_target_label">Zachowywany instalator</string>
+    <string name="auto_reinstall_target_title">Instalator automatycznej reinstalacji</string>
+    <string name="auto_reinstall_target_desc">Wybierz instalator zachowywany przez automatyczną reinstalację. Google Play Store aktualizuje przypisanie bezpośrednio przez Root lub Shizuku; inne sklepy ponownie instalują zaktualizowane aplikacje w tle.</string>
+    <string name="auto_reinstall_play_store">Google Play Store</string>
 </resources>

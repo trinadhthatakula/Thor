@@ -11,7 +11,7 @@
 ### 📦 Installer attribution and protection
 
 - Added saved preferred installer selection in Settings (scoped to Root, Shizuku, and Wanda, excluding Dhizuku), marketplace discovery including OEM stores, Thor attribution fallback when a chosen store is unavailable or rejected, readback receipts using resolved install options, and in-process protection against `AutoReinstallReceiver` overwriting installers Thor recorded for those installs—including when shell confirmation times out after Android commits. [PR #667](https://github.com/trinadhthatakula/Thor/pull/667)
-- Updated **Auto Reinstall Apps** (`AutoReinstallReceiver`, `WandaAutoReinstall`, and `PreferenceRepository.getInstallerArg`) to preserve the selected preferred installer or default to Google Play Store when none is set, while **Reinstall All** / **Fix Store** always uses Google Play Store.
+- Updated **Auto Reinstall Apps** (`AutoReinstallRow`, `AutoReinstallReceiver`, `WandaAutoReinstall`, and `PreferenceRepository.getInstallerArg`) with its own expandable target-installer picker (defaulting to Google Play Store, separate from manual APK install preference) while **Reinstall All** / **Fix Store** always uses Google Play Store and remains protected against in-process background overwrites.
 
 ### 💬 Activity launch resilience and app-list scanning
 

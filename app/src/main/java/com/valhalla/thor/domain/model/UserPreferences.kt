@@ -87,6 +87,7 @@ data class UserPreferences(
 
     // Auto Reinstall Config
     val autoReinstallEnabled: Boolean = false,
+    val autoReinstallInstallerPackage: String? = null,
     val preferredInstallerPackage: String? = null,
 
     /**

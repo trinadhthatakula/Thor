@@ -145,8 +145,9 @@ internal class WandaPackageActions(private val context: Context, private val con
         check(lines.isNotEmpty() && lines.all { it.startsWith("package:/") && it.endsWith(".apk") }) {
             "Android did not return the installed APK paths for $name"
         }
+        val allowTestOnly = (info(name).flags and ApplicationInfo.FLAG_TEST_ONLY) != 0
         // Stage each split separately so the combined paths cannot exceed WADB's command limit.
-        installSession("pm install-create -r -i $installerPackage --user $user --install-reason 0") { id ->
+        installSession(wandaReinstallSessionCreateCommand(installerPackage, user, allowTestOnly)) { id ->
             lines.forEachIndexed { index, line ->
                 val apk = line.removePrefix("package:").escapeForShell()
                 command("pm install-write $id split$index.apk $apk", 90_000)
@@ -245,4 +246,13 @@ internal suspend fun WandaShell.installSession(create: String, write: suspend (S
         }
         throw failure
     }
+}
+
+internal fun wandaReinstallSessionCreateCommand(
+    installerPackage: String,
+    userId: Int,
+    allowTestOnly: Boolean,
+): String {
+    val testOnlyFlag = if (allowTestOnly) " -t" else ""
+    return "pm install-create -r$testOnlyFlag -i $installerPackage --user $userId --install-reason 0"
 }

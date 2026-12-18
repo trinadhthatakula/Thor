@@ -509,7 +509,7 @@
     <string name="freeze_system_app_disable_refused">Impossible de geler %1$s. Cet appareil a refusé de la désactiver, alors Thor l\'a laissée intacte — la supprimer à la place pourrait vous déconnecter des comptes qu\'elle gère.</string>
     <string name="freeze_system_app_disable_failed">Impossible de geler %1$s. Rien sur cet appareil n\'a refusé la demande : il s\'agit donc plus probablement d\'un bogue de Thor que d\'une restriction. L\'application est restée installée et intacte — merci de le signaler.</string>
     <string name="auto_reinstall">Réinstallation automatique d\'applications</string>
-    <string name="auto_reinstall_desc">Conserver automatiquement Google Play Store comme installateur enregistré pour activer les mises à jour en arrière-plan</string>
+    <string name="auto_reinstall_desc">Conserver automatiquement l’installeur sélectionné comme installeur enregistré (Google Play Store par défaut) pour activer les mises à jour en arrière-plan</string>
     <string name="grant_all_permissions">Accorder toutes les autorisations à l\'installation</string>
     <string name="grant_all_permissions_desc">Accorder les autorisations d’exécution demandées lors de l’installation avec Root, Wanda ou Shizuku. Désactivé par défaut ; vous pouvez modifier ce choix pour une seule installation. Les mises à jour conservent les autorisations déjà accordées.</string>
     <string name="grant_all_permissions_install">Accorder toutes les autorisations demandées</string>
@@ -1079,4 +1079,8 @@
     <string name="install_profile_hint">Seuls les profils admissibles apparaissent. Les archives contenant des données de jeu sont installées pour l’utilisateur actuel.</string>
     <string name="install_target_lost">Le profil sélectionné est indisponible pour cet APK. Vérifiez la destination.</string>
     <string name="install_readback_failed">Android a signalé une réussite, mais Thor n’a pas pu vérifier la version dans le profil sélectionné.</string>
+    <string name="auto_reinstall_target_label">Installeur conservé</string>
+    <string name="auto_reinstall_target_title">Installeur de réinstallation automatique</string>
+    <string name="auto_reinstall_target_desc">Choisissez l’installeur conservé par la réinstallation automatique. Google Play Store met à jour l’attribution directement sous Root ou Shizuku ; les autres boutiques réinstallent les applications mises à jour en arrière-plan.</string>
+    <string name="auto_reinstall_play_store">Google Play Store</string>
 </resources>

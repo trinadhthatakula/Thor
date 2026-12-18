@@ -77,7 +77,7 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
                         return@withTimeout
                     }
                     if (ReviewedInstallerChoices.appliesTo(context, packageName)) return@withTimeout
-                    val targetInstaller = prefs.preferredInstallerPackage ?: Installers.PLAY_STORE
+                    val targetInstaller = prefs.autoReinstallInstallerPackage ?: Installers.PLAY_STORE
                     if (privilege.state.first { it.isReady }.active == PrivilegeMode.WANDA) {
                         val stamp = wandaReinstall.candidateStamp(packageName, targetInstaller) ?: return@withTimeout
                         // The paired shell belongs to this live Thor process. A large split set can
@@ -131,11 +131,13 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
                 PrivilegeExecutionTimeouts.SWEEP_COMMAND,
             ) {
                 val prefs = preferenceRepository.userPreferences.first()
+                val snapshot = readCustomReinstallSnapshot(context, packageName, targetInstaller)
                 if (!prefs.autoReinstallEnabled ||
-                    (prefs.preferredInstallerPackage ?: Installers.PLAY_STORE) != targetInstaller ||
+                    (prefs.autoReinstallInstallerPackage ?: Installers.PLAY_STORE) != targetInstaller ||
                     ReviewedInstallerChoices.appliesTo(context, packageName) ||
                     isCustomReinstallRefused(refusedCustomReinstalls, packageName, targetInstaller, eventStamp) ||
-                    customReinstallCandidateStamp(context, packageName, targetInstaller) != eventStamp
+                    snapshot == null ||
+                    snapshot.stamp != eventStamp
                 ) return@withPackageLease
 
                 val outcome = preserveCustomInstallerOutcome(
@@ -145,7 +147,8 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
                     privilege = privilege,
                     currentInstaller = { context.packageManager.readInstallerOfRecord(packageName) },
                     execute = { command -> systemRepository.executeShellCommand(command) },
-                    allowTestOnly = isTestOnlyPackage(context, packageName),
+                    allowTestOnly = snapshot.allowTestOnly,
+                    expectedPaths = snapshot.apkPaths,
                 )
                 recordCustomReinstallResult(
                     refusals = refusedCustomReinstalls,
@@ -211,16 +214,34 @@ internal fun isTestOnlyPackage(context: Context, packageName: String): Boolean =
     false
 }
 
-internal fun customReinstallCandidateStamp(
+internal data class CustomReinstallSnapshot(
+    val stamp: Long,
+    val apkPaths: List<String>,
+    val allowTestOnly: Boolean,
+)
+
+@Suppress("DEPRECATION")
+internal fun readCustomReinstallSnapshot(
     context: Context,
     packageName: String,
     targetInstaller: String,
-): Long? {
+): CustomReinstallSnapshot? {
     if (packageName == context.packageName) return null
     val pm = context.packageManager
     return try {
         val info = pm.getPackageInfo(packageName, 0)
-        if (pm.readInstallerOfRecord(packageName) == targetInstaller) null else info.lastUpdateTime
+        if (pm.readInstallerOfRecord(packageName) == targetInstaller) return null
+        val appInfo = info.applicationInfo
+        val apkPaths = buildList {
+            appInfo?.sourceDir?.takeIf { it.startsWith("/") && it.endsWith(".apk") }?.let(::add)
+            appInfo?.splitSourceDirs?.filter { it.startsWith("/") && it.endsWith(".apk") }?.let(::addAll)
+        }
+        val allowTestOnly = ((appInfo?.flags ?: 0) and ApplicationInfo.FLAG_TEST_ONLY) != 0
+        CustomReinstallSnapshot(
+            stamp = info.lastUpdateTime,
+            apkPaths = apkPaths,
+            allowTestOnly = allowTestOnly,
+        )
     } catch (_: PackageManager.NameNotFoundException) {
         null
     } catch (_: SecurityException) {
@@ -228,21 +249,29 @@ internal fun customReinstallCandidateStamp(
     }
 }
 
+internal fun customReinstallCandidateStamp(
+    context: Context,
+    packageName: String,
+    targetInstaller: String,
+): Long? = readCustomReinstallSnapshot(context, packageName, targetInstaller)?.stamp
+
 internal fun reinstallExistingPackageSessionCommand(
     packageName: String,
     userId: Int,
     installerPackage: String,
     allowTestOnly: Boolean = false,
+    expectedPaths: List<String> = emptyList(),
 ): String {
     require(isUsablePackageName(packageName) && isUsablePackageName(installerPackage) && userId >= 0)
     val pkg = packageName.escapeForShell()
     val installer = installerPackage.escapeForShell()
     val testOnlyFlag = if (allowTestOnly) " -t" else ""
-    return """
+    val template = """
         (
         case "${'$'}(id -u)" in 0|2000) ;; *) exit 1 ;; esac
         PATHS=${'$'}(pm path --user $userId $pkg) || exit 1
         [ -n "${'$'}PATHS" ] || exit 1
+        __EXPECTED_GUARD__
         CREATE_OUT=${'$'}(pm install-create -r$testOnlyFlag -i $installer --user $userId --install-reason 0 2>&1)
         SID=${'$'}(printf '%s\n' "${'$'}CREATE_OUT" | sed -n 's/.*\[\([0-9]*\)\].*/\1/p')
         [ -n "${'$'}SID" ] || { printf '%s\n' "${'$'}CREATE_OUT" 1>&2; exit 1; }
@@ -274,6 +303,21 @@ internal fun reinstallExistingPackageSessionCommand(
         esac
         )
     """.trimIndent()
+    val expectedGuard = if (expectedPaths.isEmpty()) {
+        ""
+    } else {
+        val expectedLines = expectedPaths
+            .map { "package:$it" }
+            .sorted()
+            .joinToString("\n")
+            .escapeForShell()
+        "[ \"\$(printf '%s\\n' \"\$PATHS\" | sort)\" = $expectedLines ] || exit 1"
+    }
+    return if (expectedGuard.isEmpty()) {
+        template.replace("__EXPECTED_GUARD__\n", "")
+    } else {
+        template.replace("__EXPECTED_GUARD__", expectedGuard)
+    }
 }
 
 internal suspend fun preserveCustomInstaller(
@@ -284,6 +328,7 @@ internal suspend fun preserveCustomInstaller(
     currentInstaller: () -> String?,
     execute: suspend (String) -> Result<Pair<Int, String?>>,
     allowTestOnly: Boolean = false,
+    expectedPaths: List<String> = emptyList(),
 ): Boolean = preserveCustomInstallerOutcome(
     packageName = packageName,
     userId = userId,
@@ -292,6 +337,7 @@ internal suspend fun preserveCustomInstaller(
     currentInstaller = currentInstaller,
     execute = execute,
     allowTestOnly = allowTestOnly,
+    expectedPaths = expectedPaths,
 ).verified
 
 internal suspend fun preserveCustomInstallerOutcome(
@@ -302,6 +348,7 @@ internal suspend fun preserveCustomInstallerOutcome(
     currentInstaller: () -> String?,
     execute: suspend (String) -> Result<Pair<Int, String?>>,
     allowTestOnly: Boolean = false,
+    expectedPaths: List<String> = emptyList(),
 ): CustomInstallerPreserveOutcome {
     require(isUsablePackageName(packageName) && isUsablePackageName(targetInstaller) && userId >= 0)
     val active = privilege.state.first { it.isReady }.active
@@ -318,6 +365,7 @@ internal suspend fun preserveCustomInstallerOutcome(
             userId = userId,
             installerPackage = targetInstaller,
             allowTestOnly = allowTestOnly,
+            expectedPaths = expectedPaths,
         )
     )
     result.exceptionOrNull()?.let { error ->

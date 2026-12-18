@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -51,33 +52,66 @@ internal fun PreferredInstallerRow(preferredPackage: String?, highlighted: Boole
         subtitle = if (preferredPackage == null) default else selected?.label ?: stringResource(R.string.app_name),
         onClick = { open = true })
     if (!open) return
+    InstallerSourcePickerDialog(
+        title = title,
+        description = stringResource(R.string.install_preferred_source_desc),
+        options = listOf(null) + sources,
+        isSelected = { source -> source?.packageName == preferredPackage },
+        defaultLabel = default,
+        onSelect = { source ->
+            onSelect(source?.packageName)
+            open = false
+        },
+        onDismiss = { open = false },
+    )
+}
+
+@Composable
+internal fun InstallerSourcePickerDialog(
+    title: String,
+    description: String,
+    options: List<InstallerSource?>,
+    isSelected: (InstallerSource?) -> Boolean,
+    defaultLabel: String,
+    onSelect: (InstallerSource?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val fallbackIcon = painterResource(R.drawable.apk_install)
     AlertDialog(
-        onDismissRequest = { open = false },
+        onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
-                Text(stringResource(R.string.install_preferred_source_desc), style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(bottom = 8.dp))
-                (listOf(null) + sources).forEach { source ->
-                    val checked = source?.packageName == preferredPackage
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                options.forEach { source ->
+                    val checked = isSelected(source)
                     Row(
                         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
                             .selectable(selected = checked, role = Role.RadioButton, onClick = {
-                                onSelect(source?.packageName)
-                                open = false
+                                onSelect(source)
                             }).padding(horizontal = 8.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         RadioButton(selected = checked, onClick = null)
                         source?.let {
-                            AsyncImage(AppIconModel(it.packageName), null, Modifier.size(24.dp))
+                            AsyncImage(
+                                model = AppIconModel(it.packageName),
+                                contentDescription = null,
+                                fallback = fallbackIcon,
+                                error = fallbackIcon,
+                                modifier = Modifier.size(24.dp),
+                            )
                         }
-                        Text(source?.label ?: default)
+                        Text(source?.label ?: defaultLabel)
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

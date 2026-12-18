@@ -1,4 +1,4 @@
-• 📦 **Preferred installer control.** Pick a default installer under **Settings → Installing & sharing** for Root, Shizuku, and Wanda (used by **Auto Reinstall Apps** too, or Play Store by default), or override it per install in this session. **Reinstall All** always uses Play Store.
+• 📦 **Preferred & Auto Reinstall installer control.** Pick a default installer for Root, Shizuku, and Wanda installs or override it per session, and choose which installer **Auto Reinstall Apps** preserves (Google Play Store by default). **Reinstall All** always uses Play Store.
 
 • 💬 **Graceful launch feedback.** When Android cannot open an app, settings screen, share chooser, uninstall prompt, or Home community link, Thor reports it clearly without blocking your next action.
 
