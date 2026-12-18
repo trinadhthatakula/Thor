@@ -26,7 +26,9 @@ Open **Backup & restore** on Home and choose **Backup an app**. Pick the app, ch
 
 ## Restore and check the result
 
-Select a saved archive in the Hub or choose **Restore from file**. Review the package and scope, supply the passphrase when prompted and confirm the restore on the intended device. Thor authenticates archive contents before applying the restore. Restoring private data needs root access. Open the restored app and check the data you expected.
+Select a saved archive in the Hub or choose **Restore from file**. Review the package and scope, supply the passphrase when prompted and confirm the restore on the intended device. Restoring private data needs root access.
+
+Thor authenticates each data member before replacing the corresponding class of app data. A damaged member stops the restore before Thor replaces that class. On an existing installation, earlier classes stay restored. If Thor installed the app for this restore, it attempts to remove that new installation on failure. After a successful restore, open the app and check the data you expected.
 
 **Guardians** shows supported tasks, progress and per-task results. If a job was interrupted, check its recorded status before retrying.
 

@@ -211,12 +211,12 @@ This is the single most common confusion, so here it is in a table:
 
 | Action | What you see | Survives reboot | How to undo |
 |---|---|---|---|
-| **Force stop** | Nothing. The icon is unchanged | No — the app restarts on its next trigger | It undoes itself |
+| **Force stop** | The launcher icon stays visible | The app can stay stopped after reboot | Open the app |
 | **Freeze** | The app disappears from the launcher entirely | Yes | Unfreeze |
 | **Suspend** | The icon stays, greyed out; tapping shows Android's "app paused" dialog | Yes | Unfreeze |
 
-Force-stop is momentary: an alarm, a job or a push message brings the app straight back. Freeze and
-Suspend are persistent states. Which of the two Thor uses is a single global Freezer setting.
+A force-stopped app stays installed and can run again when launched. Freeze and Suspend are
+persistent states. Which of the two Thor uses is a single global Freezer setting.
 
 Under the hood, freezing a **user app** disables it. Thor normally disables a **system app** in
 place too, keeping its package installed and its data on disk. Some OEM builds refuse to let
