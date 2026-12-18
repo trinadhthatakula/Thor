@@ -141,6 +141,8 @@ class MainViewModelTest {
         // to: with the op held, an unmeasured clear is described without mentioning permissions. The
         // one test that cares about the ungranted branch passes false.
         usageAccess: Boolean = true,
+        launchActivityChecker: com.valhalla.thor.domain.repository.LaunchActivityChecker =
+            com.valhalla.thor.domain.repository.LaunchActivityChecker { true },
         // A real one, not a fake: `JobSheetTargets` is a plain in-memory holder with no Android type
         // on it, so a test can drive a notification tap by calling `requestOpen` on the same instance
         // the view model is watching. Defaulted so the tests that predate it read unchanged.
@@ -168,6 +170,7 @@ class MainViewModelTest {
             freezerRepository = freezer,
             backupRunner = runner,
             usageAccessGate = FakeUsageAccessGate(usageAccess),
+            launchActivityChecker = launchActivityChecker,
             jobSheetTargets = sheetTargets,
             sweepResolver = privilegeSweepResolver(
                 freezerRepository = freezer,
@@ -1794,5 +1797,211 @@ class MainViewModelTest {
         // present state holding a null URI — collapsing the two would make the Settings row and a
         // dismissed sheet indistinguishable.
         assertEquals(RestoreSheetState(null), vm.uiState.value.restoreSheet)
+    }
+
+    @Test
+    fun `launching a frozen app with no launchable activity refuses before restoring it`() = runTest {
+        val vm = viewModel(launchActivityChecker = { false })
+        val effects = effectsOf(vm)
+        val frozenApp = userApp("com.example.nolauncher", appName = "NoLauncher", enabled = false)
+
+        vm.onAppAction(AppClickAction.Launch(frozenApp))
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(MainSideEffect.Message(UiText.StringResource(com.valhalla.thor.R.string.cannot_launch_app))),
+            effects,
+        )
+        assertTrue(
+            "disabled app must remain untouched when launch cannot succeed: ${system.calls}",
+            system.calls.none { it.startsWith("setAppDisabled") || it.startsWith("setAppSuspended") }
+        )
+        assertNull(vm.uiState.value.launchFailureRecovery)
+    }
+
+    @Test
+    fun `failing launch after unfreezing prompts recovery and restores previous restrictions`() = runTest {
+        val baseSystem = FakeSystemRepository()
+        val thorSuspendedSystem = object : SystemRepository by baseSystem {
+            override suspend fun isAppSuspendedByThor(packageName: String): Boolean = true
+        }
+        val vm = viewModel(systemRepository = thorSuspendedSystem, launchActivityChecker = { true })
+        val effects = effectsOf(vm)
+        val restrictedApp = userApp(
+            packageName = "com.example.restricted",
+            appName = "Restricted",
+            enabled = false,
+            isSuspended = true,
+        )
+        appRepository.apps.value = listOf(restrictedApp)
+
+        vm.onAppAction(AppClickAction.Launch(restrictedApp))
+        advanceUntilIdle()
+        assertTrue(MainSideEffect.LaunchApp("com.example.restricted") in effects)
+
+        vm.onLaunchFailed("com.example.restricted")
+        val recovery = vm.uiState.value.launchFailureRecovery
+        assertEquals("com.example.restricted", recovery?.packageName)
+        assertEquals(true, recovery?.restoreDisable)
+        assertEquals(true, recovery?.restoreSuspend)
+
+        baseSystem.calls.clear()
+        vm.restoreLaunchRestriction()
+        advanceUntilIdle()
+
+        assertTrue(
+            "re-disable expected: ${baseSystem.calls}",
+            baseSystem.calls.contains("setAppDisabled:com.example.restricted:true"),
+        )
+        assertTrue(
+            "re-suspend expected: ${baseSystem.calls}",
+            baseSystem.calls.contains("setAppSuspended:com.example.restricted:true"),
+        )
+        assertNull(vm.uiState.value.launchFailureRecovery)
+    }
+
+    @Test
+    fun `restoreLaunchRestriction refuses when target app changed or became BLOCKED`() = runTest {
+        val vm = viewModel(launchActivityChecker = { true })
+        val effects = effectsOf(vm)
+        val originalApp = userApp(
+            packageName = "com.example.mutable",
+            appName = "Mutable",
+            enabled = false,
+            lastUpdateTime = 100L,
+        )
+
+        // Case 1: target upgraded / replaced before recovery accepted
+        appRepository.apps.value = listOf(originalApp)
+        vm.onAppAction(AppClickAction.Launch(originalApp))
+        advanceUntilIdle()
+        vm.onLaunchFailed("com.example.mutable")
+        appRepository.apps.value = listOf(originalApp.copy(lastUpdateTime = 200L))
+        system.calls.clear()
+
+        vm.restoreLaunchRestriction()
+        advanceUntilIdle()
+        assertTrue(system.calls.none { it.startsWith("setAppDisabled") || it.startsWith("setAppSuspended") })
+
+        // Case 2: same target becomes BLOCKED before recovery accepted
+        val sysApp = com.valhalla.thor.presentation.systemApp(
+            packageName = "com.android.critical",
+            appName = "Critical",
+            recommendation = "Expert",
+            enabled = false,
+        )
+        appRepository.apps.value = listOf(sysApp)
+        vm.onAppAction(AppClickAction.Launch(sysApp))
+        advanceUntilIdle()
+        vm.onLaunchFailed("com.android.critical")
+        appRepository.apps.value = listOf(sysApp.copy(bloatRecommendation = "Unsafe"))
+        system.calls.clear()
+        effects.size // keep collector active
+
+        vm.restoreLaunchRestriction()
+        advanceUntilIdle()
+        assertTrue(system.calls.none { it.startsWith("setAppDisabled") || it.startsWith("setAppSuspended") })
+    }
+
+    @Test
+    fun `restoreLaunchRestriction uses fresh app details over stale flow cache and retains recovery on lookup failure`() =
+        runTest {
+            val vm = viewModel(launchActivityChecker = { true })
+            val effects = effectsOf(vm)
+            val cachedUnenriched = com.valhalla.thor.presentation.systemApp(
+                packageName = "com.android.cached",
+                appName = "Cached",
+                recommendation = null,
+                enabled = false,
+            )
+            // Simulated stale Room flow still emits unenriched/SAFE app while fresh details now report BLOCKED.
+            appRepository.appFlowOverride = kotlinx.coroutines.flow.flowOf(listOf(cachedUnenriched))
+            appRepository.apps.value = listOf(cachedUnenriched)
+
+            vm.onAppAction(AppClickAction.Launch(cachedUnenriched))
+            advanceUntilIdle()
+            vm.onLaunchFailed("com.android.cached")
+
+            appRepository.apps.value = listOf(cachedUnenriched.copy(bloatRecommendation = "Unsafe"))
+            system.calls.clear()
+            vm.restoreLaunchRestriction()
+            advanceUntilIdle()
+            assertTrue(system.calls.none { it.startsWith("setAppDisabled") || it.startsWith("setAppSuspended") })
+            assertNull(vm.uiState.value.launchFailureRecovery)
+
+            // Transient lookup failure must keep launchFailureRecovery so the user can retry.
+            val retryApp = userApp("com.example.retry", appName = "Retry", enabled = false)
+            appRepository.appFlowOverride = null
+            appRepository.apps.value = listOf(retryApp)
+            vm.onAppAction(AppClickAction.Launch(retryApp))
+            advanceUntilIdle()
+            vm.onLaunchFailed("com.example.retry")
+            assertEquals("com.example.retry", vm.uiState.value.launchFailureRecovery?.packageName)
+
+            appRepository.failAppDetailsWith("com.example.retry", IllegalStateException("lookup failed"))
+            system.calls.clear()
+            effects.size // keep collector active
+            vm.restoreLaunchRestriction()
+            advanceUntilIdle()
+            assertEquals("com.example.retry", vm.uiState.value.launchFailureRecovery?.packageName)
+            assertTrue(system.calls.none { it.startsWith("setAppDisabled") })
+
+            // Production path check: confirmed absence (NotFound while not failing) clears recovery and refuses.
+            val absentApp = userApp("com.example.absent", appName = "Absent", enabled = false)
+            appRepository.apps.value = listOf(absentApp)
+            vm.onAppAction(AppClickAction.Launch(absentApp))
+            advanceUntilIdle()
+            vm.onLaunchFailed("com.example.absent")
+            appRepository.apps.value = emptyList()
+            system.calls.clear()
+            vm.restoreLaunchRestriction()
+            advanceUntilIdle()
+            assertNull(vm.uiState.value.launchFailureRecovery)
+            assertTrue(system.calls.none { it.startsWith("setAppDisabled") })
+        }
+
+    @Test
+    fun `onLaunchSucceeded clears pending launch restoration so later failures do not recover`() = runTest {
+        val vm = viewModel(launchActivityChecker = { true })
+        val effects = effectsOf(vm)
+        val frozenApp = userApp("com.example.ok", appName = "Ok", enabled = false)
+
+        vm.onAppAction(AppClickAction.Launch(frozenApp))
+        advanceUntilIdle()
+        assertTrue(MainSideEffect.LaunchApp("com.example.ok") in effects)
+
+        vm.onLaunchSucceeded("com.example.ok")
+        vm.onLaunchFailed("com.example.ok")
+
+        assertNull(vm.uiState.value.launchFailureRecovery)
+    }
+
+    @Test
+    fun `single and bulk suspend refuse BLOCKED system apps identically to freeze`() = runTest {
+        val sweepController = FakePrivilegeSweepController()
+        val vm = viewModel(sweepController = sweepController)
+        val effects = effectsOf(vm)
+        val unsafeSystem = com.valhalla.thor.presentation.systemApp(
+            packageName = "com.android.systemui",
+            appName = "System UI",
+            recommendation = "Unsafe",
+        )
+        val safeUser = userApp("com.example.safe", appName = "Safe")
+
+        vm.onAppAction(AppClickAction.Suspend(unsafeSystem))
+        advanceUntilIdle()
+        assertTrue("Expected refusal message: $effects", effects.any { it is MainSideEffect.Message })
+        assertTrue(system.calls.none { it.startsWith("setAppSuspended") })
+
+        vm.onMultiAppAction(MultiAppAction.Suspend(listOf(unsafeSystem, safeUser)))
+        advanceUntilIdle()
+        val spec = sweepController.launched.single()
+        assertEquals(com.valhalla.thor.domain.model.PrivilegeSweepOperation.SUSPEND, spec.operation)
+        assertEquals(listOf("com.example.safe"), spec.packageNames)
+
+        sweepController.launched.clear()
+        vm.onMultiAppAction(MultiAppAction.Suspend(listOf(unsafeSystem)))
+        advanceUntilIdle()
+        assertTrue(sweepController.launched.isEmpty())
     }
 }

@@ -1136,4 +1136,23 @@
     <string name="auto_reinstall_target_title">Auto Reinstall installer</string>
     <string name="auto_reinstall_target_desc">Choose which installer Auto Reinstall Apps preserves. Google Play Store updates attribution directly under Root or Shizuku; other stores reinstall updated apps in the background.</string>
     <string name="auto_reinstall_play_store">Google Play Store</string>
+    <string name="launch_recovery_state_enabled_and_unsuspended">%1$s could not be launched, even though Thor enabled and unsuspended it. Restore its previous disabled and suspended state?</string>
+    <string name="launch_recovery_state_enabled">%1$s could not be launched, even though Thor enabled it. Freeze it again?</string>
+    <string name="launch_recovery_state_unsuspended">%1$s could not be launched, even though Thor unsuspended it. Suspend it again?</string>
+    <string name="launch_recovery_restore_action">Restore restriction</string>
+    <string name="launch_recovery_keep_active">Keep enabled</string>
+    <string name="launch_recovery_target_changed">%1$s changed or was removed after launching, so Thor left it untouched.</string>
+    <string name="suspend_system_app_title">Suspend System App?</string>
+    <string name="suspend_system_app_desc">Suspending a system app restricts its background activity and stops it from launching. Proceed?</string>
+    <string name="suspend_blocked">Suspend Blocked</string>
+    <string name="suspend_expert_warning">Warning: Expert Suspend</string>
+    <string name="uad_load_failed_suspend_desc">UAD safety metadata failed to load. System app suspension is blocked to prevent disrupting critical device services.</string>
+    <string name="suspend_unsafe_desc">This system app is classified as UNSAFE. Suspending it may break critical device functions, so suspension is blocked.</string>
+    <string name="suspend_expert_desc">This system app is classified as EXPERT. Suspending it can impair important functionality. Are you sure you want to proceed?</string>
+    <string name="suspend_anyway">Suspend Anyway</string>
+    <string name="install_action_reinstall">Reinstall</string>
+    <string name="install_word_reinstall">reinstall</string>
+    <string name="install_reinstall_warning">This exact version is already installed. Continuing will reinstall it.</string>
+    <string name="installed_via_mode">Installed via %1$s</string>
+    <string name="install_recorded_installer">Recorded installer: %1$s</string>
 </resources>

@@ -20,10 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.valhalla.asgard.components.AsgardActionItem
@@ -319,11 +321,13 @@ private fun ActionItem(
     onClick: () -> Unit
 ) {
     val longPress = onLongPress
+    val tileWidth = actionTileWidth(LocalDensity.current.fontScale)
     AsgardActionItem(
         icon = ImageVector.vectorResource(icon),
         label = label,
         onClick = onClick,
         enabled = enabled,
+        width = tileWidth,
         iconTint = tintColor ?: MaterialTheme.colorScheme.primary,
         onLongClick = longPress,
         // AsgardActionItem takes an onLongClick but no label for it, so an assistive-technology user
@@ -344,3 +348,6 @@ private fun ActionItem(
         }
     )
 }
+
+internal fun actionTileWidth(fontScale: Float): Dp =
+    84.dp * fontScale.coerceIn(1f, 1.5f)

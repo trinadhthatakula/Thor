@@ -14,16 +14,20 @@ import com.valhalla.thor.R
 internal fun Context.startExternalActivity(
     intent: Intent?,
     @StringRes failureMessage: Int = R.string.unknown_error_occurred,
-) {
+    showToast: Boolean = true,
+): Boolean {
     if (intent != null) {
         try {
             startActivity(intent)
-            return
+            return true
         } catch (_: ActivityNotFoundException) {
             // The target may have been disabled or removed since lookup.
         } catch (_: SecurityException) {
             // Android denied access to the target.
         }
     }
-    Toast.makeText(this, failureMessage, Toast.LENGTH_SHORT).show()
+    if (showToast) {
+        Toast.makeText(this, failureMessage, Toast.LENGTH_SHORT).show()
+    }
+    return false
 }

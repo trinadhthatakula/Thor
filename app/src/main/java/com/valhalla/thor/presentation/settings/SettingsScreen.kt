@@ -224,7 +224,14 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.size(12.dp))
                 Text(
-                    text = stringResource(R.string.restore_interrupted, crumb.appLabel),
+                    text = stringResource(
+                        if (crumb.includesPrivateData) {
+                            R.string.restore_interrupted
+                        } else {
+                            R.string.restore_interrupted_install_only
+                        },
+                        crumb.appLabel,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )

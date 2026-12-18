@@ -1060,4 +1060,23 @@
     <string name="auto_reinstall_target_title">自动重新安装的目标安装程序</string>
     <string name="auto_reinstall_target_desc">选择“自动重新安装应用”保留的安装程序。Google Play 商店在 Root 或 Shizuku 下直接更新来源记录；其他商店会在后台重新安装已更新的应用。</string>
     <string name="auto_reinstall_play_store">Google Play 商店</string>
+    <string name="launch_recovery_state_enabled_and_unsuspended">尽管 Thor 已启用并取消暂停 %1$s，仍无法启动。是否恢复之前的停用与暂停状态？</string>
+    <string name="launch_recovery_state_enabled">尽管 Thor 已启用 %1$s，仍无法启动。是否重新冻结？</string>
+    <string name="launch_recovery_state_unsuspended">尽管 Thor 已取消暂停 %1$s，仍无法启动。是否重新暂停？</string>
+    <string name="launch_recovery_restore_action">恢复限制</string>
+    <string name="launch_recovery_keep_active">保持启用</string>
+    <string name="launch_recovery_target_changed">启动后 %1$s 已被更改或移除，Thor 未作修改。</string>
+    <string name="suspend_system_app_title">暂停系统应用？</string>
+    <string name="suspend_system_app_desc">暂停系统应用会限制其后台活动并阻止启动。是否继续？</string>
+    <string name="suspend_blocked">已阻止暂停</string>
+    <string name="suspend_expert_warning">警告：专家级暂停</string>
+    <string name="uad_load_failed_suspend_desc">无法加载 UAD 安全元数据。为防止干扰关键设备服务，已阻止暂停系统应用。</string>
+    <string name="suspend_unsafe_desc">此系统应用被标记为 UNSAFE。暂停它可能破坏设备关键功能，因此已被阻止。</string>
+    <string name="suspend_expert_desc">此系统应用被标记为 EXPERT。暂停它可能影响重要功能。确定要继续吗？</string>
+    <string name="suspend_anyway">仍然暂停</string>
+    <string name="install_action_reinstall">重新安装</string>
+    <string name="install_word_reinstall">重新安装</string>
+    <string name="install_reinstall_warning">此完全相同的版本已安装。继续将重新安装该应用。</string>
+    <string name="installed_via_mode">通过 %1$s 安装</string>
+    <string name="install_recorded_installer">记录的安装程序：%1$s</string>
 </resources>

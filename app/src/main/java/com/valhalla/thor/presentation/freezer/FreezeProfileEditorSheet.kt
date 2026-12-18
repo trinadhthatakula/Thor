@@ -131,10 +131,11 @@ fun FreezeProfileEditorSheet(
 
     val filtered = remember(allApps, searchQuery, selectedType) {
         val typeFiltered = allApps.filter { it.isSystem == (selectedType == AppListType.SYSTEM) }
-        if (searchQuery.isBlank()) typeFiltered
+        val trimmedQuery = searchQuery.trim()
+        if (trimmedQuery.isEmpty()) typeFiltered
         else typeFiltered.filter {
-            it.appName?.contains(searchQuery, ignoreCase = true) == true ||
-                    it.packageName.contains(searchQuery, ignoreCase = true)
+            it.appName?.contains(trimmedQuery, ignoreCase = true) == true ||
+                    it.packageName.contains(trimmedQuery, ignoreCase = true)
         }
     }
 

@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.presentation.freezer
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.SheetValue
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.valhalla.thor.R
 import com.valhalla.thor.domain.model.AppInfo
@@ -116,7 +118,7 @@ internal fun CrossUserFreezerContent(
     modifier: Modifier = Modifier,
 ) {
     val search = remember { TextFieldState() }
-    val query = search.text.toString()
+    val query = search.text.toString().trim()
     var filter by remember { mutableStateOf(AppListType.USER) }
     var selection by remember(query) { mutableStateOf(emptySet<String>()) }
     var showAdd by remember { mutableStateOf(false) }
@@ -132,7 +134,7 @@ internal fun CrossUserFreezerContent(
     val listed = state.apps.filter { app ->
         (app.packageName in state.watchlist || app.isSuspended || (app.isDisabled && app.canRestore)) &&
             app.isSystem == (filter == AppListType.SYSTEM) &&
-            (app.label.contains(query, ignoreCase = true) || app.packageName.contains(query, ignoreCase = true))
+            app.matchesQuery(query)
     }
     val editorApps = remember(state.apps) {
         state.apps.map {
@@ -169,13 +171,32 @@ internal fun CrossUserFreezerContent(
         LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
             items(listed, key = { it.packageName }) { app ->
                 ListItem(
-                    content = { Text(app.label) },
+                    content = {
+                        Text(
+                            text = app.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     supportingContent = {
-                        Text(stringResource(when {
-                            app.isSuspended -> R.string.status_suspended
-                            app.isDisabled -> R.string.frozen
-                            else -> R.string.active
-                        }))
+                        Column {
+                            Text(
+                                text = app.packageName,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                stringResource(
+                                    when {
+                                        app.isSuspended -> R.string.status_suspended
+                                        app.isDisabled -> R.string.frozen
+                                        else -> R.string.active
+                                    }
+                                )
+                            )
+                        }
                     },
                     leadingContent = {
                         Checkbox(app.packageName in selection, { checked ->
@@ -313,14 +334,14 @@ internal fun CrossUserFreezerContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ScopedFreezerAddSheet(
+internal fun ScopedFreezerAddSheet(
     userName: String,
     state: CrossUserFreezerState,
     onDismiss: () -> Unit,
     onApp: (ScopedFreezerApp) -> Unit,
 ) {
     val search = remember { TextFieldState() }
-    val query = search.text.toString()
+    val query = search.text.toString().trim()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
@@ -331,16 +352,42 @@ private fun ScopedFreezerAddSheet(
             OutlinedTextField(state = search, modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.search_apps)) }, lineLimits = TextFieldLineLimits.SingleLine)
             val candidates = state.apps.filter {
-                it.packageName !in state.watchlist && it.label.contains(query, ignoreCase = true) &&
+                it.packageName !in state.watchlist && it.matchesQuery(query) &&
                     !it.isDisabled && it.canFreeze
             }
             LazyColumn(Modifier.weight(1f, fill = false)) {
                 items(candidates, key = { it.packageName }) { app ->
-                    TextButton(onClick = { onApp(app) }, modifier = Modifier.fillMaxWidth()) { Text(app.label) }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onApp(app) }
+                            .padding(vertical = 12.dp, horizontal = 4.dp),
+                    ) {
+                        Text(
+                            text = app.label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = app.packageName,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+private fun ScopedFreezerApp.matchesQuery(rawQuery: String): Boolean {
+    val trimmed = rawQuery.trim()
+    return trimmed.isEmpty() ||
+        label.contains(trimmed, ignoreCase = true) ||
+        packageName.contains(trimmed, ignoreCase = true)
 }
 
 private fun PrivilegeSweepOperation.labelRes(): Int = when (this) {

@@ -206,6 +206,7 @@ data class ArchiveRestoreUiState(
     val refusal: ArchiveRestoreRefusal? = null,
     val warnings: List<ArchiveRestoreWarning> = emptyList(),
     val installFirst: Boolean = false,
+    val installBundleOnly: Boolean = false,
     val selected: Set<DataClass> = emptySet(),
     /**
      * False when the archive holds no OBB, in which case the checkbox is not drawn at all — and
@@ -219,6 +220,7 @@ data class ArchiveRestoreUiState(
     val passphraseNeeded: Boolean = false,
     val passphraseError: ArchiveRestoreMessage? = null,
     val unlocked: Boolean = false,
+    val unlockedWithSavedPassphrase: Boolean = false,
     /** The user has read what "replace" means and agreed to it. */
     val confirmed: Boolean = false,
     val progress: ThorJobProgress? = null,
@@ -236,6 +238,9 @@ data class ArchiveRestoreUiState(
     /** §8.5: a restore that never finished, from this launch or an earlier one. */
     val interrupted: ArchiveBreadcrumb? = null,
 ) {
+    val isInstallerOnly: Boolean
+        get() = header != null && header.heldClasses().isEmpty() && header.appBundle != null
+
     val canStart: Boolean
         get() = supported == true &&
             header != null &&
@@ -303,6 +308,7 @@ internal class ArchiveRestoreViewModel(
      */
     private var passphrase: CharArray? = null
     private var uriString: String? = null
+    private var preferredRestoreObb: Boolean = true
     private var watching: Job? = null
     private var reattach: Job? = null
 
@@ -397,12 +403,14 @@ internal class ArchiveRestoreViewModel(
                 refusal = null,
                 warnings = emptyList(),
                 installFirst = false,
+                installBundleOnly = false,
                 selected = emptySet(),
                 obbOffered = false,
                 restoreObb = false,
                 passphraseNeeded = false,
                 passphraseError = null,
                 unlocked = false,
+                unlockedWithSavedPassphrase = false,
                 confirmed = false,
                 progress = null,
                 finished = null,
@@ -477,11 +485,12 @@ internal class ArchiveRestoreViewModel(
                 val held = header.heldClasses()
                 val defaultSelected = held.intersect(supportedClasses)
                 updateForOpen(generation) { state ->
+                    preferredRestoreObb = obbCount > 0
                     state.copy(
                         fileName = source.displayName,
                         header = header,
                         selected = defaultSelected.toSet(),
-                        obbOffered = obbCount > 0,
+                        obbOffered = obbCount > 0 && defaultSelected.isNotEmpty(),
                         restoreObb = obbCount > 0,
                     )
                 }
@@ -534,18 +543,33 @@ internal class ArchiveRestoreViewModel(
 
     fun toggleClass(dataClass: DataClass) {
         _uiState.update { state ->
+            val obbCount = state.header?.appBundle?.obbCount ?: 0
+            val nextSelected = if (dataClass in state.selected) {
+                state.selected - dataClass
+            } else {
+                state.selected + dataClass
+            }
+            val nextObbOffered = obbCount > 0 &&
+                nextSelected.isNotEmpty() &&
+                !state.installFirst &&
+                !state.installBundleOnly
             state.copy(
-                selected = if (dataClass in state.selected) {
-                    state.selected - dataClass
-                } else {
-                    state.selected + dataClass
-                }
+                selected = nextSelected,
+                obbOffered = nextObbOffered,
+                restoreObb = if (nextObbOffered) preferredRestoreObb else state.restoreObb,
             )
         }
         evaluate()
     }
 
-    fun setRestoreObb(restore: Boolean) = _uiState.update { it.copy(restoreObb = restore) }
+    fun setRestoreObb(restore: Boolean) = _uiState.update { state ->
+        if (!state.obbOffered) {
+            state
+        } else {
+            preferredRestoreObb = restore
+            state.copy(restoreObb = restore)
+        }
+    }
 
     fun setConfirmed(confirmed: Boolean) = _uiState.update { it.copy(confirmed = confirmed) }
 
@@ -553,7 +577,14 @@ internal class ArchiveRestoreViewModel(
         // Wiped, not merely forgotten: this is the one interaction that says "the passphrase I gave
         // you is not the one I meant", and leaving it in the heap is the opposite of that.
         wipePassphrase()
-        _uiState.update { it.copy(passphraseNeeded = true, unlocked = false, passphraseError = null) }
+        _uiState.update {
+            it.copy(
+                passphraseNeeded = true,
+                unlocked = false,
+                unlockedWithSavedPassphrase = false,
+                passphraseError = null,
+            )
+        }
     }
 
     /**
@@ -611,7 +642,7 @@ internal class ArchiveRestoreViewModel(
         ) {
             when (val outcome = authenticateSelectedSource(uri, typed)) {
                 is ArchiveAuthenticationOutcome.Authenticated -> {
-                    acceptAuthenticated(outcome, typed, generation)
+                    acceptAuthenticated(outcome, typed, generation, fromSavedVault = false)
                 }
 
                 ArchiveAuthenticationOutcome.WrongPassphrase -> {
@@ -620,6 +651,7 @@ internal class ArchiveRestoreViewModel(
                         it.copy(
                             loading = false,
                             unlocked = false,
+                            unlockedWithSavedPassphrase = false,
                             passphraseNeeded = true,
                             passphraseError = ArchiveRestoreMessage.Known(
                                 ArchiveRestoreReason.WRONG_PASSPHRASE
@@ -704,6 +736,8 @@ internal class ArchiveRestoreViewModel(
                 packageName = header.packageName,
                 classes = state.selected,
                 restoreObb = state.restoreObb,
+                confirmedBundleSha256 = header.appBundle?.sha256,
+                confirmedObbCount = header.appBundle?.obbCount ?: 0,
             )
             Logger.i("ArchiveRestoreVM", "Starting archive restore")
             val id = launcher.startRestore(request, key, salt, header.kdf.iterations)
@@ -735,13 +769,27 @@ internal class ArchiveRestoreViewModel(
                     refusal = null,
                     warnings = decision.warnings,
                     installFirst = decision.installFirst,
-                    obbOffered = obbCount > 0 && !decision.installFirst,
-                    restoreObb = if (decision.installFirst) obbCount > 0 else it.restoreObb,
+                    installBundleOnly = decision.installBundleOnly,
+                    obbOffered = obbCount > 0 && !decision.installFirst && !decision.installBundleOnly,
+                    restoreObb = if (decision.installFirst || decision.installBundleOnly) {
+                        obbCount > 0
+                    } else {
+                        preferredRestoreObb
+                    },
                 )
             }
 
             is ArchiveRestoreDecision.Refused -> _uiState.update {
-                it.copy(refusal = decision.reason, warnings = emptyList(), installFirst = false)
+                val obbCount = header.appBundle?.obbCount ?: 0
+                val nextObbOffered = obbCount > 0 && it.selected.isNotEmpty()
+                it.copy(
+                    refusal = decision.reason,
+                    warnings = emptyList(),
+                    installFirst = false,
+                    installBundleOnly = false,
+                    obbOffered = nextObbOffered,
+                    restoreObb = if (nextObbOffered) preferredRestoreObb else it.restoreObb,
+                )
             }
         }
     }
@@ -763,7 +811,7 @@ internal class ArchiveRestoreViewModel(
 
         when (val outcome = authenticateSelectedSource(uri, stored)) {
             is ArchiveAuthenticationOutcome.Authenticated -> {
-                acceptAuthenticated(outcome, stored, generation)
+                acceptAuthenticated(outcome, stored, generation, fromSavedVault = true)
             }
 
             ArchiveAuthenticationOutcome.WrongPassphrase -> {
@@ -802,6 +850,7 @@ internal class ArchiveRestoreViewModel(
         outcome: ArchiveAuthenticationOutcome.Authenticated,
         acceptedPassphrase: CharArray,
         generation: Int,
+        fromSavedVault: Boolean,
     ) {
         val authenticatedHeader = outcome.header
         val facts = installedFacts(authenticatedHeader.packageName)
@@ -820,6 +869,7 @@ internal class ArchiveRestoreViewModel(
                 baseApkSha256 = state.baseApkSha256.takeIf { state.header == authenticatedHeader },
                 selected = state.selected.intersect(held),
                 unlocked = true,
+                unlockedWithSavedPassphrase = fromSavedVault,
                 passphraseNeeded = false,
                 passphraseError = null,
                 error = null,
@@ -834,11 +884,13 @@ internal class ArchiveRestoreViewModel(
             it.copy(
                 loading = false,
                 unlocked = false,
+                unlockedWithSavedPassphrase = false,
                 passphraseNeeded = false,
                 passphraseError = null,
                 refusal = null,
                 warnings = emptyList(),
                 installFirst = false,
+                installBundleOnly = false,
                 error = ArchiveRestoreMessage.Known(
                     ArchiveRestoreReason.AUTHENTICATION_FAILED
                 ),

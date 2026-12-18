@@ -224,8 +224,10 @@ fun AppInfoSheet(
     var showReinstallWarning by remember { mutableStateOf(false) }
     var showClearDataConfirmation by remember { mutableStateOf(false) }
     var showFreezeConfirmation by remember { mutableStateOf(false) }
+    var showSuspendConfirmation by remember { mutableStateOf(false) }
     var showExportSheet by remember { mutableStateOf(false) }
     var showBackupSheet by remember { mutableStateOf(false) }
+    var autoExpandedForActions by rememberSaveable(appInfo.packageName) { mutableStateOf(false) }
 
     val paneTitleText = appInfo.appName ?: appInfo.packageName
 
@@ -244,6 +246,20 @@ fun AppInfoSheet(
         val windowHeight = LocalWindowInfo.current.containerSize.height
         val bottomInset = WindowInsets.safeDrawing.getBottom(density)
         var bodyTopInWindow by remember { mutableFloatStateOf(0f) }
+        var actionsBottomInWindow by remember { mutableFloatStateOf(0f) }
+        LaunchedEffect(sheetState, windowHeight, bottomInset) {
+            snapshotFlow {
+                Triple(actionsBottomInWindow, sheetState.currentValue, autoExpandedForActions)
+            }.first { (bottom, currentValue, alreadyExpanded) ->
+                !alreadyExpanded &&
+                    windowHeight > 0 &&
+                    bottom > 0f &&
+                    currentValue == SheetValue.PartiallyExpanded &&
+                    bottom > (windowHeight - bottomInset)
+            }
+            sheetState.expand()
+            autoExpandedForActions = true
+        }
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize().onGloballyPositioned {
                 bodyTopInWindow = it.positionInWindow().y
@@ -297,6 +313,9 @@ fun AppInfoSheet(
                     isDhizuku = isDhizuku,
                     isWanda = isWanda,
                     isInFreezer = isInFreezer,
+                    modifier = Modifier.onGloballyPositioned { coordinates ->
+                        actionsBottomInWindow = coordinates.positionInWindow().y + coordinates.size.height
+                    },
                     onLaunch = onLaunchApp,
                     onSystemSettings = onOpenSystemSettings,
                     onFreezeToggle = { shouldFreeze ->
@@ -321,10 +340,19 @@ fun AppInfoSheet(
                         }
                     },
                     onSuspendToggle = { shouldSuspend ->
-                        onAppAction(
-                            if (shouldSuspend) AppClickAction.Suspend(appInfo)
-                            else AppClickAction.UnSuspend(appInfo)
-                        )
+                        if (shouldSuspend &&
+                            freezeNeedsConfirmation(
+                                appInfo,
+                                detailsState.skipRoutineFreezeConfirmation
+                            )
+                        ) {
+                            showSuspendConfirmation = true
+                        } else {
+                            onAppAction(
+                                if (shouldSuspend) AppClickAction.Suspend(appInfo)
+                                else AppClickAction.UnSuspend(appInfo)
+                            )
+                        }
                     },
                     onForceStop = { onAppAction(AppClickAction.Kill(appInfo)) },
                     // Dismisses, unlike the in-place actions either side of it, because both hosts
@@ -449,6 +477,7 @@ fun AppInfoSheet(
                     modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
                     enabled = !showUninstallConfirmation && !showReinstallWarning &&
                         !showClearDataConfirmation && !showFreezeConfirmation &&
+                        !showSuspendConfirmation &&
                         !showExportSheet && !showBackupSheet,
                 )
             }
@@ -522,6 +551,18 @@ fun AppInfoSheet(
                 onDismiss()
             },
             onDismiss = { showFreezeConfirmation = false }
+        )
+    }
+
+    if (showSuspendConfirmation) {
+        AppRiskDialog(
+            app = appInfo,
+            action = AppRiskAction.Suspend,
+            onConfirm = {
+                onAppAction(AppClickAction.Suspend(appInfo))
+                showSuspendConfirmation = false
+            },
+            onDismiss = { showSuspendConfirmation = false }
         )
     }
 

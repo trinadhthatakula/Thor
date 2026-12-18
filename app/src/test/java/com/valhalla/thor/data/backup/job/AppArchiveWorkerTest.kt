@@ -3,7 +3,9 @@
 
 package com.valhalla.thor.data.backup.job
 
+import com.valhalla.thor.domain.model.ArchiveBundleInfo
 import com.valhalla.thor.domain.model.ArchiveHeader
+import com.valhalla.thor.domain.model.ArchiveRestoreRequest
 import com.valhalla.thor.domain.model.ArchiveKdf
 import com.valhalla.thor.domain.model.ArchiveRestoreRefusal
 import com.valhalla.thor.domain.model.DataClass
@@ -386,6 +388,60 @@ class AppArchiveWorkerTest {
 
         assertEquals(4 * MAX_JOB_MESSAGE_CHARS, worst.sumOf { it.length })
         assertTrue(worst.sumOf { it.length } * 2 < 10_240)
+    }
+
+    @Test
+    fun `changed bundle digest or expansion count after confirmation refuses before package lookup`() =
+        runTest {
+            val changedObb = archiveHeader("com.example.app").copy(
+                appBundle = ArchiveBundleInfo(
+                    bytes = 123L,
+                    sha256 = "cd".repeat(32),
+                    obbCapture = "obb",
+                    obbCount = 2,
+                ),
+            )
+            val result = runArchiveRestorePreflight(
+                expectedPackageName = "com.example.app",
+                selectedClasses = emptySet(),
+                authenticate = {
+                    ArchiveAuthenticationOutcome.Authenticated(
+                        header = changedObb,
+                        key = SecretKeySpec(ByteArray(32), "AES"),
+                    )
+                },
+                readPackageFacts = { error("package facts must not be read when confirmation binding fails") },
+                evaluateGate = { _, _, _ -> error("gate must not run") },
+                confirmedBundleSha256 = "ab".repeat(32),
+                confirmedObbCount = 0,
+            )
+
+            assertSame(ArchiveRestorePreflight.ArchiveChanged, result)
+        }
+
+    @Test
+    fun `ArchiveRestoreRequest round-trips confirmed bundle digest and obb count and rejects malformed values`() {
+        val original = ArchiveRestoreRequest(
+            uriString = "content://example/backup.thorbak",
+            packageName = "com.example.app",
+            classes = emptySet(),
+            restoreObb = false,
+            confirmedBundleSha256 = "AB".repeat(32),
+            confirmedObbCount = 0,
+        )
+
+        val decoded = ArchiveRestoreRequest.fromMap(original.toMap())
+        assertEquals(original, decoded)
+        assertNull(
+            ArchiveRestoreRequest.fromMap(
+                original.toMap() + ("thor.restore.confirmed_obb_count" to -1)
+            )
+        )
+        assertNull(
+            ArchiveRestoreRequest.fromMap(
+                original.toMap() + ("thor.restore.confirmed_bundle_sha256" to "")
+            )
+        )
     }
 
     // endregion

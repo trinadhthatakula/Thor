@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.padding
 import com.valhalla.thor.presentation.navigation.ThorNavigationScaffold
 import com.valhalla.thor.presentation.navigation.DockedNavigationBar
 import com.valhalla.thor.domain.model.NavigationPlacement
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -556,7 +557,16 @@ fun MainScreen(
                     is MainSideEffect.LaunchApp -> {
                         val intent =
                             context.packageManager.getLaunchIntentForPackage(effect.packageName)
-                        context.startExternalActivity(intent, R.string.cannot_launch_app)
+                        val launched = context.startExternalActivity(
+                            intent,
+                            R.string.cannot_launch_app,
+                            showToast = false,
+                        )
+                        if (launched) {
+                            mainViewModel.onLaunchSucceeded(effect.packageName)
+                        } else {
+                            mainViewModel.onLaunchFailed(effect.packageName)
+                        }
                     }
 
                     is MainSideEffect.OpenAppSettings -> {
@@ -610,9 +620,10 @@ fun MainScreen(
                                 val result = snackbarHostState.showSnackbar(
                                     message = effect.text.asString(context),
                                     actionLabel = supportLabel.takeIf { latestState.canInviteToSupport },
+                                    withDismissAction = true,
                                     duration = SnackbarDuration.Short,
                                 )
-                                if (result == SnackbarResult.ActionPerformed) {
+                                if (result == SnackbarResult.ActionPerformed && latestState.canInviteToSupport) {
                                     mainViewModel.openSupportFromSuccess()
                                 }
                             }
@@ -676,14 +687,11 @@ fun MainScreen(
                 }
             },
             snackbarHost = {
+                LaunchedEffect(state.canInviteToSupport) {
+                    if (!state.canInviteToSupport) snackbarHostState.currentSnackbarData?.dismiss()
+                }
                 SnackbarHost(snackbarHostState) { data ->
-                    Snackbar(
-                        action = if (data.visuals.actionLabel != null && state.canInviteToSupport) {
-                            { TextButton(onClick = data::performAction) {
-                                Text(stringResource(R.string.support_thor))
-                            } }
-                        } else null,
-                    ) { Text(data.visuals.message) }
+                    Snackbar(snackbarData = data)
                 }
             },
             bottomBar = {
@@ -1435,6 +1443,36 @@ fun MainScreen(
                             packageName = backup.packageName,
                             appLabel = backup.appLabel,
                             onDismiss = { mainViewModel.dismissBackupSheet() }
+                        )
+                    }
+
+                    state.launchFailureRecovery?.let { recovery ->
+                        val stateDetail = recovery.statusDetail?.asString(context)
+                            ?: stringResource(
+                                when {
+                                    recovery.restoreDisable && recovery.restoreSuspend ->
+                                        R.string.launch_recovery_state_enabled_and_unsuspended
+                                    recovery.restoreDisable ->
+                                        R.string.launch_recovery_state_enabled
+                                    else ->
+                                        R.string.launch_recovery_state_unsuspended
+                                },
+                                recovery.appName,
+                            )
+                        AlertDialog(
+                            onDismissRequest = mainViewModel::dismissLaunchFailureRecovery,
+                            title = { Text(stringResource(R.string.cannot_launch_app)) },
+                            text = { Text(stateDetail) },
+                            confirmButton = {
+                                TextButton(onClick = mainViewModel::restoreLaunchRestriction) {
+                                    Text(stringResource(R.string.launch_recovery_restore_action))
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = mainViewModel::dismissLaunchFailureRecovery) {
+                                    Text(stringResource(R.string.launch_recovery_keep_active))
+                                }
+                            },
                         )
                     }
 

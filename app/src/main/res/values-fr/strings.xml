@@ -1083,4 +1083,23 @@
     <string name="auto_reinstall_target_title">Installeur de réinstallation automatique</string>
     <string name="auto_reinstall_target_desc">Choisissez l’installeur conservé par la réinstallation automatique. Google Play Store met à jour l’attribution directement sous Root ou Shizuku ; les autres boutiques réinstallent les applications mises à jour en arrière-plan.</string>
     <string name="auto_reinstall_play_store">Google Play Store</string>
+    <string name="launch_recovery_state_enabled_and_unsuspended">Impossible de lancer %1$s, même si Thor l\'a activée et réactivée. Restaurer son état désactivé et suspendu précédent ?</string>
+    <string name="launch_recovery_state_enabled">Impossible de lancer %1$s, même si Thor l\'a activée. La geler à nouveau ?</string>
+    <string name="launch_recovery_state_unsuspended">Impossible de lancer %1$s, même si Thor a levé sa suspension. La suspendre à nouveau ?</string>
+    <string name="launch_recovery_restore_action">Restaurer la restriction</string>
+    <string name="launch_recovery_keep_active">Laisser activée</string>
+    <string name="launch_recovery_target_changed">%1$s a changé ou a été supprimée après le lancement ; Thor ne l\'a pas modifiée.</string>
+    <string name="suspend_system_app_title">Suspendre l\'application système ?</string>
+    <string name="suspend_system_app_desc">Suspendre une application système restreint son activité en arrière-plan et empêche son lancement. Continuer ?</string>
+    <string name="suspend_blocked">Suspension bloquée</string>
+    <string name="suspend_expert_warning">Avertissement : Suspension experte</string>
+    <string name="uad_load_failed_suspend_desc">Échec du chargement des métadonnées de sécurité UAD. La suspension des applications système est bloquée pour éviter de perturber les services critiques.</string>
+    <string name="suspend_unsafe_desc">Cette application système est classée UNSAFE. La suspendre peut casser des fonctions critiques de l\'appareil ; la suspension est donc bloquée.</string>
+    <string name="suspend_expert_desc">Cette application système est classée EXPERT. La suspendre peut affecter des fonctionnalités importantes. Voulez-vous vraiment continuer ?</string>
+    <string name="suspend_anyway">Suspendre quand même</string>
+    <string name="install_action_reinstall">Réinstaller</string>
+    <string name="install_word_reinstall">réinstaller</string>
+    <string name="install_reinstall_warning">Cette version exacte est déjà installée. Continuer va la réinstaller.</string>
+    <string name="installed_via_mode">Installée via %1$s</string>
+    <string name="install_recorded_installer">Installateur enregistré : %1$s</string>
 </resources>

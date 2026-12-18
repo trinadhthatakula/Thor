@@ -344,15 +344,20 @@ class LegacyArchiveWorkerAdapterTest {
     }
 
     @Test
-    fun `backup success is bare while restore success carries bounded warnings`() = runBlocking {
+    fun `both backup and restore success carry bounded warnings`() = runBlocking {
         val backup = LegacyWorkerResultSink(DataTaskKind.ARCHIVE_BACKUP).persist(
-            completed(warnings = listOf("ignored on backup")),
+            completed(warnings = listOf("notice on backup")),
         )
         val restore = LegacyWorkerResultSink(DataTaskKind.ARCHIVE_RESTORE).persist(
             completed(warnings = listOf("w".repeat(MAX_JOB_MESSAGE_CHARS))),
         )
 
-        assertEquals(ListenableWorker.Result.success(), backup)
+        assertEquals(
+            ListenableWorker.Result.success(
+                workDataOf(JOB_WARNINGS_KEY to arrayOf("notice on backup"))
+            ),
+            backup,
+        )
         assertEquals(
             ListenableWorker.Result.success(
                 workDataOf(JOB_WARNINGS_KEY to arrayOf("w".repeat(MAX_JOB_MESSAGE_CHARS)))

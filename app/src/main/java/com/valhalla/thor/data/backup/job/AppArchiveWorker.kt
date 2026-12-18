@@ -65,15 +65,17 @@ internal sealed interface ArchiveRestorePreflight {
 
     data object AuthenticationRefused : ArchiveRestorePreflight
     data object PackageMismatch : ArchiveRestorePreflight
+    data object ArchiveChanged : ArchiveRestorePreflight
     data class GateRefused(val reason: ArchiveRestoreRefusal) : ArchiveRestorePreflight
 }
 
 /**
  * Executes the Worker's security-sensitive preflight in one testable order.
  *
- * No package fact or gate callback is reachable until complete archive authentication succeeds and
- * its package matches the persisted request. Keeping those effects behind lambdas lets JVM tests
- * prove the short circuit directly instead of inspecting source positions.
+ * No package fact or gate callback is reachable until complete archive authentication succeeds,
+ * its package matches the persisted request, and the archive matches any confirmed bundle/OBB
+ * scope captured when the user confirmed the restore. Keeping those effects behind lambdas lets
+ * JVM tests prove the short circuit directly instead of inspecting source positions.
  */
 internal suspend fun runArchiveRestorePreflight(
     expectedPackageName: String,
@@ -82,6 +84,8 @@ internal suspend fun runArchiveRestorePreflight(
     readPackageFacts: suspend (String) -> ArchiveRestorePackageFacts,
     evaluateGate: (ArchiveHeader, InstalledAppFacts?, Set<DataClass>) ->
     ArchiveRestoreDecision,
+    confirmedBundleSha256: String? = null,
+    confirmedObbCount: Int? = null,
 ): ArchiveRestorePreflight {
     val authenticated = when (val outcome = authenticate()) {
         is ArchiveAuthenticationOutcome.Authenticated -> outcome
@@ -91,6 +95,16 @@ internal suspend fun runArchiveRestorePreflight(
     }
     val header = authenticated.header
     if (header.packageName != expectedPackageName) return ArchiveRestorePreflight.PackageMismatch
+    if (confirmedBundleSha256 != null &&
+        !confirmedBundleSha256.equals(header.appBundle?.sha256, ignoreCase = true)
+    ) {
+        return ArchiveRestorePreflight.ArchiveChanged
+    }
+    if (confirmedObbCount != null &&
+        confirmedObbCount != (header.appBundle?.obbCount ?: 0)
+    ) {
+        return ArchiveRestorePreflight.ArchiveChanged
+    }
 
     val packageFacts = readPackageFacts(expectedPackageName)
     return when (val decision = evaluateGate(header, packageFacts.installed, selectedClasses)) {
@@ -426,6 +440,7 @@ internal class ArchiveRestoreWorker(
                     key: javax.crypto.SecretKey,
                     classes: List<DataClass>,
                     installFirst: Boolean,
+                    installBundleOnly: Boolean,
                     restoreObb: Boolean,
                     execution: PrivilegeExecutionContext,
                     appLabel: String,
@@ -436,6 +451,7 @@ internal class ArchiveRestoreWorker(
                     key = key,
                     classes = classes,
                     installFirst = installFirst,
+                    installBundleOnly = installBundleOnly,
                     restoreObb = restoreObb,
                     execution = execution,
                     appLabel = appLabel,

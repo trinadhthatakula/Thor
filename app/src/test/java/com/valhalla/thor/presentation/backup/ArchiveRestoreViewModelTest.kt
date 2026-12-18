@@ -465,9 +465,13 @@ class ArchiveRestoreViewModelTest {
         private val writeSucceeds: Boolean = true,
     ) : ArchiveBreadcrumbStore {
         var cleared = false
-        override suspend fun write(packageName: String, appLabel: String): Boolean {
+        override suspend fun write(
+            packageName: String,
+            appLabel: String,
+            includesPrivateData: Boolean,
+        ): Boolean {
             if (!writeSucceeds) return false
-            current = ArchiveBreadcrumb(packageName, appLabel, startedAt = 1L)
+            current = ArchiveBreadcrumb(packageName, appLabel, startedAt = 1L, includesPrivateData)
             return true
         }
 
@@ -1686,6 +1690,108 @@ class ArchiveRestoreViewModelTest {
             assertEquals(emptySet<DataClass>(), state.selected)
             assertEquals(true, state.installFirst)
             assertEquals(null, state.refusal)
+        }
+
+    @Test
+    fun `installer-only archive for already installed app allows installBundleOnly with empty selection`() =
+        runTest(dispatcher) {
+            val vm = viewModel(
+                head = header(classes = emptyList()),
+                vaultStore = FakeVaultStore(null),
+            )
+
+            vm.open(URI)
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(true, vm.uiState.value.isInstallerOnly)
+
+            vm.submitPassphrase(passphrase.toCharArray())
+            testScheduler.advanceUntilIdle()
+            assertEquals(true, vm.uiState.value.unlocked)
+            assertEquals(false, vm.uiState.value.unlockedWithSavedPassphrase)
+            assertEquals(true, vm.uiState.value.installBundleOnly)
+            assertEquals(false, vm.uiState.value.installFirst)
+            assertEquals(null, vm.uiState.value.refusal)
+
+            vm.setConfirmed(true)
+            assertEquals(true, vm.uiState.value.canStart)
+        }
+
+    @Test
+    fun `saved passphrase auto-unlock marks unlockedWithSavedPassphrase true`() = runTest(dispatcher) {
+        val vm = viewModel()
+
+        vm.open(URI)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(true, vm.uiState.value.unlocked)
+        assertEquals(true, vm.uiState.value.unlockedWithSavedPassphrase)
+    }
+
+    @Test
+    fun `installer-only archive hides OBB checkbox in preview and ignores preview opt-out`() =
+        runTest(dispatcher) {
+            val installerOnlyWithObb = header(
+                classes = emptyList(),
+                bundle = ArchiveBundleInfo(bytes = 100L, obbCapture = "present", obbCount = 2),
+            )
+            val vm = viewModel(
+                head = installerOnlyWithObb,
+                vaultStore = FakeVaultStore(null),
+            )
+
+            vm.open(URI)
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(false, vm.uiState.value.unlocked)
+            assertEquals(false, vm.uiState.value.obbOffered)
+            assertEquals(true, vm.uiState.value.restoreObb)
+
+            vm.setRestoreObb(false)
+            assertEquals(true, vm.uiState.value.restoreObb)
+
+            vm.submitPassphrase(passphrase.toCharArray())
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(true, vm.uiState.value.installBundleOnly)
+            assertEquals(false, vm.uiState.value.obbOffered)
+            assertEquals(true, vm.uiState.value.restoreObb)
+        }
+
+    @Test
+    fun `deselecting all classes and reselecting CE preserves user restoreObb choice`() =
+        runTest(dispatcher) {
+            val withCeAndObb = header(
+                classes = listOf(DataClass.CE),
+                bundle = ArchiveBundleInfo(bytes = 100L, obbCapture = "present", obbCount = 2),
+            )
+            val vm = viewModel(
+                head = withCeAndObb,
+                vaultStore = FakeVaultStore(null),
+            )
+
+            vm.open(URI)
+            testScheduler.advanceUntilIdle()
+            vm.submitPassphrase(passphrase.toCharArray())
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(true, vm.uiState.value.obbOffered)
+            assertEquals(true, vm.uiState.value.restoreObb)
+
+            vm.setRestoreObb(false)
+            assertEquals(false, vm.uiState.value.restoreObb)
+
+            // Deselect CE -> refused as NOTHING_SELECTED, hides checkbox without resetting restoreObb
+            vm.toggleClass(DataClass.CE)
+            assertEquals(ArchiveRestoreRefusal.NOTHING_SELECTED, vm.uiState.value.refusal)
+            assertEquals(false, vm.uiState.value.obbOffered)
+            assertEquals(false, vm.uiState.value.restoreObb)
+
+            // Reselect CE -> returns to data restore and preserves user's restoreObb=false choice
+            vm.toggleClass(DataClass.CE)
+            assertNull(vm.uiState.value.refusal)
+            assertEquals(true, vm.uiState.value.obbOffered)
+            assertEquals(false, vm.uiState.value.restoreObb)
         }
 
     private fun archiveRestoreViewModelSource(): String {

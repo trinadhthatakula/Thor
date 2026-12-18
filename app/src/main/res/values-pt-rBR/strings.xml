@@ -546,7 +546,7 @@
     <string name="backup_use_different_passphrase">Usar outra senha</string>
     <string name="backup_start">Criar backup</string>
     <string name="backup_overwrite_notice">O Thor dá ao backup o nome do aplicativo e da versão dele, então fazer backup deste aplicativo de novo na mesma versão reutiliza esse nome. O Thor mantém os dois, numerando o mais recente, embora uma pasta que você tenha escolhido possa substituir o arquivo mais antigo.</string>
-    <string name="backup_nothing_selected">Escolha pelo menos um item para incluir no backup. O instalador, sozinho, não pode ser restaurado.</string>
+    <string name="backup_nothing_selected">Escolha pelo menos um item para incluir no backup.</string>
     <string name="backup_done">Backup salvo.</string>
     <string name="backup_failed">O backup falhou: %1$s</string>
     <string name="backup_failed_unknown">parou sem dizer por quê</string>
@@ -583,6 +583,7 @@
     <string name="restore_cancelled">O Thor não executou esta restauração — a tarefa que estava à frente na fila falhou, então ela foi cancelada antes de começar. Nada foi alterado. Tente novamente.</string>
     <string name="restore_cancelled_after_start">Esta restauração foi cancelada depois de já ter começado.</string>
     <string name="restore_interrupted">A restauração de %1$s não terminou. Os dados desse aplicativo podem estar incompletos — restaurar novamente é a solução.</string>
+    <string name="restore_interrupted_install_only">A instalação de %1$s não terminou. O pacote ainda pode ter sido instalado — verifique o aplicativo antes de tentar novamente.</string>
     <string name="restore_refused_signer_mismatch">Este backup foi feito a partir de um aplicativo assinado por outro desenvolvedor. Restaurá-lo entregaria a um aplicativo os dados de outro, por isso o Thor não faz isso.</string>
     <string name="restore_refused_signer_unverifiable">O Thor não conseguiu ler a assinatura do aplicativo instalado, por isso não pode verificar se este backup pertence a ele.</string>
     <string name="restore_refused_app_absent">Este aplicativo não está instalado e este backup não contém nenhum instalador com o qual adicioná-lo.</string>
@@ -944,4 +945,23 @@
     <string name="auto_reinstall_target_title">Instalador da reinstalação automática</string>
     <string name="auto_reinstall_target_desc">Escolha qual instalador a reinstalação automática preserva. A Google Play Store atualiza a atribuição diretamente com Root ou Shizuku; outras lojas reinstalam os aplicativos atualizados em segundo plano.</string>
     <string name="auto_reinstall_play_store">Google Play Store</string>
+    <string name="launch_recovery_state_enabled_and_unsuspended">Não foi possível iniciar %1$s, mesmo após o Thor tê-lo reativado e removido a suspensão. Restaurar o estado anterior de desativado e suspenso?</string>
+    <string name="launch_recovery_state_enabled">Não foi possível iniciar %1$s, mesmo após o Thor tê-lo ativado. Congelar novamente?</string>
+    <string name="launch_recovery_state_unsuspended">Não foi possível iniciar %1$s, mesmo após o Thor ter removido a suspensão. Suspender novamente?</string>
+    <string name="launch_recovery_restore_action">Restaurar restrição</string>
+    <string name="launch_recovery_keep_active">Manter ativado</string>
+    <string name="launch_recovery_target_changed">%1$s mudou ou foi removido após iniciar, portanto o Thor o manteve intacto.</string>
+    <string name="suspend_system_app_title">Suspender aplicativo do sistema?</string>
+    <string name="suspend_system_app_desc">Suspender um aplicativo do sistema restringe sua atividade em segundo plano e impede sua inicialização. Continuar?</string>
+    <string name="suspend_blocked">Suspensão bloqueada</string>
+    <string name="suspend_expert_warning">Aviso: Suspensão para especialistas</string>
+    <string name="uad_load_failed_suspend_desc">Falha ao carregar os metadados de segurança UAD. A suspensão de aplicativos do sistema está bloqueada para evitar falhas em serviços críticos.</string>
+    <string name="suspend_unsafe_desc">Este aplicativo do sistema é classificado como UNSAFE. Suspendê-lo pode quebrar funções críticas do dispositivo, portanto a suspensão está bloqueada.</string>
+    <string name="suspend_expert_desc">Este aplicativo do sistema é classificado como EXPERT. Suspendê-lo pode afetar recursos importantes. Tem certeza de que deseja continuar?</string>
+    <string name="suspend_anyway">Suspender mesmo assim</string>
+    <string name="install_action_reinstall">Reinstalar</string>
+    <string name="install_word_reinstall">reinstalar</string>
+    <string name="install_reinstall_warning">Esta versão exata já está instalada. Continuar irá reinstalá-la.</string>
+    <string name="installed_via_mode">Instalado via %1$s</string>
+    <string name="install_recorded_installer">Instalador registrado: %1$s</string>
 </resources>

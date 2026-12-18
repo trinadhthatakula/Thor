@@ -54,7 +54,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -86,7 +85,8 @@ import com.valhalla.thor.presentation.common.rememberOperationFeedback
 import com.valhalla.thor.domain.model.AppClickAction
 import com.valhalla.thor.presentation.widgets.AppTypeFilter
 import com.valhalla.thor.domain.model.MultiAppAction
-import com.valhalla.thor.domain.model.importableDisabledApps
+import com.valhalla.thor.domain.model.AppInfo
+import com.valhalla.thor.domain.model.FreezeProfile
 import com.valhalla.thor.presentation.queue.QueueNavigationButton
 import com.valhalla.thor.presentation.utils.ObserveAsEvents
 import com.valhalla.thor.presentation.widgets.AppInfoSheet
@@ -195,133 +195,86 @@ internal fun CurrentUserFreezerScreen(
     var selectedPackageName by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedAppInfo =
         selectedPackageName?.let { pkg -> state.freezerApps.find { it.packageName == pkg } }
-    var showManageSheet by rememberSaveable { mutableStateOf(false) }
-    var showSettingsSheet by rememberSaveable { mutableStateOf(false) }
-    var showProfilesSheet by rememberSaveable { mutableStateOf(false) }
 
-    // The freeze-profile editor. null closes it; NEW_PROFILE_ID opens it on a fresh profile.
-    // An id rather than the FreezeProfile itself so the whole thing survives a config change —
-    // the row is re-resolved from state.profiles, which is also what keeps the editor honest if
-    // the profile changed underneath it.
-    var editorProfileId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var editorSeed by rememberSaveable(
-        stateSaver = listSaver<Set<String>, String>(
-            save = { it.toList() },
-            restore = { it.toSet() })
-    ) { mutableStateOf(emptySet<String>()) }
-    // Whether closing the editor should land back on the profiles list. True when the editor was
-    // opened from it; false for "save selection as profile", which starts from the app grid and
-    // should return there.
-    var editorReturnsToList by rememberSaveable { mutableStateOf(false) }
-    // Identifies the *current* editor, not the profile it edits. A save that lands after its own
-    // editor was dismissed by hand must not close whatever editor replaced it — see
-    // FreezerEvent.ProfileSaveSucceeded. Saved with the rest of the editor state so the comparison
-    // still holds across a config change mid-save.
-    var editorSession by rememberSaveable { mutableIntStateOf(0) }
-
-    // Every open goes through here so the session can never be forgotten at a new entry point —
-    // there are three today, and the failure mode of a missed increment is silent (two editors
-    // sharing an id, which is exactly the bug the id exists to prevent).
-    val openProfileEditor = { profileId: Long, seed: Set<String>, returnsToList: Boolean ->
-        editorSeed = seed
-        editorReturnsToList = returnsToList
-        editorSession++
-        editorProfileId = profileId
+    var activeOverlay by rememberSaveable(stateSaver = FreezerSheetOverlaySaver) {
+        mutableStateOf<FreezerSheetOverlay>(FreezerSheetOverlay.None)
     }
+    var nextEditorSession by rememberSaveable { mutableIntStateOf(0) }
 
-    // Cancel and a confirmed save unwind identically — the only difference is whether a write was
-    // issued first — so the teardown lives in one place rather than being kept in step by hand.
-    // Declared up here rather than beside the sheet because the event observer below closes on it.
+    val openProfileEditor: (Long, Set<String>, Boolean) -> Unit = { profileId, seed, returnsToList ->
+        nextEditorSession++
+        activeOverlay = FreezerSheetOverlay.ProfileEditor(
+            profileId = profileId,
+            seed = seed,
+            returnsToList = returnsToList,
+            session = nextEditorSession,
+        )
+    }
     val closeProfileEditor = {
-        editorProfileId = null
-        // The picker's query is VM state so it survives the sheet; clear it or the next open
-        // starts filtered by a search the user has forgotten making.
+        val returnsToList = (activeOverlay as? FreezerSheetOverlay.ProfileEditor)?.returnsToList == true
         viewModel.updateProfileEditorSearch("")
-        showProfilesSheet = editorReturnsToList
+        activeOverlay = if (returnsToList) FreezerSheetOverlay.Profiles else FreezerSheetOverlay.None
     }
 
-    var showImportDialog by rememberSaveable { mutableStateOf(false) }
     var hasCheckedAutoPrompt by rememberSaveable { mutableStateOf(false) }
-
-    // Transient "Add to Freezer" prompt — driven by one-off events, not durable UiState, so it is
-    // never replayed on recomposition. Deliberately not rememberSaveable: a one-off shouldn't
-    // survive a config change.
     var freezerPrompt by remember { mutableStateOf<FreezerPrompt?>(null) }
 
-    // Candidates for the import prompt below. The rule lives in the domain rather than inline here
-    // because it is pure list logic that was silently wrong — a blanket `!isSystem` clause skipped
-    // every system app Thor had frozen — and a filter written inside a Composable has nowhere to be
-    // tested from. See importableDisabledApps for why each of its four conditions is there.
-    val disabledAppsNotInFreezer = remember(state.allInstalledApps, state.freezerPackageNames) {
-        importableDisabledApps(state.allInstalledApps, state.freezerPackageNames)
+    val display = remember(
+        state.freezerApps,
+        state.searchQuery,
+        state.appListType,
+        state.multiSelection,
+        state.bulkFreezerBothAppTypes,
+        state.allInstalledApps,
+        state.freezerPackageNames,
+    ) {
+        deriveFreezerDisplayState(state)
     }
 
-    LaunchedEffect(state.isLoading, state.hasShownDisabledAppsPrompt, disabledAppsNotInFreezer) {
-        if (!state.isLoading && !state.hasShownDisabledAppsPrompt && !hasCheckedAutoPrompt && disabledAppsNotInFreezer.isNotEmpty()) {
-            showImportDialog = true
+    LaunchedEffect(
+        state.isLoading,
+        state.hasShownDisabledAppsPrompt,
+        display.disabledAppsNotInFreezer,
+        activeOverlay,
+    ) {
+        if (activeOverlay == FreezerSheetOverlay.ImportDisabled) {
+            hasCheckedAutoPrompt = true
+        } else if (
+            !state.isLoading && !state.hasShownDisabledAppsPrompt && !hasCheckedAutoPrompt &&
+            activeOverlay == FreezerSheetOverlay.None &&
+            display.disabledAppsNotInFreezer.isNotEmpty()
+        ) {
+            activeOverlay = FreezerSheetOverlay.ImportDisabled
             hasCheckedAutoPrompt = true
         }
     }
 
-    val matchingApps = remember(state.freezerApps, state.searchQuery) {
-        val filtered = if (state.searchQuery.isBlank()) state.freezerApps
-        else state.freezerApps.filter {
-            it.appName?.contains(state.searchQuery, ignoreCase = true) == true ||
-                    it.packageName.contains(state.searchQuery, ignoreCase = true)
-        }
-        filtered.sortedBy { it.appName }
-    }
-
-    val displayedApps = remember(matchingApps, state.appListType) {
-        matchingApps.filter(state.appListType::includes)
-    }
-
-    // The bottom toolbar stays over the list; reserve its measured height for the thumb so it
-    // remains draggable at the end of a long list. The minimum avoids a one-frame overlap while
-    // the selected toolbar is first measured.
     val navigationClearance = LocalFloatingNavigationClearance.current
-    val selectedApps = remember(displayedApps, state.multiSelection) {
-        displayedApps.filter { it.packageName in state.multiSelection }
-    }
-    val hasSelection = selectedApps.isNotEmpty()
-    var bottomToolbarHeightPx by remember(hasSelection) { mutableIntStateOf(0) }
+    var bottomToolbarHeightPx by remember(display.hasSelection) { mutableIntStateOf(0) }
     val scrollbarBottomInset = maxOf(
-        if (hasSelection) 120.dp else 64.dp,
-        with(LocalDensity.current) { bottomToolbarHeightPx.toDp() }
+        if (display.hasSelection) 120.dp else 64.dp,
+        with(LocalDensity.current) { bottomToolbarHeightPx.toDp() },
     ) + 24.dp + navigationClearance
-
-    // Only the unselected toolbar can span app types. Search and watchlist membership still apply.
-    val bulkTargets = if (state.bulkFreezerBothAppTypes) matchingApps else displayedApps
-    val appsToFreeze = remember(bulkTargets) { bulkTargets.filter { it.isActive } }
-    val appsToUnfreeze = remember(bulkTargets) { bulkTargets.filter { it.isFrozen } }
-    val hasEnabled = appsToFreeze.isNotEmpty()
-    val hasDisabled = appsToUnfreeze.isNotEmpty()
-
 
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             is FreezerEvent.ShowToast ->
                 operationFeedback.show(
                     OperationMessage(event.message, event.isSuccess),
-                    allowSupport = freezerPrompt == null && !hasSelection,
+                    allowSupport = freezerPrompt == null && !display.hasSelection,
                 )
 
             is FreezerEvent.ShowFreezerPrompt ->
                 freezerPrompt = FreezerPrompt(event.packageName, event.appName)
 
-            // Two guards, for the two things a hand-dismissed editor can do to a write still in
-            // flight. The null check keeps an already-closed sheet from unwinding again and
-            // re-opening the profiles list underneath it. The session check keeps a *replacement*
-            // editor from being closed by the previous one's write, which would throw away a draft
-            // the user is in the middle of typing.
             is FreezerEvent.ProfileSaveSucceeded ->
-                if (editorProfileId != null && event.editorSession == editorSession) {
+                if ((activeOverlay as? FreezerSheetOverlay.ProfileEditor)?.session == event.editorSession) {
                     closeProfileEditor()
                 }
         }
     }
 
-    BackHandler(hasSelection) {
+    BackHandler(display.hasSelection) {
         viewModel.clearSelection()
     }
 
@@ -329,12 +282,12 @@ internal fun CurrentUserFreezerScreen(
         snackbarHost = {
             OperationFeedbackHost(
                 operationFeedback,
-                enabled = freezerPrompt == null && !hasSelection,
+                enabled = freezerPrompt == null && !display.hasSelection,
                 modifier = Modifier.padding(bottom = navigationClearance),
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
         Box(
             modifier = modifier
@@ -342,373 +295,97 @@ internal fun CurrentUserFreezerScreen(
                 .padding(innerPadding)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
+                FreezerHeader(
+                    state = state,
+                    display = display,
+                    onSelectAll = { checked ->
+                        if (checked) viewModel.selectAll(display.displayedApps.map { it.packageName })
+                        else viewModel.clearSelection()
+                    },
+                    onClearSelection = viewModel::clearSelection,
+                    onNavigateToQueue = onNavigateToQueue,
+                    onUpdateListType = viewModel::updateListType,
+                )
 
-                // --- Header ---
-                if (hasSelection) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = displayedApps.isNotEmpty() && displayedApps.all { it.packageName in state.multiSelection },
-                            onCheckedChange = { checked ->
-                                if (checked) viewModel.selectAll(displayedApps.map { it.packageName }) else viewModel.clearSelection()
-                            }
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.selected_count,
-                                selectedApps.size
-                            ),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 8.dp)
-                        )
-                        FilledTonalIconButton(onClick = { viewModel.clearSelection() }) {
-                            Icon(
-                                painterResource(R.drawable.round_close),
-                                stringResource(R.string.cd_close)
-                            )
-                        }
-                    }
+                userPicker()
+
+                AppSearchBar(
+                    query = state.searchQuery,
+                    onQueryChange = viewModel::updateSearchQuery,
+                    onOpenConfig = { activeOverlay = FreezerSheetOverlay.Settings },
+                )
+
+                val animatedVisibilityScope = LocalNavAnimatedContentScope.current
+                val onItemClick: (AppInfo) -> Unit = { app ->
+                    if (display.hasSelection) viewModel.toggleSelection(app.packageName)
+                    else selectedPackageName = app.packageName
+                }
+                if (display.displayedApps.isEmpty() && !state.isLoading) {
+                    FreezerEmptyState(
+                        hasAnyFreezerApps = state.freezerApps.isNotEmpty(),
+                        hasAnyProfiles = state.profiles.isEmpty(),
+                        modifier = Modifier.weight(1f),
+                    )
+                } else if (state.isGrid) {
+                    FreezerAppGrid(
+                        state = state,
+                        displayedApps = display.displayedApps,
+                        navigationClearance = navigationClearance,
+                        scrollbarBottomInset = scrollbarBottomInset,
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        onItemClick = onItemClick,
+                        onItemLongClick = { viewModel.toggleSelection(it.packageName) },
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
                 } else {
-                    // Title + Freeze All
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.frozen),
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = stringResource(R.string.freezer),
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.primary,
-                                letterSpacing = (-1).sp,
-                                maxLines = 1,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .basicMarquee()
-                            )
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            QueueNavigationButton(onClick = onNavigateToQueue)
-                            AppTypeFilter(
-                                selection = state.appListType,
-                                onSelectionChanged = viewModel::updateListType,
-                                multiSelectEnabled = state.combinedAppListsEnabled,
-                            )
-                        }
-                    }
-
-                    userPicker()
-
-                    // Search bar — config icon opens settings sheet
-                    AppSearchBar(
-                        query = state.searchQuery,
-                        onQueryChange = viewModel::updateSearchQuery,
-                        onOpenConfig = { showSettingsSheet = true }
+                    FreezerAppList(
+                        state = state,
+                        displayedApps = display.displayedApps,
+                        navigationClearance = navigationClearance,
+                        scrollbarBottomInset = scrollbarBottomInset,
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        onItemClick = onItemClick,
+                        onItemLongClick = { viewModel.toggleSelection(it.packageName) },
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
                     )
                 }
-
-                // --- App List / Empty State ---
-                val animatedVisibilityScope = LocalNavAnimatedContentScope.current
-                if (displayedApps.isEmpty() && !state.isLoading) {
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.frozen),
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                            )
-                            Spacer(Modifier.size(12.dp))
-                            Text(
-                                if (state.freezerApps.isEmpty()) stringResource(R.string.no_apps_in_freezer)
-                                else stringResource(R.string.no_matching_apps_freezer),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (state.freezerApps.isEmpty()) {
-                                Text(
-                                    stringResource(R.string.add_to_freezer_hint),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                )
-                                // The other half of the discoverability fix: say what profiles
-                                // are, while there is room to. Only the truly-empty branch gets
-                                // this — a user who has filtered a populated watchlist down to
-                                // nothing is not being onboarded — and only while they have no
-                                // profiles, since past that it explains something they know.
-                                if (state.profiles.isEmpty()) {
-                                    Spacer(Modifier.size(24.dp))
-                                    Text(
-                                        stringResource(R.string.no_profiles_yet),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        stringResource(R.string.no_profiles_yet_desc),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                            alpha = 0.7f
-                                        ),
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.padding(horizontal = 32.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                } else if (state.isGrid) {
-                    val metrics = gridMetricsFor(state.gridDensity)
-                    val gridState = rememberLazyGridState()
-                    var gridScrollbarDragging by remember(
-                        state.searchQuery, state.appListType, state.gridDensity
-                    ) { mutableStateOf(false) }
-                    val scrollbarGutterWidth = if (gridScrollbarDragging) {
-                        ScrollbarDraggingGutterWidth
-                    } else {
-                        ScrollbarRestingGutterWidth
-                    }
-
-                    ScrollToTopOnChange(state.searchQuery, state.appListType) {
-                        gridState.scrollToItem(0)
-                    }
-
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                        val gridLayout = appGridLayoutFor(
-                            constraints.maxWidth, metrics, LocalDensity.current, scrollbarGutterWidth
-                        )
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(gridLayout.columns),
-                            state = gridState,
-                            contentPadding = PaddingValues(
-                                bottom = 100.dp + navigationClearance, top = 8.dp, end = scrollbarGutterWidth
-                            ),
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            items(
-                                displayedApps,
-                                key = { it.packageName }) { app ->
-                                AppItemGrid(
-                                    app = app,
-                                    isSelected = app.packageName in state.multiSelection,
-                                    onClick = {
-                                        if (hasSelection)
-                                            viewModel.toggleSelection(app.packageName)
-                                        else
-                                            selectedPackageName = app.packageName
-                                    },
-                                    onLongClick = { viewModel.toggleSelection(app.packageName) },
-                                    metrics = metrics,
-                                    horizontalInnerPadding = gridLayout.horizontalInnerPadding,
-                                    sharedTransitionScope = sharedTransitionScope,
-                                    animatedVisibilityScope = animatedVisibilityScope
-                                )
-                            }
-                        }
-                        key(state.searchQuery, state.appListType, state.gridDensity) {
-                            DraggableLazyScrollbar(
-                                state = gridState,
-                                modifier = Modifier.align(Alignment.CenterEnd).padding(bottom = scrollbarBottomInset),
-                                onDraggingChange = { gridScrollbarDragging = it }
-                            )
-                        }
-                    }
-                } else {
-                    val listState = rememberLazyListState()
-                    var listScrollbarDragging by remember(
-                        state.searchQuery, state.appListType
-                    ) { mutableStateOf(false) }
-                    val scrollbarGutterWidth = if (listScrollbarDragging) {
-                        ScrollbarDraggingGutterWidth
-                    } else {
-                        ScrollbarRestingGutterWidth
-                    }
-
-                    ScrollToTopOnChange(state.searchQuery, state.appListType) {
-                        listState.scrollToItem(0)
-                    }
-
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        LazyColumn(
-                            state = listState,
-                            contentPadding = PaddingValues(
-                                bottom = 100.dp + navigationClearance, top = 8.dp, end = scrollbarGutterWidth
-                            ),
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            items(
-                                displayedApps,
-                                key = { it.packageName }) { app ->
-                                AppItemList(
-                                    app = app,
-                                    isSelected = app.packageName in state.multiSelection,
-                                    onClick = {
-                                        if (hasSelection)
-                                            viewModel.toggleSelection(app.packageName)
-                                        else
-                                            selectedPackageName = app.packageName
-                                    },
-                                    onLongClick = { viewModel.toggleSelection(app.packageName) },
-                                    sharedTransitionScope = sharedTransitionScope,
-                                    animatedVisibilityScope = animatedVisibilityScope
-                                )
-                            }
-                        }
-                        key(state.searchQuery, state.appListType) {
-                            DraggableLazyScrollbar(
-                                state = listState,
-                                modifier = Modifier.align(Alignment.CenterEnd).padding(bottom = scrollbarBottomInset),
-                                onDraggingChange = { listScrollbarDragging = it }
-                            )
-                        }
-                    }
-                }
             }
 
-            // Frozen prompt snackbar
-            FreezerPromptSnackbar(
-                visible = freezerPrompt != null,
-                appName = freezerPrompt?.appName,
-                onAddToFreezer = {
-                    freezerPrompt?.let { viewModel.addToFreezer(it.packageName) }
+            FreezerFloatingActionArea(
+                state = state,
+                display = display,
+                hasPrivilege = hasPrivilege,
+                freezerPrompt = freezerPrompt,
+                canAssignProfiles = assignmentState.profiles.isNotEmpty() && !assignmentState.profilesLoadFailed,
+                navigationClearance = navigationClearance,
+                onAddPromptApp = { pkg ->
+                    viewModel.addToFreezer(pkg)
                     freezerPrompt = null
                 },
-                onDismiss = { freezerPrompt = null },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 16.dp + navigationClearance)
+                onDismissPrompt = { freezerPrompt = null },
+                onClearSelection = viewModel::clearSelection,
+                onOpenProfileAssignment = { profileAssignment.open(display.selectedApps) },
+                onRemoveSelectedFromFreezer = {
+                    viewModel.removeFromFreezer(display.selectedApps.mapTo(mutableSetOf()) { it.packageName })
+                },
+                onSaveSelectionAsProfile = {
+                    openProfileEditor(NEW_PROFILE_ID, display.selectedApps.mapTo(mutableSetOf()) { it.packageName }, false)
+                    viewModel.clearSelection()
+                },
+                onOpenManageSheet = { activeOverlay = FreezerSheetOverlay.Manage },
+                onOpenProfilesSheet = { activeOverlay = FreezerSheetOverlay.Profiles },
+                onMultiAppAction = { action ->
+                    viewModel.clearSelection()
+                    onMultiAppAction(action)
+                },
+                onBottomToolbarHeightPx = { bottomToolbarHeightPx = it },
+                modifier = Modifier.fillMaxSize(),
             )
-
-            // Floating multi-select toolbar
-            if (hasSelection) {
-                FreezerSelectToolBox(
-                    selected = selectedApps,
-                    actionOrder = state.multiActionsOrder,
-                    hiddenActions = state.hiddenMultiActions,
-                    isRoot = state.isRoot,
-                    isShizuku = state.isShizuku,
-                    isDhizuku = state.isDhizuku,
-                    isWanda = state.isWanda,
-                    freezerMode = state.freezerMode,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 16.dp + navigationClearance)
-                        .onSizeChanged { bottomToolbarHeightPx = it.height },
-                    onCancel = { viewModel.clearSelection() },
-                    onAddToProfiles = if (assignmentState.profiles.isNotEmpty() && !assignmentState.profilesLoadFailed) {
-                        { profileAssignment.open(selectedApps) }
-                    } else null,
-                    onRemoveFromFreezer = {
-                        viewModel.removeFromFreezer(selectedApps.mapTo(mutableSetOf()) { it.packageName })
-                    },
-                    onSaveAsProfile = {
-                        openProfileEditor(NEW_PROFILE_ID, selectedApps.mapTo(mutableSetOf()) { it.packageName }, false)
-                        // Clear the selection only once the editor has the seed: the editor is a
-                        // separate sheet, so leaving the Freezer in multi-select behind it means
-                        // backing out lands on a toolbar for a selection the user has moved on from.
-                        viewModel.clearSelection()
-                    },
-                    onMultiAppAction = { action ->
-                        viewModel.clearSelection()
-                        onMultiAppAction(action)
-                    }
-                )
-            }
-
-            // Floating toolbar for Add, Freeze, Unfreeze
-            if (!hasSelection) {
-                HorizontalFloatingToolbar(
-                    expanded = true,
-                    colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                        toolbarContainerColor = MaterialTheme.colorScheme.primary,
-                        toolbarContentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(bottom = 16.dp + navigationClearance, end = 16.dp)
-                        .onSizeChanged { bottomToolbarHeightPx = it.height },
-                    content = {
-                        val iconButtonColors = IconButtonDefaults.iconButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.38f)
-                        )
-                        IconButton(
-                            onClick = {
-                                onMultiAppAction(
-                                    MultiAppAction.Freeze(
-                                        appsToFreeze,
-                                        useSuspend = state.freezerMode == FreezerMode.SUSPEND
-                                    )
-                                )
-                            },
-                            enabled = hasEnabled && hasPrivilege,
-                            colors = iconButtonColors
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.frozen),
-                                contentDescription = stringResource(R.string.action_freeze)
-                            )
-                        }
-                        IconButton(
-                            onClick = { showManageSheet = true },
-                            colors = iconButtonColors
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.AddCircle,
-                                contentDescription = stringResource(R.string.add_to_freezer)
-                            )
-                        }
-                        // Not privilege-gated: browsing, creating and editing profiles is
-                        // ordinary list-keeping. The run buttons inside the sheet are the ones
-                        // that need root/Shizuku/Dhizuku, and they gate themselves.
-                        IconButton(
-                            onClick = { showProfilesSheet = true },
-                            colors = iconButtonColors
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.list_alt),
-                                contentDescription = stringResource(R.string.freeze_profiles)
-                            )
-                        }
-                        IconButton(
-                            onClick = { onMultiAppAction(MultiAppAction.UnFreeze(appsToUnfreeze)) },
-                            enabled = hasDisabled && hasPrivilege,
-                            colors = iconButtonColors
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.unfreeze),
-                                contentDescription = stringResource(R.string.action_unfreeze)
-                            )
-                        }
-                    }
-                )
-            }
         }
     }
 
-    // AppInfoSheet
     selectedAppInfo?.let { app ->
         AppInfoSheet(
             appInfo = app,
@@ -719,35 +396,20 @@ internal fun CurrentUserFreezerScreen(
             isInFreezer = app.packageName in state.freezerPackageNames,
             freezerRemoveLabelRes = R.string.action_unfreeze_and_remove,
             onDismiss = { selectedPackageName = null },
-            // Dismissing here is not optional, and this is the only action it's true of.
-            // selectedAppInfo is resolved out of state.freezerApps, which is the watchlist
-            // (`allApps.filter { it.packageName in pkgSet }`), so leaving the freezer drops this app
-            // from that list and the sheet would go with it on the next emission. Doing it
-            // ourselves, now, makes the teardown deliberate instead of a race with the flow.
             onToggleFreezerMembership = {
                 viewModel.toggleManaged(
                     app.packageName,
-                    add = app.packageName !in state.freezerPackageNames
+                    add = app.packageName !in state.freezerPackageNames,
                 )
                 selectedPackageName = null
             },
             onAppAction = { action ->
-                // No clears below, same as the Apps tab: AppInfoSheet calls onDismiss() itself for
-                // every terminal action, and the rest — suspend, force-stop, clear cache, share,
-                // settings — are meant to leave the sheet up so you can see the result.
-                //
-                // Permissions used to be listed as one of those, which is what hid the bug: it is
-                // the one action in that group that pushes a destination
-                // (ThorRoute.PermissionManager, added to freezerBackStack in MainScreen), so the
-                // sheet has to go with it. AppInfoSheet dismisses on it now.
-                // Freezing and unfreezing don't touch membership, so neither can pull this app out
-                // of state.freezerApps.
                 when (action) {
                     is AppClickAction.Freeze ->
                         viewModel.freezeSingleApp(
                             app.packageName,
                             app.appName,
-                            inFreezer = app.packageName in state.freezerPackageNames
+                            inFreezer = app.packageName in state.freezerPackageNames,
                         )
 
                     is AppClickAction.UnFreeze ->
@@ -760,78 +422,553 @@ internal fun CurrentUserFreezerScreen(
 
                     else -> onAppAction(action)
                 }
+            },
+        )
+    }
+
+    FreezerOverlays(
+        state = state,
+        display = display,
+        hasPrivilege = hasPrivilege,
+        activeOverlay = activeOverlay,
+        viewModel = viewModel,
+        onOverlayChange = { next ->
+            if (next == FreezerSheetOverlay.ImportDisabled ||
+                activeOverlay == FreezerSheetOverlay.ImportDisabled
+            ) {
+                hasCheckedAutoPrompt = true
             }
-        )
+            activeOverlay = next
+        },
+        onOpenProfileEditor = openProfileEditor,
+        onCloseProfileEditor = closeProfileEditor,
+        onMultiAppAction = onMultiAppAction,
+        onShowNoDisabledAppsToast = {
+            Toast.makeText(context, noDisabledAppsFoundMessage, Toast.LENGTH_SHORT).show()
+        },
+    )
+}
+
+@Composable
+private fun FreezerHeader(
+    state: FreezerUiState,
+    display: FreezerDisplayState,
+    onSelectAll: (Boolean) -> Unit,
+    onClearSelection: () -> Unit,
+    onNavigateToQueue: () -> Unit,
+    onUpdateListType: (com.valhalla.thor.domain.model.AppListType) -> Unit,
+) {
+    if (display.hasSelection) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(
+                checked = display.displayedApps.isNotEmpty() &&
+                    display.displayedApps.all { it.packageName in state.multiSelection },
+                onCheckedChange = onSelectAll,
+            )
+            Text(
+                text = stringResource(R.string.selected_count, display.selectedApps.size),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 8.dp),
+            )
+            FilledTonalIconButton(onClick = onClearSelection) {
+                Icon(
+                    painterResource(R.drawable.round_close),
+                    stringResource(R.string.cd_close),
+                )
+            }
+        }
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.frozen),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = stringResource(R.string.freezer),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.primary,
+                    letterSpacing = (-1).sp,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .weight(1f)
+                        .basicMarquee(),
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                QueueNavigationButton(onClick = onNavigateToQueue)
+                AppTypeFilter(
+                    selection = state.appListType,
+                    onSelectionChanged = onUpdateListType,
+                    multiSelectEnabled = state.combinedAppListsEnabled,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FreezerEmptyState(
+    hasAnyFreezerApps: Boolean,
+    hasAnyProfiles: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.frozen),
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+            )
+            Spacer(Modifier.size(12.dp))
+            Text(
+                if (!hasAnyFreezerApps) stringResource(R.string.no_apps_in_freezer)
+                else stringResource(R.string.no_matching_apps_freezer),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (!hasAnyFreezerApps) {
+                Text(
+                    stringResource(R.string.add_to_freezer_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                )
+                if (hasAnyProfiles) {
+                    Spacer(Modifier.size(24.dp))
+                    Text(
+                        stringResource(R.string.no_profiles_yet),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        stringResource(R.string.no_profiles_yet_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 32.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FreezerAppGrid(
+    state: FreezerUiState,
+    displayedApps: List<AppInfo>,
+    navigationClearance: androidx.compose.ui.unit.Dp,
+    scrollbarBottomInset: androidx.compose.ui.unit.Dp,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope?,
+    onItemClick: (AppInfo) -> Unit,
+    onItemLongClick: (AppInfo) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val metrics = gridMetricsFor(state.gridDensity)
+    val gridState = rememberLazyGridState()
+    var gridScrollbarDragging by remember(
+        state.searchQuery,
+        state.appListType,
+        state.gridDensity,
+    ) { mutableStateOf(false) }
+    val scrollbarGutterWidth = if (gridScrollbarDragging) {
+        ScrollbarDraggingGutterWidth
+    } else {
+        ScrollbarRestingGutterWidth
     }
 
-    if (showManageSheet) {
-        ManageFreezerSheet(
-            allApps = state.allInstalledApps,
-            freezerPackageNames = state.freezerPackageNames,
-            searchQuery = state.manageSheetSearchQuery,
-            gridDensity = state.gridDensity,
-            onSearchChange = viewModel::updateManageSheetSearch,
-            onToggle = { pkg, add -> viewModel.toggleManaged(pkg, add) },
-            onDismiss = { showManageSheet = false }
-        )
+    ScrollToTopOnChange(state.searchQuery, state.appListType) {
+        gridState.scrollToItem(0)
     }
 
-    if (showProfilesSheet) {
-        FreezeProfilesSheet(
-            profiles = state.profiles,
-            allApps = state.allInstalledApps,
-            runningRequests = state.runningRequests,
-            hasPrivilege = hasPrivilege,
-            isWorking = state.profileSaveInFlight || state.profileRemovalRecovery != null,
-            onRun = viewModel::runProfile,
-            isProfilePinned = viewModel::isProfileShortcutPinned,
-            onPin = if (!state.disableShortcuts && viewModel.isPinSupported()) viewModel::pinProfileShortcut else null,
-            // Dismissed first: the kill lands in MainScreen's confirm dialog and then its progress
-            // log, and neither is worth reading through a sheet that can no longer say anything
-            // about the run. Freeze and unfreeze keep the sheet because their report *is* the row.
-            onKill = { apps ->
-                showProfilesSheet = false
-                onMultiAppAction(MultiAppAction.Kill(apps))
-            },
-            onCreate = {
-                openProfileEditor(NEW_PROFILE_ID, emptySet(), true)
-                // Swap the editor in for the list rather than stacking it: two modal sheets at
-                // once leaves the lower one's scrim eating the upper one's dismiss gesture.
-                showProfilesSheet = false
-            },
-            onEdit = { profile ->
-                openProfileEditor(profile.id, emptySet(), true)
-                showProfilesSheet = false
-            },
-            onDelete = viewModel::deleteProfile,
-            onDismiss = { showProfilesSheet = false }
+    BoxWithConstraints(modifier) {
+        val gridLayout = appGridLayoutFor(
+            constraints.maxWidth,
+            metrics,
+            LocalDensity.current,
+            scrollbarGutterWidth,
         )
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(gridLayout.columns),
+            state = gridState,
+            contentPadding = PaddingValues(
+                bottom = 100.dp + navigationClearance,
+                top = 8.dp,
+                end = scrollbarGutterWidth,
+            ),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(displayedApps, key = { it.packageName }) { app ->
+                AppItemGrid(
+                    app = app,
+                    isSelected = app.packageName in state.multiSelection,
+                    onClick = { onItemClick(app) },
+                    onLongClick = { onItemLongClick(app) },
+                    metrics = metrics,
+                    horizontalInnerPadding = gridLayout.horizontalInnerPadding,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                )
+            }
+        }
+        key(state.searchQuery, state.appListType, state.gridDensity) {
+            DraggableLazyScrollbar(
+                state = gridState,
+                modifier = Modifier.align(Alignment.CenterEnd).padding(bottom = scrollbarBottomInset),
+                onDraggingChange = { gridScrollbarDragging = it },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FreezerAppList(
+    state: FreezerUiState,
+    displayedApps: List<AppInfo>,
+    navigationClearance: androidx.compose.ui.unit.Dp,
+    scrollbarBottomInset: androidx.compose.ui.unit.Dp,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope?,
+    onItemClick: (AppInfo) -> Unit,
+    onItemLongClick: (AppInfo) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val listState = rememberLazyListState()
+    var listScrollbarDragging by remember(
+        state.searchQuery,
+        state.appListType,
+    ) { mutableStateOf(false) }
+    val scrollbarGutterWidth = if (listScrollbarDragging) {
+        ScrollbarDraggingGutterWidth
+    } else {
+        ScrollbarRestingGutterWidth
     }
 
-    editorProfileId?.let { id ->
-        // Re-resolved from state, so a profile deleted from another surface while the editor is
-        // open falls back to create rather than editing a row that no longer exists.
-        val editing = state.profiles.firstOrNull { it.id == id }
-        FreezeProfileEditorSheet(
-            profile = editing,
-            initialSelection = editorSeed,
-            existingNames = state.profiles.map { it.name },
-            allApps = state.allInstalledApps,
-            searchQuery = state.profileEditorSearchQuery,
-            gridDensity = state.gridDensity,
-            onSearchChange = viewModel::updateProfileEditorSearch,
-            isSaving = state.profileSaveInFlight || state.profileRemovalRecovery != null,
-            // No close here. The sheet comes down on FreezerEvent.ProfileSaveSucceeded, so a write
-            // the database refuses — a duplicate name, a foreign key — leaves the draft on screen
-            // to be corrected instead of reporting itself into the void.
-            // The session is captured here, at the tap, rather than read when the answer arrives —
-            // by then it may already name a different editor.
-            onSave = { name, packageNames, icon ->
-                if (editing == null) viewModel.createProfile(editorSession, name, packageNames, icon)
-                else viewModel.updateProfile(editorSession, editing.id, name, packageNames, icon)
-            },
-            onDismiss = { closeProfileEditor() }
+    ScrollToTopOnChange(state.searchQuery, state.appListType) {
+        listState.scrollToItem(0)
+    }
+
+    Box(modifier) {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(
+                bottom = 100.dp + navigationClearance,
+                top = 8.dp,
+                end = scrollbarGutterWidth,
+            ),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(displayedApps, key = { it.packageName }) { app ->
+                AppItemList(
+                    app = app,
+                    isSelected = app.packageName in state.multiSelection,
+                    onClick = { onItemClick(app) },
+                    onLongClick = { onItemLongClick(app) },
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                )
+            }
+        }
+        key(state.searchQuery, state.appListType) {
+            DraggableLazyScrollbar(
+                state = listState,
+                modifier = Modifier.align(Alignment.CenterEnd).padding(bottom = scrollbarBottomInset),
+                onDraggingChange = { listScrollbarDragging = it },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FreezerFloatingActionArea(
+    state: FreezerUiState,
+    display: FreezerDisplayState,
+    hasPrivilege: Boolean,
+    freezerPrompt: FreezerPrompt?,
+    canAssignProfiles: Boolean,
+    navigationClearance: androidx.compose.ui.unit.Dp,
+    onAddPromptApp: (String) -> Unit,
+    onDismissPrompt: () -> Unit,
+    onClearSelection: () -> Unit,
+    onOpenProfileAssignment: () -> Unit,
+    onRemoveSelectedFromFreezer: () -> Unit,
+    onSaveSelectionAsProfile: () -> Unit,
+    onOpenManageSheet: () -> Unit,
+    onOpenProfilesSheet: () -> Unit,
+    onMultiAppAction: (MultiAppAction) -> Unit,
+    onBottomToolbarHeightPx: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier) {
+        FreezerPromptSnackbar(
+            visible = freezerPrompt != null,
+            appName = freezerPrompt?.appName,
+            onAddToFreezer = { freezerPrompt?.let { onAddPromptApp(it.packageName) } },
+            onDismiss = onDismissPrompt,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 16.dp + navigationClearance),
         )
+
+        if (display.hasSelection) {
+            FreezerSelectToolBox(
+                selected = display.selectedApps,
+                actionOrder = state.multiActionsOrder,
+                hiddenActions = state.hiddenMultiActions,
+                isRoot = state.isRoot,
+                isShizuku = state.isShizuku,
+                isDhizuku = state.isDhizuku,
+                isWanda = state.isWanda,
+                freezerMode = state.freezerMode,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 16.dp + navigationClearance)
+                    .onSizeChanged { onBottomToolbarHeightPx(it.height) },
+                onCancel = onClearSelection,
+                onAddToProfiles = if (canAssignProfiles) onOpenProfileAssignment else null,
+                onRemoveFromFreezer = onRemoveSelectedFromFreezer,
+                onSaveAsProfile = onSaveSelectionAsProfile,
+                onMultiAppAction = onMultiAppAction,
+            )
+        } else {
+            HorizontalFloatingToolbar(
+                expanded = true,
+                colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+                    toolbarContainerColor = MaterialTheme.colorScheme.primary,
+                    toolbarContentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = 16.dp + navigationClearance, end = 16.dp)
+                    .onSizeChanged { onBottomToolbarHeightPx(it.height) },
+                content = {
+                    val iconButtonColors = IconButtonDefaults.iconButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.38f),
+                    )
+                    IconButton(
+                        onClick = {
+                            onMultiAppAction(
+                                MultiAppAction.Freeze(
+                                    display.appsToFreeze,
+                                    useSuspend = state.freezerMode == FreezerMode.SUSPEND,
+                                )
+                            )
+                        },
+                        enabled = display.hasEnabled && hasPrivilege,
+                        colors = iconButtonColors,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.frozen),
+                            contentDescription = stringResource(R.string.action_freeze),
+                        )
+                    }
+                    IconButton(
+                        onClick = onOpenManageSheet,
+                        colors = iconButtonColors,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AddCircle,
+                            contentDescription = stringResource(R.string.add_to_freezer),
+                        )
+                    }
+                    IconButton(
+                        onClick = onOpenProfilesSheet,
+                        colors = iconButtonColors,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.list_alt),
+                            contentDescription = stringResource(R.string.freeze_profiles),
+                        )
+                    }
+                    IconButton(
+                        onClick = { onMultiAppAction(MultiAppAction.UnFreeze(display.appsToUnfreeze)) },
+                        enabled = display.hasDisabled && hasPrivilege,
+                        colors = iconButtonColors,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.unfreeze),
+                            contentDescription = stringResource(R.string.action_unfreeze),
+                        )
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FreezerOverlays(
+    state: FreezerUiState,
+    display: FreezerDisplayState,
+    hasPrivilege: Boolean,
+    activeOverlay: FreezerSheetOverlay,
+    viewModel: FreezerViewModel,
+    onOverlayChange: (FreezerSheetOverlay) -> Unit,
+    onOpenProfileEditor: (Long, Set<String>, Boolean) -> Unit,
+    onCloseProfileEditor: () -> Unit,
+    onMultiAppAction: (MultiAppAction) -> Unit,
+    onShowNoDisabledAppsToast: () -> Unit,
+) {
+    when (activeOverlay) {
+        FreezerSheetOverlay.None -> Unit
+
+        FreezerSheetOverlay.Manage -> {
+            ManageFreezerSheet(
+                allApps = state.allInstalledApps,
+                freezerPackageNames = state.freezerPackageNames,
+                searchQuery = state.manageSheetSearchQuery,
+                gridDensity = state.gridDensity,
+                onSearchChange = viewModel::updateManageSheetSearch,
+                onToggle = { pkg, add -> viewModel.toggleManaged(pkg, add) },
+                onDismiss = { onOverlayChange(FreezerSheetOverlay.None) },
+            )
+        }
+
+        FreezerSheetOverlay.Profiles -> {
+            FreezeProfilesSheet(
+                profiles = state.profiles,
+                allApps = state.allInstalledApps,
+                runningRequests = state.runningRequests,
+                hasPrivilege = hasPrivilege,
+                isWorking = state.profileSaveInFlight || state.profileRemovalRecovery != null,
+                onRun = viewModel::runProfile,
+                isProfilePinned = viewModel::isProfileShortcutPinned,
+                onPin = if (!state.disableShortcuts && viewModel.isPinSupported()) viewModel::pinProfileShortcut else null,
+                onKill = { apps ->
+                    onOverlayChange(FreezerSheetOverlay.None)
+                    onMultiAppAction(MultiAppAction.Kill(apps))
+                },
+                onCreate = { onOpenProfileEditor(NEW_PROFILE_ID, emptySet(), true) },
+                onEdit = { profile -> onOpenProfileEditor(profile.id, emptySet(), true) },
+                onDelete = viewModel::deleteProfile,
+                onDismiss = { onOverlayChange(FreezerSheetOverlay.None) },
+            )
+        }
+
+        is FreezerSheetOverlay.ProfileEditor -> {
+            val editing: FreezeProfile? = state.profiles.firstOrNull { it.id == activeOverlay.profileId }
+            FreezeProfileEditorSheet(
+                profile = editing,
+                initialSelection = activeOverlay.seed,
+                existingNames = state.profiles.map { it.name },
+                allApps = state.allInstalledApps,
+                searchQuery = state.profileEditorSearchQuery,
+                gridDensity = state.gridDensity,
+                onSearchChange = viewModel::updateProfileEditorSearch,
+                isSaving = state.profileSaveInFlight || state.profileRemovalRecovery != null,
+                onSave = { name, packageNames, icon ->
+                    if (editing == null) viewModel.createProfile(activeOverlay.session, name, packageNames, icon)
+                    else viewModel.updateProfile(activeOverlay.session, editing.id, name, packageNames, icon)
+                },
+                onDismiss = onCloseProfileEditor,
+            )
+        }
+
+        FreezerSheetOverlay.Settings -> {
+            FreezerSettingsSheet(
+                isGrid = state.isGrid,
+                autoFreezeEnabled = state.autoFreezeEnabled,
+                hasPrivilege = hasPrivilege,
+                showImportDisabledApps = display.disabledAppsNotInFreezer.isNotEmpty(),
+                appListType = state.appListType,
+                combinedAppListsEnabled = state.combinedAppListsEnabled,
+                showLauncherPinActions = !state.disableShortcuts && viewModel.isPinSupported(),
+                onToggleView = viewModel::toggleGridMode,
+                onToggleAutoFreeze = viewModel::setAutoFreezeEnabled,
+                freezerMode = state.freezerMode,
+                onFreezerModeChange = viewModel::setFreezerMode,
+                onDismiss = { onOverlayChange(FreezerSheetOverlay.None) },
+                onUnfreezeAll = { onMultiAppAction(MultiAppAction.UnFreeze(state.freezerApps.filter { it.isFrozen })) },
+                onPinAllToLauncher = viewModel::pinAllToLauncher,
+                pinAllCount = state.freezerApps.count { !it.isSystem },
+                onPinFreezeAllShortcut = { viewModel.pinBulkShortcut(freeze = true) },
+                onPinUnfreezeAllShortcut = { viewModel.pinBulkShortcut(freeze = false) },
+                onImportDisabledApps = {
+                    if (display.disabledAppsNotInFreezer.isNotEmpty()) {
+                        onOverlayChange(FreezerSheetOverlay.ImportDisabled)
+                    } else {
+                        onOverlayChange(FreezerSheetOverlay.None)
+                        onShowNoDisabledAppsToast()
+                    }
+                },
+                onListTypeChanged = viewModel::updateListType,
+            )
+        }
+
+        FreezerSheetOverlay.ImportDisabled -> {
+            AlertDialog(
+                onDismissRequest = {
+                    viewModel.markDisabledAppsPromptShown()
+                    onOverlayChange(FreezerSheetOverlay.None)
+                },
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.frozen),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                },
+                title = { Text(stringResource(R.string.import_disabled_apps_title)) },
+                text = {
+                    Text(
+                        pluralStringResource(
+                            R.plurals.import_disabled_apps_desc,
+                            display.disabledAppsNotInFreezer.size,
+                            display.disabledAppsNotInFreezer.size,
+                        )
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            viewModel.addAppsToFreezer(display.disabledAppsNotInFreezer.map { it.packageName })
+                            viewModel.markDisabledAppsPromptShown()
+                            onOverlayChange(FreezerSheetOverlay.None)
+                        }
+                    ) {
+                        Text(stringResource(R.string.confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            viewModel.markDisabledAppsPromptShown()
+                            onOverlayChange(FreezerSheetOverlay.None)
+                        }
+                    ) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
+            )
+        }
     }
 
     state.profileRemovalRecovery?.let { recovery ->
@@ -841,89 +978,6 @@ internal fun CurrentUserFreezerScreen(
             onUnfreeze = { viewModel.confirmProfileRemovalRecovery(unfreeze = true) },
             onKeepFrozen = { viewModel.confirmProfileRemovalRecovery(unfreeze = false) },
             onDismiss = viewModel::dismissProfileRemovalRecovery,
-        )
-    }
-
-    if (showSettingsSheet) {
-        FreezerSettingsSheet(
-            isGrid = state.isGrid,
-            autoFreezeEnabled = state.autoFreezeEnabled,
-            hasPrivilege = hasPrivilege,
-            showImportDisabledApps = disabledAppsNotInFreezer.isNotEmpty(),
-            appListType = state.appListType,
-            combinedAppListsEnabled = state.combinedAppListsEnabled,
-            showLauncherPinActions = !state.disableShortcuts && viewModel.isPinSupported(),
-            onToggleView = viewModel::toggleGridMode,
-            onToggleAutoFreeze = viewModel::setAutoFreezeEnabled,
-            freezerMode = state.freezerMode,
-            onFreezerModeChange = viewModel::setFreezerMode,
-            onDismiss = { showSettingsSheet = false },
-            // This settings command explicitly restores the whole watchlist.
-            onUnfreezeAll = { onMultiAppAction(MultiAppAction.UnFreeze(state.freezerApps.filter { it.isFrozen })) },
-            onPinAllToLauncher = viewModel::pinAllToLauncher,
-            pinAllCount = state.freezerApps.count { !it.isSystem },
-            onPinFreezeAllShortcut = { viewModel.pinBulkShortcut(freeze = true) },
-            onPinUnfreezeAllShortcut = { viewModel.pinBulkShortcut(freeze = false) },
-            onImportDisabledApps = {
-                showSettingsSheet = false
-                if (disabledAppsNotInFreezer.isNotEmpty()) {
-                    showImportDialog = true
-                } else {
-                    Toast.makeText(
-                        context,
-                        noDisabledAppsFoundMessage,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            },
-            onListTypeChanged = viewModel::updateListType
-        )
-    }
-
-    if (showImportDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                viewModel.markDisabledAppsPromptShown()
-                showImportDialog = false
-            },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.frozen),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            },
-            title = { Text(stringResource(R.string.import_disabled_apps_title)) },
-            text = {
-                Text(
-                    pluralStringResource(
-                        R.plurals.import_disabled_apps_desc,
-                        disabledAppsNotInFreezer.size,
-                        disabledAppsNotInFreezer.size
-                    )
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.addAppsToFreezer(disabledAppsNotInFreezer.map { it.packageName })
-                        viewModel.markDisabledAppsPromptShown()
-                        showImportDialog = false
-                    }
-                ) {
-                    Text(stringResource(R.string.confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.markDisabledAppsPromptShown()
-                        showImportDialog = false
-                    }
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
         )
     }
 }

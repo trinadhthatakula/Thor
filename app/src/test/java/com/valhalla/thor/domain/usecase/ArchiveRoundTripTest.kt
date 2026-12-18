@@ -258,8 +258,12 @@ class ArchiveRoundTripTest {
 
     private class NoopBreadcrumbs : ArchiveBreadcrumbStore {
         private var current: ArchiveBreadcrumb? = null
-        override suspend fun write(packageName: String, appLabel: String): Boolean {
-            current = ArchiveBreadcrumb(packageName, appLabel, startedAt = 1L)
+        override suspend fun write(
+            packageName: String,
+            appLabel: String,
+            includesPrivateData: Boolean,
+        ): Boolean {
+            current = ArchiveBreadcrumb(packageName, appLabel, startedAt = 1L, includesPrivateData)
             return true
         }
 

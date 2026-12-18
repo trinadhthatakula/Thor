@@ -90,7 +90,7 @@
       refuses an empty selection before it looks at the installer, so an installer-only archive is a
       file Thor can write and can never read back. The sheet used to offer exactly that.
     -->
-    <string name="backup_nothing_selected">Choose at least one thing to back up. The installer on its own cannot be restored.</string>
+    <string name="backup_nothing_selected">Choose at least one item to back up.</string>
     <string name="backup_done">Backup saved.</string>
     <string name="backup_failed">Backup failed: %1$s</string>
     <string name="backup_failed_unknown">it stopped without saying why</string>
@@ -226,6 +226,7 @@
     -->
     <string name="restore_cancelled_after_start">This restore was cancelled after it had already started.</string>
     <string name="restore_interrupted">The restore of %1$s did not finish. That app\'s data may be incomplete — restoring it again is the fix.</string>
+    <string name="restore_interrupted_install_only">The install of %1$s did not finish. The package may still have been installed — verify the app before trying again.</string>
     <string name="restore_interrupted_dismiss">Got it</string>
     <!--
       The outcome card's dismiss, split out from restore_interrupted_dismiss above. That one belongs to
@@ -326,4 +327,24 @@
     <string name="backup_hub_badge_app_bundle">App bundle</string>
     <string name="backup_hub_action_delete">Delete</string>
     <string name="backup_hub_action_share">Share</string>
+    <string name="backup_hub_badge_installer_only">Installer only</string>
+    <string name="restore_installer_only_absent">This app is not installed, and this archive has only an APK bundle (no app data saved). Continuing will install the app.</string>
+    <plurals name="restore_installer_only_absent_with_obb">
+        <item quantity="one">This app is not installed, and this archive has an APK bundle and %1$d game data (OBB) file (no private app data saved). Continuing will install the app and place its game data.</item>
+        <item quantity="other">This app is not installed, and this archive has an APK bundle and %1$d game data (OBB) files (no private app data saved). Continuing will install the app and place its game data.</item>
+    </plurals>
+    <string name="restore_installer_only_present">This archive has only an APK bundle — no app data was saved. Continuing will install the bundled APK without touching existing app data.</string>
+    <string name="restore_installer_only_notice">This archive contains only an APK bundle with no saved app data.</string>
+    <plurals name="restore_installer_only_notice_with_obb">
+        <item quantity="one">This archive contains an APK bundle and %1$d game data (OBB) file with no saved private app data.</item>
+        <item quantity="other">This archive contains an APK bundle and %1$d game data (OBB) files with no saved private app data.</item>
+    </plurals>
+    <plurals name="restore_installer_only_present_with_obb">
+        <item quantity="one">This archive has an APK bundle and %1$d game data (OBB) file — no private app data was saved. Continuing will install the bundled APK and place its game data without touching private app data.</item>
+        <item quantity="other">This archive has an APK bundle and %1$d game data (OBB) files — no private app data was saved. Continuing will install the bundled APK and place its game data without touching private app data.</item>
+    </plurals>
+    <string name="restore_confirm_install_only">I understand this installs the bundled APK from this archive.</string>
+    <string name="restore_confirm_install_only_with_obb">I understand this installs the bundled APK and places its game data (OBB), replacing any existing OBB files.</string>
+    <string name="backup_done_warnings">Saved with notices:</string>
+    <string name="restore_unlocked_manual">Passphrase verified.</string>
 </resources>

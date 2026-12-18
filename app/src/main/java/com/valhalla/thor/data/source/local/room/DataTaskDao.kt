@@ -2274,6 +2274,8 @@ abstract class DataTaskDao {
                         mutationPackageName = detail.mutationBreadcrumb?.packageName,
                         mutationAppLabel = detail.mutationBreadcrumb?.appLabel,
                         mutationStartedAtEpochMs = detail.mutationBreadcrumb?.startedAtEpochMs,
+                        confirmedBundleSha256 = detail.confirmedBundleSha256,
+                        confirmedObbCount = detail.confirmedObbCount,
                     ),
                 )
             }
@@ -2635,6 +2637,8 @@ abstract class DataTaskDao {
                 ),
                 mutationBreadcrumb = toBreadcrumb(),
                 deterministicStagingIdentity = deterministicStagingIdentity,
+                confirmedBundleSha256 = confirmedBundleSha256,
+                confirmedObbCount = confirmedObbCount,
             )
 
             else -> error("$kind does not use archive task details")

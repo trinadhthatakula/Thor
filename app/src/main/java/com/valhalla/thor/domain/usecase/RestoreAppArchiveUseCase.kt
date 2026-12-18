@@ -82,6 +82,7 @@ sealed interface ArchiveRestoreOutcome {
         val reason: String,
         val classesRestored: List<DataClass>,
         val classPossiblyCleared: DataClass? = null,
+        val unconfirmedInstall: Boolean = false,
     ) : ArchiveRestoreOutcome
 }
 
@@ -152,6 +153,7 @@ internal class RestoreAppArchiveUseCase(
         restoreObb: Boolean,
         execution: PrivilegeExecutionContext = PrivilegeExecutionContext(),
         appLabel: String = header.packageName,
+        installBundleOnly: Boolean = false,
         onProgress: (ThorJobProgress) -> Unit = {},
     ): ArchiveRestoreOutcome = when (
         val lease = packageOperationCoordinator.withPackageLease(
@@ -165,6 +167,7 @@ internal class RestoreAppArchiveUseCase(
                 key = key,
                 classes = classes,
                 installFirst = installFirst,
+                installBundleOnly = installBundleOnly,
                 restoreObb = restoreObb,
                 execution = execution,
                 appLabel = appLabel,
@@ -186,21 +189,29 @@ internal class RestoreAppArchiveUseCase(
         key: SecretKey,
         classes: List<DataClass>,
         installFirst: Boolean,
+        installBundleOnly: Boolean,
         restoreObb: Boolean,
         execution: PrivilegeExecutionContext,
         appLabel: String,
         onProgress: (ThorJobProgress) -> Unit,
     ): ArchiveRestoreOutcome {
         val pkg = header.packageName
+        if (classes.isEmpty() && !installFirst && !installBundleOnly) {
+            return ArchiveRestoreOutcome.Failed(
+                reason = "nothing was selected to restore",
+                classesRestored = emptyList(),
+            )
+        }
         val restored = mutableListOf<DataClass>()
         val warnings = mutableListOf<String>()
         var rollbackReceipt: ArchiveRollbackReceipt? = null
+        val shouldInstallBundle = installFirst || installBundleOnly
 
         // The bundle is needed for an install and for OBB, and only then. Extracting it otherwise
         // would cost the app's whole download for nothing.
-        Logger.i(TAG, "Starting restore: pkg=$pkg, classes=$classes, installFirst=$installFirst, restoreObb=$restoreObb")
+        Logger.i(TAG, "Starting restore: pkg=$pkg, classes=$classes, installFirst=$installFirst, installBundleOnly=$installBundleOnly, restoreObb=$restoreObb")
         val staging =
-            if (installFirst || restoreObb) extractBundle(source, header) else BundleStaging.None
+            if (shouldInstallBundle || restoreObb) extractBundle(source, header) else BundleStaging.None
         Logger.i(
             TAG,
             "Bundle staging completed state=" + when (staging) {
@@ -212,15 +223,60 @@ internal class RestoreAppArchiveUseCase(
         val bundle = (staging as? BundleStaging.Staged)?.file
 
         // §8.5's marker, written once at whichever irreversible step comes first.
-        var breadcrumbWritten = false
+        var breadcrumbAttempted = false
+        var breadcrumbOwned = false
+        var priorForeignBreadcrumb: com.valhalla.thor.domain.repository.ArchiveBreadcrumb? = null
+        val includesPrivateData = classes.isNotEmpty()
         suspend fun markRestoreStarted() {
-            if (breadcrumbWritten) return
-            breadcrumbWritten = true
-            if (!breadcrumbs.write(pkg, appLabel)) {
+            if (breadcrumbAttempted) return
+            breadcrumbAttempted = true
+            val existing = runCatching { breadcrumbs.read() }.getOrNull()
+            // Preserve another package's unresolved Settings notice during empty-class installs
+            // (both installFirst and installBundleOnly), and also preserve this package's own
+            // unresolved private-data notice if an installer-only restore won't touch private data.
+            val protectedNotice = existing?.takeIf { crumb ->
+                crumb.packageName != pkg || (!includesPrivateData && crumb.includesPrivateData)
+            }
+            if (!includesPrivateData && protectedNotice != null) {
+                Logger.i(
+                    TAG,
+                    "preserving unresolved restore breadcrumb for ${protectedNotice.packageName} during installer-only install of $pkg",
+                )
+                warnings += if (protectedNotice.packageName == pkg) {
+                    "this app still has an unfinished private-data restore notice in Settings, " +
+                        "so Thor kept it; check Task Queue if this install is interrupted"
+                } else {
+                    "another app (${protectedNotice.appLabel}) still has an unfinished restore " +
+                        "notice in Settings, so Thor kept it; check Task Queue if this install is interrupted"
+                }
+                return
+            }
+            val foreign = existing?.takeIf { it.packageName != pkg }
+            if (!breadcrumbs.write(pkg, appLabel, includesPrivateData = includesPrivateData)) {
                 Logger.e(TAG, "the restore breadcrumb could not be written; proceeding without it")
                 warnings += "Thor could not record that this restore started, " +
                     "so it will not be able to report it if the restore is interrupted"
+                return
             }
+            priorForeignBreadcrumb = foreign
+            breadcrumbOwned = true
+        }
+
+        suspend fun clearOwnedBreadcrumb() {
+            if (!breadcrumbOwned) return
+            val foreign = priorForeignBreadcrumb
+            if (foreign != null) {
+                if (!breadcrumbs.write(foreign.packageName, foreign.appLabel, foreign.includesPrivateData)) {
+                    Logger.e(TAG, "could not restore prior breadcrumb for ${foreign.packageName}")
+                    warnings += "Thor could not restore the unfinished restore notice for " +
+                        "${foreign.appLabel} in Settings"
+                    return
+                }
+                priorForeignBreadcrumb = null
+            } else {
+                breadcrumbs.clear()
+            }
+            breadcrumbOwned = false
         }
 
         suspend fun rollbackIfNeeded(): Boolean {
@@ -239,14 +295,16 @@ internal class RestoreAppArchiveUseCase(
             reason: String,
             keepBreadcrumb: Boolean = false,
             classPossiblyCleared: DataClass? = null,
+            unconfirmedInstall: Boolean = false,
         ): ArchiveRestoreOutcome.Failed {
             val rollbackClean = rollbackIfNeeded()
-            if (!keepBreadcrumb && breadcrumbWritten) breadcrumbs.clear()
+            if (!keepBreadcrumb) clearOwnedBreadcrumb()
             val reportedReason = if (rollbackClean) reason else "$reason. $ROLLBACK_FAILURE_WARNING"
             return ArchiveRestoreOutcome.Failed(
                 reportedReason,
                 restored.toList(),
                 classPossiblyCleared,
+                unconfirmedInstall = unconfirmedInstall,
             )
         }
 
@@ -255,8 +313,8 @@ internal class RestoreAppArchiveUseCase(
                 Logger.e(TAG, "archive bundle staging failed package=$pkg")
                 return ArchiveRestoreOutcome.Failed(staging.reason, restored)
             }
-            if (installFirst && bundle == null) {
-                Logger.e(TAG, "installFirst was true but bundle was null")
+            if (shouldInstallBundle && bundle == null) {
+                Logger.e(TAG, "bundle install requested but bundle was null")
                 return ArchiveRestoreOutcome.Failed(
                     "this archive holds only data, so $appLabel cannot be installed from it", restored
                 )
@@ -265,7 +323,7 @@ internal class RestoreAppArchiveUseCase(
                 warnings += "this archive holds no game data, so none was placed"
             }
 
-            val verifiedInstallSet = if (installFirst) {
+            val verifiedInstallSet = if (shouldInstallBundle) {
                 when (val verification = bundleVerifier.verify(bundle!!, header)) {
                     is ArchiveBundleVerification.Verified -> verification.installSet
                     ArchiveBundleVerification.Refused -> return failRestore(
@@ -276,7 +334,7 @@ internal class RestoreAppArchiveUseCase(
                 null
             }
 
-            if (installFirst) {
+            if (shouldInstallBundle) {
                 if (!restoreObb && (header.appBundle?.obbCount ?: 0) > 0) {
                     warnings += "this app was installed from the archive, and that install places " +
                         "its game data too, so it was not left out"
@@ -290,7 +348,9 @@ internal class RestoreAppArchiveUseCase(
                     verifiedInstallSet!!,
                     execution,
                 )
-                rollbackReceipt = installResult.rollbackReceipt
+                if (installFirst) {
+                    rollbackReceipt = installResult.rollbackReceipt
+                }
                 when (val outcome = installResult.outcome) {
                     ArchiveInstallOutcome.Installed -> {
                         Logger.i(TAG, "Bundle installed successfully")
@@ -308,9 +368,17 @@ internal class RestoreAppArchiveUseCase(
 
                     ArchiveInstallOutcome.Unconfirmed -> {
                         Logger.e(TAG, "Bundle install was unconfirmed")
+                        val reason = if (!includesPrivateData) {
+                            "Thor could not confirm $appLabel finished installing; the install may " +
+                                "still have taken effect, so verify the installed app before trying again"
+                        } else {
+                            "Thor could not confirm $appLabel finished installing, so it wrote no data; " +
+                                "verify the installed app before trying again"
+                        }
                         return failRestore(
-                            "Thor could not confirm $appLabel finished installing, so it wrote no data",
-                            keepBreadcrumb = true,
+                            reason,
+                            keepBreadcrumb = shouldInstallBundle,
+                            unconfirmedInstall = true,
                         )
                     }
                 }
@@ -325,6 +393,14 @@ internal class RestoreAppArchiveUseCase(
                 return failRestore(
                     "the installed app is not signed by the key this archive was made from"
                 )
+            }
+
+            if (classes.isEmpty()) {
+                onProgress(ThorJobProgress(ThorJobStage.FINISHING, appLabel, 0L, 0L))
+                clearOwnedBreadcrumb()
+                rollbackReceipt = null
+                Logger.i(TAG, "Installer-only restore completed without touching app data")
+                return ArchiveRestoreOutcome.Completed(emptyList(), warnings, obb = null)
             }
 
             val uid = gateway.appUid(pkg)
@@ -399,14 +475,14 @@ internal class RestoreAppArchiveUseCase(
                     warnings += "the game data could not be placed: ${placement.reason}"
                 }
                 gateway.forceStop(pkg)
-                breadcrumbs.clear()
+                clearOwnedBreadcrumb()
                 rollbackReceipt = null
                 return ArchiveRestoreOutcome.Completed(restored, warnings, placement)
             }
 
             onProgress(ThorJobProgress(ThorJobStage.FINISHING, appLabel, totalBytes, totalBytes))
             gateway.forceStop(pkg)
-            breadcrumbs.clear()
+            clearOwnedBreadcrumb()
             rollbackReceipt = null
             Logger.i(TAG, "Restore completed successfully: classesRestored=$restored, warnings=$warnings")
             return ArchiveRestoreOutcome.Completed(restored, warnings, obb = null)

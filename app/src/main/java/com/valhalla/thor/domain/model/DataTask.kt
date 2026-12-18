@@ -244,6 +244,8 @@ sealed interface StoredDataTaskDetail {
         val source: StoredRestoreSource,
         val mutationBreadcrumb: RestoreMutationBreadcrumb?,
         override val deterministicStagingIdentity: String,
+        val confirmedBundleSha256: String? = null,
+        val confirmedObbCount: Int? = null,
     ) : StoredDataTaskDetail
 
     data class AppExport(

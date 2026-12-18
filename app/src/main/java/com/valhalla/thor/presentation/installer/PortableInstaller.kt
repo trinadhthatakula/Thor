@@ -573,7 +573,9 @@ fun PortableInstaller(
                         }
                     }
 
-                    InstallerVersions(if (options.target == null) s else s.copy(isUpdate = false))
+                    InstallerVersions(
+                        if (options.target == null) s else s.copy(isUpdate = false, isReinstall = false)
+                    )
 
                     if (options.target == null && s.isDowngrade) {
                         Column(
@@ -632,7 +634,10 @@ fun PortableInstaller(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = stringResource(R.string.install_update_warning),
+                                text = stringResource(
+                                    if (s.isReinstall) R.string.install_reinstall_warning
+                                    else R.string.install_update_warning
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -972,7 +977,12 @@ fun PortableInstaller(
                             }
                         }
 
-                        installedRecord?.record?.installer?.let { InstalledBy(it) }
+                        installedRecord?.let { receipt ->
+                            InstalledSummary(
+                                mode = receipt.mode,
+                                recordedInstallerPackage = receipt.record.installer,
+                            )
+                        }
                         if (observation.completedWhileObserved && !isInstallCallActive && supportState.canInvite) {
                             OutlinedButton(onClick = {
                                 if (supportCoordinator.state.value.canInvite &&
@@ -1102,26 +1112,45 @@ fun PortableInstaller(
 
 
 @Composable
-private fun InstalledBy(packageName: String) {
-    val resolver = koinInject<InstallerLabelResolver>()
-    var label by remember(packageName) { mutableStateOf<String?>(null) }
-    LaunchedEffect(packageName, resolver) {
-        label = withContext(Dispatchers.IO) {
-            try {
-                resolver.labelFor(packageName)
-            } catch (_: SecurityException) {
-                null // The installer can belong to another profile.
+internal fun InstalledSummary(
+    mode: InstallMode,
+    recordedInstallerPackage: String?,
+    labelResolver: InstallerLabelResolver? = null,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.installed_via_mode, stringResource(mode.labelRes)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        recordedInstallerPackage?.let { packageName ->
+            val resolver = labelResolver ?: koinInject<InstallerLabelResolver>()
+            var label by remember(packageName) { mutableStateOf<String?>(null) }
+            LaunchedEffect(packageName, resolver) {
+                label = withContext(Dispatchers.IO) {
+                    try {
+                        resolver.labelFor(packageName)
+                    } catch (_: SecurityException) {
+                        null // The installer can belong to another profile.
+                    }
+                } ?: packageName
             }
-        } ?: packageName
-    }
-    label?.let { name ->
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AsyncImage(model = AppIconModel(packageName), contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.fix_store_installed_by, name),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            label?.let { name ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(model = AppIconModel(packageName), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text(
+                        stringResource(R.string.install_recorded_installer, name),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }

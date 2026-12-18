@@ -12,6 +12,7 @@ import com.valhalla.thor.domain.model.DataTaskCheckpoint
 import com.valhalla.thor.domain.model.DataTaskItemResult
 import com.valhalla.thor.domain.model.DataTaskItemTerminalState
 import com.valhalla.thor.domain.model.DataTaskKind
+import com.valhalla.thor.domain.model.DataTaskMessage
 import com.valhalla.thor.domain.model.DataTaskOutputState
 import com.valhalla.thor.domain.model.DataTaskResultCode
 import com.valhalla.thor.domain.model.DataTaskRunOutcome
@@ -39,6 +40,7 @@ private val BACKUP_FAILED = DataTaskResultCode("ARCHIVE_BACKUP_FAILED")
 private val BACKUP_DESTINATION_REQUIRED =
     DataTaskResultCode("ARCHIVE_BACKUP_DESTINATION_REQUIRED")
 private val BACKUP_REQUEST_MISMATCH = DataTaskResultCode("ARCHIVE_BACKUP_REQUEST_MISMATCH")
+private val BACKUP_WARNING = DataTaskResultCode("ARCHIVE_BACKUP_WARNING")
 
 internal interface ArchiveBackupTaskOperations {
     suspend fun reconcilePublished(
@@ -243,25 +245,45 @@ private fun archiveBackupCompleted(
     request: DataTaskExecutionRequest,
     completed: ArchiveBackupOutcome.Completed,
     finishedAtEpochMs: Long,
-): DataTaskRunOutcome.ItemCompleted = DataTaskRunOutcome.ItemCompleted(
-    DataTaskItemResult(
-        terminalState = DataTaskItemTerminalState.SUCCEEDED,
-        resultCode = BACKUP_COMPLETED,
-        warnings = emptyList(),
-        outputs = listOf(
-            NewDataTaskOutput(
-                outputId = request.taskId,
-                privateRelativePath = null,
-                displayName = completed.fileName,
-                mimeType = THORBAK_MIME,
-                byteSize = completed.byteSize,
-                state = DataTaskOutputState.PUBLISHED,
-                expiresAtEpochMs = null,
-            )
-        ),
-        finishedAtEpochMs = finishedAtEpochMs,
+): DataTaskRunOutcome.ItemCompleted {
+    val reportedWarnings = buildList {
+        if (completed.header.members.isEmpty() && completed.header.appBundle != null) {
+            add("no app data was captured — saved installer only")
+        }
+        addAll(completed.header.warnings)
+    }.take(4).map(::safeBackupWarning)
+    return DataTaskRunOutcome.ItemCompleted(
+        DataTaskItemResult(
+            terminalState = DataTaskItemTerminalState.SUCCEEDED,
+            resultCode = BACKUP_COMPLETED,
+            warnings = reportedWarnings,
+            outputs = listOf(
+                NewDataTaskOutput(
+                    outputId = request.taskId,
+                    privateRelativePath = null,
+                    displayName = completed.fileName,
+                    mimeType = THORBAK_MIME,
+                    byteSize = completed.byteSize,
+                    state = DataTaskOutputState.PUBLISHED,
+                    expiresAtEpochMs = null,
+                )
+            ),
+            finishedAtEpochMs = finishedAtEpochMs,
+        )
     )
-)
+}
+
+private fun safeBackupWarning(warning: String): DataTaskMessage {
+    val bounded = warning.boundedForJobData()
+    return runCatching {
+        DataTaskMessage(BACKUP_WARNING, listOf(bounded))
+    }.getOrElse {
+        DataTaskMessage(
+            BACKUP_WARNING,
+            listOf("some app data could not be included in this backup"),
+        )
+    }
+}
 
 internal class DataTaskOwnershipLostException : RuntimeException()
 

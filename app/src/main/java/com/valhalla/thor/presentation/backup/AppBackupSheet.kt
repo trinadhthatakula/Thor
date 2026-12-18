@@ -268,23 +268,25 @@ fun AppBackupSheet(packageName: String, appLabel: String, onDismiss: () -> Unit)
                 // out of `state.finished` — which is read through a delegated `state` and would not
                 // smart-cast anyway.
                 state.finished is BackupFinish.Succeeded -> {
-                    // Three seconds, then the sheet closes itself: the archive is written, and the form
-                    // underneath has nothing left to offer except writing it again. Keyed on `Unit`, so
-                    // the timer belongs to this frame — "Got it" removes the frame and cancels the
-                    // timer with it, rather than leaving a dismiss to fire later at whatever the sheet
-                    // has become by then.
-                    LaunchedEffect(Unit) {
-                        delay(successTimeout)
-                        onDismiss()
+                    val finish = state.finished as BackupFinish.Succeeded
+                    // Three seconds, then the sheet closes itself when there are no warnings:
+                    // the archive is written, and the form underneath has nothing left to offer
+                    // except writing it again. When warnings exist (e.g., installer-only backup),
+                    // leave the notice visible until the user dismisses it.
+                    if (finish.warnings.isEmpty()) {
+                        LaunchedEffect(Unit) {
+                            delay(successTimeout)
+                            onDismiss()
+                        }
                     }
                     // `onDismiss`, not `viewModel::dismissResult`. Clearing the banner is the right
                     // thing for a *failure*, which puts the user back on a form they may want to retry
                     // from; a success has no such form, so this button skips the wait rather than
                     // returning anywhere.
                     BackupOutcome(
-                        finish = BackupFinish.Succeeded,
+                        finish = finish,
                         onDismiss = onDismiss,
-                        onSupport = if (state.canOfferSupport && support.canInvite) {
+                        onSupport = if (state.canOfferSupport && finish.warnings.isEmpty() && support.canInvite) {
                             { if (supportCoordinator.state.value.canInvite) showSupport = true }
                         } else null,
                     )
@@ -547,12 +549,30 @@ private fun BackupOutcome(finish: BackupFinish, onDismiss: () -> Unit, onSupport
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         when (finish) {
-            BackupFinish.Succeeded -> Text(
-                text = stringResource(R.string.backup_done),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
+            is BackupFinish.Succeeded -> {
+                Text(
+                    text = stringResource(R.string.backup_done),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                if (finish.warnings.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.backup_done_warnings),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    finish.warnings.forEach { warning ->
+                        Text(
+                            text = warning,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                }
+            }
 
             is BackupFinish.Failed -> {
                 Text(

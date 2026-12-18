@@ -403,6 +403,7 @@ fun AppListScreen(
             BulkFreezeConfirmationDialog(
                 appCount = request.action.appList.size,
                 requestKey = request.id,
+                selectedApps = request.action.appList,
                 onConfirm = { addToFreezer ->
                     // Consume consent before launching: a second tap cannot replay the request.
                     if (pendingBulkFreeze?.id == request.id) {

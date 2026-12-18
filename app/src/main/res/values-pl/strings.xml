@@ -1172,4 +1172,23 @@
     <string name="auto_reinstall_target_title">Instalator automatycznej reinstalacji</string>
     <string name="auto_reinstall_target_desc">Wybierz instalator zachowywany przez automatyczną reinstalację. Google Play Store aktualizuje przypisanie bezpośrednio przez Root lub Shizuku; inne sklepy ponownie instalują zaktualizowane aplikacje w tle.</string>
     <string name="auto_reinstall_play_store">Google Play Store</string>
+    <string name="launch_recovery_state_enabled_and_unsuspended">Nie udało się uruchomić %1$s, mimo że Thor włączył aplikację i cofnął jej zawieszenie. Przywrócić poprzedni stan wyłączenia i zawieszenia?</string>
+    <string name="launch_recovery_state_enabled">Nie udało się uruchomić %1$s, mimo że Thor włączył aplikację. Zamrozić ją ponownie?</string>
+    <string name="launch_recovery_state_unsuspended">Nie udało się uruchomić %1$s, mimo że Thor cofnął jej zawieszenie. Zawiesić ją ponownie?</string>
+    <string name="launch_recovery_restore_action">Przywróć ograniczenie</string>
+    <string name="launch_recovery_keep_active">Pozostaw włączoną</string>
+    <string name="launch_recovery_target_changed">Aplikacja %1$s zmieniła się lub została usunięta po uruchomieniu, więc Thor pozostawił ją bez zmian.</string>
+    <string name="suspend_system_app_title">Zawiesić aplikację systemową?</string>
+    <string name="suspend_system_app_desc">Zawieszenie aplikacji systemowej ogranicza jej działanie w tle i blokuje uruchamianie. Kontynuować?</string>
+    <string name="suspend_blocked">Zawieszenie zablokowane</string>
+    <string name="suspend_expert_warning">Ostrzeżenie: zawieszenie eksperckie</string>
+    <string name="uad_load_failed_suspend_desc">Nie udało się wczytać metadanych bezpieczeństwa UAD. Zawieszanie aplikacji systemowych jest zablokowane, aby nie zakłócić kluczowych usług urządzenia.</string>
+    <string name="suspend_unsafe_desc">Ta aplikacja systemowa jest oznaczona jako UNSAFE. Jej zawieszenie może uszkodzić kluczowe funkcje urządzenia, więc zostało zablokowane.</string>
+    <string name="suspend_expert_desc">Ta aplikacja systemowa jest oznaczona jako EXPERT. Jej zawieszenie może zakłócić ważne funkcje. Czy na pewno chcesz kontynuować?</string>
+    <string name="suspend_anyway">Zawieś mimo to</string>
+    <string name="install_action_reinstall">Zainstaluj ponownie</string>
+    <string name="install_word_reinstall">zainstalować ponownie</string>
+    <string name="install_reinstall_warning">Dokładnie ta wersja jest już zainstalowana. Kontynuacja spowoduje ponowną instalację.</string>
+    <string name="installed_via_mode">Zainstalowano przez: %1$s</string>
+    <string name="install_recorded_installer">Zapisany instalator: %1$s</string>
 </resources>

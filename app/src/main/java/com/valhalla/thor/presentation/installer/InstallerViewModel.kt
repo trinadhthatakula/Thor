@@ -81,7 +81,23 @@ internal suspend fun runInstallerPresentationBoundary(
     }
 }
 
-internal data class ReviewedInstallReceipt(val options: InstallOptions, val record: InstalledPackageRecord)
+internal data class ReviewedInstallReceipt(
+    val options: InstallOptions,
+    val record: InstalledPackageRecord,
+    val mode: InstallMode,
+)
+
+internal fun isSameInstallBuild(
+    incomingVersionCode: Long?,
+    installedVersionCode: Long?,
+    incomingInstallSetSha256s: List<String>?,
+    installedInstallSetSha256s: List<String>?,
+): Boolean {
+    if (incomingVersionCode == null || installedVersionCode == null) return false
+    if (incomingVersionCode != installedVersionCode) return false
+    if (incomingInstallSetSha256s.isNullOrEmpty() || installedInstallSetSha256s.isNullOrEmpty()) return false
+    return incomingInstallSetSha256s.sorted() == installedInstallSetSha256s.sorted()
+}
 
 internal enum class GroupStatus { READY, INSTALLING, INSTALLED, FAILED, UNCONFIRMED }
 
@@ -514,17 +530,33 @@ class InstallerViewModel(
                     val installedVersionCode =
                         existing?.let { PackageInfoCompat.getLongVersionCode(it) }
 
-                    val installedDigest = existing?.applicationInfo?.sourceDir?.let { path ->
-                        withContext(ioDispatcher) { baseApkSha256(path) }
+                    val installedPaths = existing?.applicationInfo?.let { app ->
+                        listOfNotNull(app.sourceDir) + app.splitSourceDirs?.toList().orEmpty()
+                    }.orEmpty()
+                    val installedDigests = if (installedPaths.isEmpty()) {
+                        emptyList()
+                    } else {
+                        withContext(ioDispatcher) { installedPaths.map { baseApkSha256(it) } }
                     }
+                    val installedDigest = installedDigests.firstOrNull()
+                    val completeInstalledDigests = installedDigests.takeIf { digests ->
+                        digests.isNotEmpty() && digests.none { it == null }
+                    }?.filterNotNull()
 
                     reviewedVersion = InstallVersion(meta.versionCode, installedVersionCode)
+                    val isReinstall = existing != null && isSameInstallBuild(
+                        incomingVersionCode = meta.versionCode,
+                        installedVersionCode = installedVersionCode,
+                        incomingInstallSetSha256s = meta.installSetSha256s,
+                        installedInstallSetSha256s = completeInstalledDigests,
+                    )
 
                     eventBus.emit(
                         InstallState.ReadyToInstall(
                             meta = meta,
                             isUpdate = existing != null,
                             isDowngrade = reviewedVersion.downgrade,
+                            isReinstall = isReinstall,
                             oldVersion = existing?.versionName,
                             oldVersionCode = installedVersionCode,
                             oldBaseApkSha256 = installedDigest,
@@ -672,7 +704,7 @@ class InstallerViewModel(
                         null
                     }
                     if (record != null && (meta.versionCode == null || record.versionCode == meta.versionCode)) {
-                        _installedRecord.value = ReviewedInstallReceipt(options, record)
+                        _installedRecord.value = ReviewedInstallReceipt(options, record, request.mode)
                     } else if (options.customized) {
                         eventBus.emit(InstallState.Error(UiText.StringResource(R.string.install_readback_failed)))
                     }

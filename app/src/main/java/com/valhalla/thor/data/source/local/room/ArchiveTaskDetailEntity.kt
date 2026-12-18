@@ -53,4 +53,8 @@ data class ArchiveTaskDetailEntity(
     val mutationAppLabel: String?,
     @ColumnInfo(name = "mutation_started_at_epoch_ms")
     val mutationStartedAtEpochMs: Long?,
+    @ColumnInfo(name = "confirmed_bundle_sha256")
+    val confirmedBundleSha256: String? = null,
+    @ColumnInfo(name = "confirmed_obb_count")
+    val confirmedObbCount: Int? = null,
 )

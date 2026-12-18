@@ -987,4 +987,23 @@
     <string name="auto_reinstall_target_title">Установщик для автопереустановки</string>
     <string name="auto_reinstall_target_desc">Выберите установщик, который сохраняет автопереустановка. Google Play Маркет обновляет привязку напрямую через Root или Shizuku; другие магазины переустанавливают обновлённые приложения в фоне.</string>
     <string name="auto_reinstall_play_store">Google Play Маркет</string>
+    <string name="launch_recovery_state_enabled_and_unsuspended">Не удалось запустить %1$s, хотя Thor включил его и снял приостановку. Восстановить прежнее состояние отключения и приостановки?</string>
+    <string name="launch_recovery_state_enabled">Не удалось запустить %1$s, хотя Thor включил его. Заморозить снова?</string>
+    <string name="launch_recovery_state_unsuspended">Не удалось запустить %1$s, хотя Thor снял с него приостановку. Приостановить снова?</string>
+    <string name="launch_recovery_restore_action">Восстановить ограничение</string>
+    <string name="launch_recovery_keep_active">Оставить включённым</string>
+    <string name="launch_recovery_target_changed">Приложение %1$s изменилось или было удалено после запуска, поэтому Thor оставил его без изменений.</string>
+    <string name="suspend_system_app_title">Приостановить системное приложение?</string>
+    <string name="suspend_system_app_desc">Приостановка системного приложения ограничивает его фоновую работу и запрещает запуск. Продолжить?</string>
+    <string name="suspend_blocked">Приостановка заблокирована</string>
+    <string name="suspend_expert_warning">Внимание: экспертная приостановка</string>
+    <string name="uad_load_failed_suspend_desc">Не удалось загрузить метаданные безопасности UAD. Приостановка системных приложений заблокирована для защиты критических служб устройства.</string>
+    <string name="suspend_unsafe_desc">Это системное приложение отмечено как UNSAFE. Его приостановка может нарушить работу критических функций устройства, поэтому она заблокирована.</string>
+    <string name="suspend_expert_desc">Это системное приложение отмечено как EXPERT. Его приостановка может нарушить важные функции. Вы уверены, что хотите продолжить?</string>
+    <string name="suspend_anyway">Всё равно приостановить</string>
+    <string name="install_action_reinstall">Переустановить</string>
+    <string name="install_word_reinstall">переустановить</string>
+    <string name="install_reinstall_warning">Именно эта версия уже установлена. Продолжение выполнит её переустановку.</string>
+    <string name="installed_via_mode">Установлено через: %1$s</string>
+    <string name="install_recorded_installer">Указанный установщик: %1$s</string>
 </resources>

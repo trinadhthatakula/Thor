@@ -38,6 +38,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.UUID
+import java.util.zip.ZipFile
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -249,7 +250,14 @@ internal class AppAnalyzerImpl(
                 ?: return Result.failure(
                     Exception("Failed to parse APK manifest. The file might be corrupted or encrypted.")
                 )
-            return Result.success(metadataFrom(archiveInfo, bundleFile, iconBytes = null))
+            return Result.success(
+                metadataFrom(
+                    archiveInfo = archiveInfo,
+                    tempFile = bundleFile,
+                    iconBytes = null,
+                    monolithic = true,
+                )
+            )
         }
 
         // Phase 3: Sidecar-metadata hint. The XAPK manifest.json / APKMirror
@@ -282,7 +290,15 @@ internal class AppAnalyzerImpl(
         // set. Extract each from the bundle and return the first that parses as a real,
         // non-split base APK.
         extractParsedBase(bundleFile, apkFile, plan, ::parseArchiveSafely)?.let { archiveInfo ->
-            return Result.success(metadataFrom(archiveInfo, apkFile, iconBytes))
+            val installSetDigests = computeBundleInstallSetSha256s(bundleFile, plan.installSet)
+            return Result.success(
+                metadataFrom(
+                    archiveInfo = archiveInfo,
+                    tempFile = apkFile,
+                    iconBytes = iconBytes,
+                    installSetSha256s = installSetDigests,
+                )
+            )
         }
 
         // Phase 5: parse the whole file as a monolithic APK — but ONLY when the installer would
@@ -298,7 +314,14 @@ internal class AppAnalyzerImpl(
         // from the other side.
         if (plan.installSet.isEmpty()) {
             parseArchiveSafely(bundleFile)?.let {
-                return Result.success(metadataFrom(it, bundleFile, iconBytes = null))
+                return Result.success(
+                    metadataFrom(
+                        archiveInfo = it,
+                        tempFile = bundleFile,
+                        iconBytes = null,
+                        monolithic = true,
+                    )
+                )
             }
         }
 
@@ -395,7 +418,9 @@ internal class AppAnalyzerImpl(
     private suspend fun metadataFrom(
         archiveInfo: PackageInfo,
         tempFile: File,
-        iconBytes: ByteArray?
+        iconBytes: ByteArray?,
+        installSetSha256s: List<String>? = null,
+        monolithic: Boolean = false,
     ): AppMetadata {
         // Defensive validation (hardens GH#207): never build metadata with a
         // null/blank package identity or a null applicationInfo — a garbage identity
@@ -417,6 +442,7 @@ internal class AppAnalyzerImpl(
             else -> archiveInfo.applicationInfo?.loadIcon(pm)?.toBitmap()
         }
 
+        val baseSha = baseApkSha256(tempFile.path)
         return AppMetadata(
             label = archiveInfo.applicationInfo?.loadLabel(pm)?.toString() ?: "Unknown",
             packageName = archiveInfo.packageName,
@@ -428,9 +454,27 @@ internal class AppAnalyzerImpl(
             // selected identity candidate extracted from that same staged bundle. Never source
             // this security-sensitive policy input from manifest.json/info.json sidecars.
             targetSdk = parsedArchiveTargetSdk(archiveInfo),
+            baseApkSha256 = baseSha,
+            installSetSha256s = installSetSha256s ?: if (monolithic) listOfNotNull(baseSha) else null,
             testOnly = (requireNotNull(archiveInfo.applicationInfo).flags and ApplicationInfo.FLAG_TEST_ONLY) != 0,
-            baseApkSha256 = baseApkSha256(tempFile.path),
         )
+    }
+
+    private suspend fun computeBundleInstallSetSha256s(
+        bundleFile: File,
+        installSet: List<String>,
+    ): List<String>? {
+        if (installSet.isEmpty()) return null
+        return runCatching {
+            ZipFile(bundleFile).use { zip ->
+                val digests = ArrayList<String>(installSet.size)
+                for (entryName in installSet) {
+                    val entry = zip.getEntry(entryName) ?: return null
+                    digests += zip.getInputStream(entry).use { it.sha256Hex() }
+                }
+                digests
+            }
+        }.getOrNull()
     }
 
     /**
