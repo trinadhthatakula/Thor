@@ -354,9 +354,24 @@ private fun RestoreSheetBody(
                 Text(
                     // §8.1 is explicit that this is not a refusal, so it is stated as a plan rather
                     // than as a problem.
-                    text = stringResource(R.string.restore_will_install_first),
+                    text = stringResource(
+                        if (state.isInstallerOnly) R.string.restore_installer_only_absent
+                        else R.string.restore_will_install_first
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary
+                )
+            } else if (state.installBundleOnly) {
+                Text(
+                    text = stringResource(R.string.restore_installer_only_present),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            } else if (state.isInstallerOnly && !state.unlocked) {
+                Text(
+                    text = stringResource(R.string.restore_installer_only_notice),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -451,7 +466,10 @@ private fun RestoreSheetBody(
                 } else if (state.unlocked) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = stringResource(R.string.restore_unlocked),
+                            text = stringResource(
+                                if (state.unlockedWithSavedPassphrase) R.string.restore_unlocked
+                                else R.string.restore_unlocked_manual
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f)
@@ -465,9 +483,12 @@ private fun RestoreSheetBody(
                 CheckRow(
                     checked = state.confirmed,
                     enabled = true, // the enclosing `if` is the guard
-                    // "Replaces", not "restores". A merge is what a user assumes, and it is not what
-                    // happens: whatever the app holds now for a selected class is deleted.
-                    label = stringResource(R.string.restore_confirm_replace),
+                    // "Replaces", not "restores", when data classes are selected. When only the
+                    // installer is being applied, no data class is deleted or overwritten.
+                    label = stringResource(
+                        if (state.selected.isEmpty()) R.string.restore_confirm_install_only
+                        else R.string.restore_confirm_replace
+                    ),
                     detail = null,
                     onCheckedChange = viewModel::setConfirmed
                 )
@@ -477,7 +498,12 @@ private fun RestoreSheetBody(
                     enabled = state.canStart,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(stringResource(R.string.restore_start))
+                    Text(
+                        stringResource(
+                            if (state.selected.isEmpty()) R.string.install_action_install
+                            else R.string.restore_start
+                        )
+                    )
                 }
             }
 

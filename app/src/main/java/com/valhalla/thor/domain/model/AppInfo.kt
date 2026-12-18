@@ -49,3 +49,13 @@ data class AppInfo(
 )
 
 fun AppInfo.formattedAppName() = appName?.replace(" ", "_") ?: packageName
+
+fun matchesAppSearchQuery(appName: String?, packageName: String, rawQuery: String): Boolean {
+    val query = rawQuery.trim()
+    if (query.isEmpty()) return true
+    return appName?.contains(query, ignoreCase = true) == true ||
+        packageName.contains(query, ignoreCase = true)
+}
+
+fun AppInfo.matchesSearchQuery(rawQuery: String): Boolean =
+    matchesAppSearchQuery(appName, packageName, rawQuery)

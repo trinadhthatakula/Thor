@@ -317,4 +317,11 @@
     <string name="backup_hub_badge_app_bundle">حزمة تطبيق</string>
     <string name="backup_hub_action_delete">حذف</string>
     <string name="backup_hub_action_share">مشاركة</string>
+    <string name="backup_hub_badge_installer_only">المثبّت فقط</string>
+    <string name="restore_installer_only_absent">هذا التطبيق غير مثبّت، ويحتوي هذا الأرشيف على حزمة APK فقط (لم يتم حفظ بيانات التطبيق). ستؤدي المتابعة إلى تثبيت التطبيق.</string>
+    <string name="restore_installer_only_present">يحتوي هذا الأرشيف على حزمة APK فقط — لم يتم حفظ بيانات التطبيق. ستؤدي المتابعة إلى تثبيت حزمة APK المضمّنة دون المساس ببيانات التطبيق الحالية.</string>
+    <string name="restore_installer_only_notice">يحتوي هذا الأرشيف على حزمة APK فقط بدون بيانات تطبيق محفوظة.</string>
+    <string name="restore_confirm_install_only">أفهم أن هذا سيثبّت حزمة APK المضمّنة من هذا الأرشيف.</string>
+    <string name="backup_done_warnings">تم الحفظ مع ملاحظات:</string>
+    <string name="restore_unlocked_manual">تم التحقق من عبارة المرور.</string>
 </resources>

@@ -200,7 +200,8 @@ fun AppList(
             AppSearchBar(
                 query = searchQuery,
                 onQueryChange = onSearchQueryChange,
-                onOpenConfig = { showFilterSheet = true }
+                onOpenConfig = { showFilterSheet = true },
+                resetKey = appListType,
             )
 
             // Multi-Select Header (Action Menu)
@@ -502,17 +503,18 @@ internal fun AppSearchBar(
     modifier: Modifier = Modifier,
     query: String,
     onQueryChange: (String) -> Unit,
-    onOpenConfig: (() -> Unit)? = null
+    onOpenConfig: (() -> Unit)? = null,
+    resetKey: Any? = Unit,
 ) {
-    var localQuery by remember(query) { mutableStateOf(query) }
+    var clearTrigger by remember { mutableIntStateOf(0) }
 
     val keyboardController = LocalSoftwareKeyboardController.current
     val isImeVisible = WindowInsets.isImeVisible
 
-    BackHandler(enabled = isImeVisible || localQuery.isNotEmpty()) {
+    BackHandler(enabled = isImeVisible || query.isNotEmpty()) {
         if (isImeVisible) keyboardController?.hide()
         else {
-            localQuery = ""
+            clearTrigger++
             onQueryChange("")
         }
     }
@@ -525,11 +527,13 @@ internal fun AppSearchBar(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ThorSearchField(
-            query = localQuery,
-            onQueryChange = { localQuery = it; onQueryChange(it) },
+            query = query,
+            onQueryChange = onQueryChange,
             placeholder = stringResource(R.string.search_apps),
             onSearch = { keyboardController?.hide() },
             modifier = Modifier.weight(1f),
+            clearTrigger = clearTrigger,
+            resetKey = resetKey,
         )
 
         if (onOpenConfig != null) {
@@ -1116,16 +1120,48 @@ internal fun AppItemGrid(
         } else {
             Modifier
         }
+        val unknownLabel = stringResource(R.string.unknown)
+        val fullLabel = app.appName?.takeIf { it.isNotBlank() } ?: app.packageName.ifBlank { unknownLabel }
+        val displayLabel = remember(app.appName, app.packageName, unknownLabel) {
+            formatGridAppLabel(app.appName, app.packageName, unknownLabel)
+        }
         Text(
-            text = app.appName ?: stringResource(R.string.unknown),
-            maxLines = 1,
+            text = displayLabel,
+            maxLines = 2,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
             textAlign = TextAlign.Center,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.then(textSharedModifier)
+            modifier = Modifier
+                .semantics { contentDescription = fullLabel }
+                .then(textSharedModifier)
         )
     }
+}
+
+/**
+ * Formats a label for compact grid tiles so package-like identifiers preserve their
+ * distinguishing suffix across shared prefixes (such as `com.android.*` overlays).
+ */
+internal fun formatGridAppLabel(
+    appName: String?,
+    packageName: String,
+    unknownLabel: String,
+): String {
+    val raw = appName?.takeIf { it.isNotBlank() } ?: packageName.ifBlank { unknownLabel }
+    val looksPackageLike = !raw.contains(' ') && raw.count { it == '.' } >= 2
+    if (!looksPackageLike || raw.length <= 18) return raw
+    val segments = raw.split('.').filter { it.isNotEmpty() }
+    if (segments.size < 2) return raw
+    val twoSeg = segments.takeLast(2).joinToString(".")
+    val tail = if (twoSeg.length <= 22) twoSeg else segments.last()
+    val prefix = segments.first()
+    val compact = when {
+        prefix.length + tail.length + 2 <= 26 -> "$prefix.…$tail"
+        tail.length <= 24 -> "…$tail"
+        else -> "…${tail.takeLast(22)}"
+    }
+    return if (compact.length < raw.length) compact else raw
 }
 
 @Composable

@@ -25,6 +25,7 @@ data class BackupArchiveItem(
     val dateModifiedEpochSec: Long,
     val kind: BackupArchiveKind,
     val extension: String,
+    val isInstallerOnly: Boolean = false,
 )
 
 enum class BackupArchiveSourceKind { DOWNLOADS, CUSTOM_FOLDER }

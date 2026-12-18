@@ -30,6 +30,7 @@ import com.valhalla.thor.domain.model.TaskQueueKind
 import com.valhalla.thor.domain.model.SortOrder
 import com.valhalla.thor.domain.model.filterApps
 import com.valhalla.thor.domain.model.freezeTier
+import com.valhalla.thor.domain.model.matchesSearchQuery
 import com.valhalla.thor.domain.model.sortApps
 import com.valhalla.thor.domain.repository.AppRepository
 import com.valhalla.thor.domain.repository.AppShortcutController
@@ -891,10 +892,17 @@ class AppListViewModel(
                     apps = action.appList,
                 )
 
-                is MultiAppAction.Suspend -> launchSelectionSweep(
-                    operation = PrivilegeSweepOperation.SUSPEND,
-                    apps = action.appList,
-                )
+                is MultiAppAction.Suspend -> {
+                    val targets = action.appList.filter { it.freezeTier != FreezeTier.BLOCKED }
+                    if (targets.isEmpty()) {
+                        _events.send(AppListEvent.ShowMessage(UiText.StringResource(R.string.error_unsafe_skipped)))
+                    } else {
+                        launchSelectionSweep(
+                            operation = PrivilegeSweepOperation.SUSPEND,
+                            apps = targets,
+                        )
+                    }
+                }
 
                 is MultiAppAction.UnSuspend -> launchSelectionSweep(
                     operation = PrivilegeSweepOperation.UNSUSPEND,
@@ -1103,10 +1111,7 @@ class AppListViewModel(
         val searched = if (state.searchQuery.isBlank()) {
             rawList
         } else {
-            rawList.filter {
-                it.appName?.contains(state.searchQuery, ignoreCase = true) == true ||
-                        it.packageName.contains(state.searchQuery, ignoreCase = true)
-            }
+            rawList.filter { it.matchesSearchQuery(state.searchQuery) }
         }
 
         // 3. Filter by Source/State/Permission — the rules live in domain so they are testable,

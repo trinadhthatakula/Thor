@@ -75,10 +75,14 @@ sealed interface ArchiveRestoreDecision {
     /**
      * @param installFirst the app is absent and will be installed from the archive's `.xapk` before
      *   any data is written. §8.1 is explicit that this is not a refusal.
+     * @param installBundleOnly the archive contains no data classes (only the installer bundle) and
+     *   the app is already installed with a matching signer; install/reinstall the verified bundle
+     *   without modifying any app data.
      */
     data class Allowed(
         val installFirst: Boolean,
         val warnings: List<ArchiveRestoreWarning>,
+        val installBundleOnly: Boolean = false,
     ) : ArchiveRestoreDecision
 
     data class Refused(val reason: ArchiveRestoreRefusal) : ArchiveRestoreDecision
@@ -118,6 +122,7 @@ fun evaluateArchiveRestoreGate(
     if (selectedClasses.any { it !in held }) {
         return ArchiveRestoreDecision.Refused(ArchiveRestoreRefusal.CLASS_NOT_IN_ARCHIVE)
     }
+    val isInstallerOnly = held.isEmpty() && header.appBundle != null
 
     val warnings = mutableListOf<ArchiveRestoreWarning>()
     // The warning is about the user's *selection*, so it only applies when DE was there to select.
@@ -137,7 +142,7 @@ fun evaluateArchiveRestoreGate(
         }
     }
 
-    if (selectedClasses.isEmpty()) {
+    if (selectedClasses.isEmpty() && !isInstallerOnly) {
         return ArchiveRestoreDecision.Refused(ArchiveRestoreRefusal.NOTHING_SELECTED)
     }
 
@@ -148,11 +153,15 @@ fun evaluateArchiveRestoreGate(
         return ArchiveRestoreDecision.Refused(ArchiveRestoreRefusal.SIGNER_MISMATCH)
     }
 
-    if (installed.versionCode < header.versionCode) {
+    if (selectedClasses.isNotEmpty() && installed.versionCode < header.versionCode) {
         warnings += ArchiveRestoreWarning.INSTALLED_VERSION_OLDER
     }
     // An installed version *newer* than the archive gets no warning at all. Forward migration is what
     // apps are built for, and a warning on the common case trains users past the one that matters.
 
-    return ArchiveRestoreDecision.Allowed(installFirst = false, warnings = warnings)
+    return ArchiveRestoreDecision.Allowed(
+        installFirst = false,
+        warnings = warnings,
+        installBundleOnly = isInstallerOnly,
+    )
 }

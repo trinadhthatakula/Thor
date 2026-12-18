@@ -921,4 +921,22 @@
     <string name="auto_reinstall_target_title">自動再インストールのインストーラ</string>
     <string name="auto_reinstall_target_desc">自動再インストールで維持するインストーラを選択します。Google Play Store は Root または Shizuku で記録を直接更新し、他のストアでは更新されたアプリをバックグラウンドで再インストールします。</string>
     <string name="auto_reinstall_play_store">Google Play Store</string>
+    <string name="launch_recovery_state_enabled_and_unsuspended">Thor が有効化および一時停止解除を行いましたが、%1$s を起動できませんでした。以前の無効化・一時停止状態に戻しますか？</string>
+    <string name="launch_recovery_state_enabled">Thor が有効化しましたが、%1$s を起動できませんでした。再度凍結しますか？</string>
+    <string name="launch_recovery_state_unsuspended">Thor が一時停止を解除しましたが、%1$s を起動できませんでした。再度一時停止しますか？</string>
+    <string name="launch_recovery_restore_action">制限を復元</string>
+    <string name="launch_recovery_keep_active">有効のままにする</string>
+    <string name="suspend_system_app_title">システムアプリを一時停止しますか？</string>
+    <string name="suspend_system_app_desc">システムアプリを一時停止すると、バックグラウンド動作が制限され起動できなくなります。続行しますか？</string>
+    <string name="suspend_blocked">一時停止がブロックされました</string>
+    <string name="suspend_expert_warning">警告：上級者向けの一時停止</string>
+    <string name="uad_load_failed_suspend_desc">UAD 安全性メタデータの読み込みに失敗しました。重要な端末サービスの障害を防ぐため、システムアプリの一時停止はブロックされています。</string>
+    <string name="suspend_unsafe_desc">このシステムアプリは UNSAFE に分類されています。一時停止すると重要な機能が壊れる恐れがあるため、ブロックされています。</string>
+    <string name="suspend_expert_desc">このシステムアプリは EXPERT に分類されています。一時停止すると重要な機能に影響が出る場合があります。本当に続行しますか？</string>
+    <string name="suspend_anyway">構わず一時停止</string>
+    <string name="install_action_reinstall">再インストール</string>
+    <string name="install_word_reinstall">再インストール</string>
+    <string name="install_reinstall_warning">この同じバージョンはすでにインストールされています。続行すると再インストールされます。</string>
+    <string name="installed_via_mode">%1$s 経由でインストール</string>
+    <string name="install_recorded_installer">記録されたインストーラー：%1$s</string>
 </resources>

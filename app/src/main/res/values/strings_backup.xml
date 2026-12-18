@@ -326,4 +326,11 @@
     <string name="backup_hub_badge_app_bundle">App bundle</string>
     <string name="backup_hub_action_delete">Delete</string>
     <string name="backup_hub_action_share">Share</string>
+    <string name="backup_hub_badge_installer_only">Installer only</string>
+    <string name="restore_installer_only_absent">This app is not installed, and this archive has only an APK bundle (no app data saved). Continuing will install the app.</string>
+    <string name="restore_installer_only_present">This archive has only an APK bundle — no app data was saved. Continuing will install the bundled APK without touching existing app data.</string>
+    <string name="restore_installer_only_notice">This archive contains only an APK bundle with no saved app data.</string>
+    <string name="restore_confirm_install_only">I understand this installs the bundled APK from this archive.</string>
+    <string name="backup_done_warnings">Saved with notices:</string>
+    <string name="restore_unlocked_manual">Passphrase verified.</string>
 </resources>

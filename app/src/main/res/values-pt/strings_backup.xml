@@ -319,4 +319,11 @@
     <string name="backup_hub_badge_app_bundle">Pacote de aplicação</string>
     <string name="backup_hub_action_delete">Eliminar</string>
     <string name="backup_hub_action_share">Partilhar</string>
+    <string name="backup_hub_badge_installer_only">Apenas instalador</string>
+    <string name="restore_installer_only_absent">Esta aplicação não está instalada e este arquivo contém apenas um pacote APK (sem dados guardados). Continuar irá instalar a aplicação.</string>
+    <string name="restore_installer_only_present">Este arquivo contém apenas um pacote APK — não foram guardados dados da aplicação. Continuar irá instalar o APK incluído sem alterar os dados existentes.</string>
+    <string name="restore_installer_only_notice">Este arquivo contém apenas um pacote APK sem dados de aplicação guardados.</string>
+    <string name="restore_confirm_install_only">Compreendo que isto instala o APK incluído neste arquivo.</string>
+    <string name="backup_done_warnings">Guardado com avisos:</string>
+    <string name="restore_unlocked_manual">Frase-passe verificada.</string>
 </resources>

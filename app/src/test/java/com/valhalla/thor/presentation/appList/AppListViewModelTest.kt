@@ -1621,4 +1621,22 @@ class AppListViewModelTest {
             freezer.ranOn["freezer.add:a"]
         )
     }
+
+    @Test
+    fun `search query with trailing spaces still matches app name and package`() = runTest {
+        appRepository.apps.value = listOf(
+            userApp("com.example.thor", appName = "Thor"),
+            userApp("com.example.other", appName = "Other"),
+        )
+        val vm = viewModel(AnimationIntensity.LOW)
+        runCurrent()
+
+        vm.updateSearchQuery("Thor ")
+        runCurrent()
+        assertEquals(listOf("com.example.thor"), vm.uiState.value.displayedApps.map { it.packageName })
+
+        vm.updateSearchQuery("  example.other  ")
+        runCurrent()
+        assertEquals(listOf("com.example.other"), vm.uiState.value.displayedApps.map { it.packageName })
+    }
 }

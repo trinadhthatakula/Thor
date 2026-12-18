@@ -173,9 +173,14 @@ fun PermissionManagerScreen(
             } else {
                 // Filter + classify the permissions once; recompute only when inputs change.
                 val classified = remember(state.permissions, state.searchQuery) {
-                    val filteredList = state.permissions.filter {
-                        it.name.contains(state.searchQuery, ignoreCase = true) ||
-                                it.label.contains(state.searchQuery, ignoreCase = true)
+                    val trimmedQuery = state.searchQuery.trim()
+                    val filteredList = if (trimmedQuery.isEmpty()) {
+                        state.permissions
+                    } else {
+                        state.permissions.filter {
+                            it.name.contains(trimmedQuery, ignoreCase = true) ||
+                                    it.label.contains(trimmedQuery, ignoreCase = true)
+                        }
                     }
 
                     val runtimePermissions = filteredList.filter { it.isRuntime }

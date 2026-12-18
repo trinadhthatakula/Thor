@@ -14,6 +14,8 @@ import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
+import com.valhalla.thor.domain.model.ArchiveHeader
+import com.valhalla.thor.domain.model.THORBAK_HEADER_ENTRY
 import com.valhalla.thor.domain.model.escapeShellArg
 import com.valhalla.thor.domain.repository.BackupArchiveItem
 import com.valhalla.thor.domain.repository.BackupArchiveKind
@@ -29,6 +31,7 @@ import com.valhalla.thor.util.Logger
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.util.zip.ZipFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -366,11 +369,13 @@ class BackupArchiveScannerImpl(
         } else {
             BackupArchiveKind.APP_BUNDLE
         }
+        val headerSummary = if (extension == "thorbak") readThorbakSummary(uri) else null
 
         // Package name extraction heuristic: "com.example.app-100.thorbak" -> "com.example.app"
         val nameWithoutExt = displayName.substringBeforeLast('.')
         val possiblePkg = nameWithoutExt.substringBefore('-')
-        val packageName = if (possiblePkg.contains('.') && possiblePkg.length > 3) possiblePkg else null
+        val packageName = headerSummary?.packageName
+            ?: if (possiblePkg.contains('.') && possiblePkg.length > 3) possiblePkg else null
 
         val appName = if (!packageName.isNullOrBlank()) {
             try {
@@ -399,6 +404,40 @@ class BackupArchiveScannerImpl(
             dateModifiedEpochSec = dateModifiedEpochSec,
             kind = kind,
             extension = extension,
+            isInstallerOnly = headerSummary?.isInstallerOnly == true,
+        )
+    }
+
+    private data class ThorbakSummary(
+        val packageName: String?,
+        val isInstallerOnly: Boolean,
+    )
+
+    private fun readThorbakSummary(uri: Uri): ThorbakSummary? = runCatching {
+        when (uri.scheme) {
+            "file" -> {
+                val path = uri.path ?: return null
+                ZipFile(File(path)).use(::readThorbakSummaryFromZip)
+            }
+
+            "content" -> {
+                context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                    ZipFile(File("/proc/self/fd/${pfd.fd}")).use(::readThorbakSummaryFromZip)
+                }
+            }
+
+            else -> null
+        }
+    }.getOrNull()
+
+    private fun readThorbakSummaryFromZip(zip: ZipFile): ThorbakSummary? {
+        val entry = zip.getEntry(THORBAK_HEADER_ENTRY) ?: return null
+        if (entry.size > 512 * 1024L) return null
+        val text = zip.getInputStream(entry).use { it.readBytes().decodeToString() }
+        val header = ArchiveHeader.decode(text)
+        return ThorbakSummary(
+            packageName = header.packageName.takeIf { it.isNotBlank() },
+            isInstallerOnly = header.heldClasses().isEmpty() && header.appBundle != null,
         )
     }
 }

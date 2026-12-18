@@ -704,7 +704,7 @@ class AppBackupViewModelTest {
         launcher.statuses.value = ThorJobStatus.Succeeded()
         testScheduler.advanceUntilIdle()
 
-        assertEquals(BackupFinish.Succeeded, vm.uiState.value.finished)
+        assertEquals(BackupFinish.Succeeded(), vm.uiState.value.finished)
         assertEquals(false, vm.uiState.value.running)
         assertEquals(true, vm.uiState.value.canOfferSupport)
     }
@@ -716,7 +716,7 @@ class AppBackupViewModelTest {
         val vm = viewModel(launcher = launcher)
         vm.start("com.example.app", "Example")
         testScheduler.advanceUntilIdle()
-        assertEquals(BackupFinish.Succeeded, vm.uiState.value.finished)
+        assertEquals(BackupFinish.Succeeded(), vm.uiState.value.finished)
         assertEquals(false, vm.uiState.value.canOfferSupport)
     }
 
@@ -728,7 +728,7 @@ class AppBackupViewModelTest {
         testScheduler.advanceUntilIdle()
         vm.beginBackup("correct horse".toCharArray(), remember = false)
         testScheduler.advanceUntilIdle()
-        assertEquals(BackupFinish.Succeeded, vm.uiState.value.finished)
+        assertEquals(BackupFinish.Succeeded(), vm.uiState.value.finished)
         assertEquals(true, vm.uiState.value.canOfferSupport)
     }
 
@@ -877,7 +877,7 @@ class AppBackupViewModelTest {
             launcher.statuses.value = ThorJobStatus.Succeeded()
             testScheduler.advanceUntilIdle()
             assertEquals(60, vm.uiState.value.progress?.percent)
-            assertEquals(BackupFinish.Succeeded, vm.uiState.value.finished)
+            assertEquals(BackupFinish.Succeeded(), vm.uiState.value.finished)
 
             val second = UUID.fromString("00000000-0000-0000-0000-00000000cafe")
             launcher.statusesFor[second] = MutableStateFlow(ThorJobStatus.Running)
@@ -1164,5 +1164,22 @@ class AppBackupViewModelTest {
             setOf(DataClass.EXTERNAL_DATA, DataClass.EXTERNAL_MEDIA),
             state.selected,
         )
+    }
+
+    @Test
+    fun `a completed backup with warnings preserves warnings and withholds support prompt`() = runTest(dispatcher) {
+        val launcher = FakeLauncher()
+        val vm = viewModel(launcher = launcher)
+        vm.start("com.example.app", "Example")
+        testScheduler.advanceUntilIdle()
+        vm.beginBackup("correct horse".toCharArray(), remember = false)
+        testScheduler.advanceUntilIdle()
+
+        val warnings = listOf("no app data was captured — saved installer only")
+        launcher.statuses.value = ThorJobStatus.Succeeded(warnings = warnings)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(BackupFinish.Succeeded(warnings), vm.uiState.value.finished)
+        assertEquals(false, vm.uiState.value.canOfferSupport)
     }
 }

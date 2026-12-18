@@ -52,7 +52,7 @@ data class ArchiveRestoreRequest(
             val packageName = (map[RESTORE_PACKAGE_KEY] as? String)?.takeIf { it.isNotBlank() } ?: return null
             val ids = (map[RESTORE_CLASSES_KEY] as? Array<*>)?.mapNotNull { it as? String } ?: return null
             val classes = ids.mapNotNull { id -> DataClass.entries.firstOrNull { it.id == id } }.toSet()
-            if (classes.isEmpty()) return null
+            if (ids.isNotEmpty() && classes.isEmpty()) return null
             return ArchiveRestoreRequest(
                 uriString = uriString,
                 packageName = packageName,

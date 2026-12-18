@@ -137,7 +137,9 @@ internal class LegacyWorkerResultSink(
 
     private fun success(outcome: DataTaskRunOutcome.ItemCompleted): ListenableWorker.Result {
         onSuccess()
-        if (kind != DataTaskKind.ARCHIVE_RESTORE) return ListenableWorker.Result.success()
+        if (kind != DataTaskKind.ARCHIVE_RESTORE && kind != DataTaskKind.ARCHIVE_BACKUP) {
+            return ListenableWorker.Result.success()
+        }
         val warnings = outcome.result.warnings.map { warning ->
             (warning.arguments.firstOrNull() ?: warning.code.toUserFacingJobMessage())
                 .boundedForJobData()

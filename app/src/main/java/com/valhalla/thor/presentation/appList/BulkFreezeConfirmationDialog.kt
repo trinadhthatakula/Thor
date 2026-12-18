@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -14,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.valhalla.thor.R
 import com.valhalla.thor.domain.model.AppInfo
 import com.valhalla.thor.domain.model.MultiAppAction
+import com.valhalla.thor.presentation.theme.LocalTechnicalFontFamily
 import java.util.UUID
 
 /**
@@ -56,6 +59,7 @@ internal data class BulkFreezeConfirmationRequest(
                     "id" to request.id,
                     "useSuspend" to request.action.useSuspend,
                     "packages" to ArrayList(request.action.appList.map { it.packageName }),
+                    "names" to ArrayList(request.action.appList.map { it.appName }),
                     "system" to request.action.appList.map { it.isSystem }.toBooleanArray(),
                     "recommendations" to ArrayList(request.action.appList.map { it.bloatRecommendation }),
                     "uadLoadFailed" to request.action.appList.map { it.isUadLoadFailed }.toBooleanArray(),
@@ -64,6 +68,7 @@ internal data class BulkFreezeConfirmationRequest(
             restore = { saved ->
                 if (saved.isEmpty()) null else {
                     val packages = saved.getValue("packages") as List<*>
+                    val names = saved["names"] as? List<*>
                     val system = saved.getValue("system") as BooleanArray
                     val recommendations = saved.getValue("recommendations") as List<*>
                     val uadLoadFailed = saved.getValue("uadLoadFailed") as BooleanArray
@@ -73,6 +78,7 @@ internal data class BulkFreezeConfirmationRequest(
                             appList = packages.mapIndexed { index, packageName ->
                                 AppInfo(
                                     packageName = packageName as String,
+                                    appName = names?.getOrNull(index) as? String,
                                     isSystem = system[index],
                                     bloatRecommendation = recommendations[index] as String?,
                                     isUadLoadFailed = uadLoadFailed[index],
@@ -95,6 +101,7 @@ internal fun BulkFreezeConfirmationDialog(
     onConfirm: (addToFreezer: Boolean) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    selectedApps: List<AppInfo> = emptyList(),
 ) {
     // Rotation keeps an explicit opt-out; another selection/request always starts checked again.
     var addToFreezer by rememberSaveable(requestKey) { mutableStateOf(true) }
@@ -122,6 +129,9 @@ internal fun BulkFreezeConfirmationDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (selectedApps.isNotEmpty()) {
+                    SelectedAppsReviewList(apps = selectedApps)
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -167,4 +177,45 @@ internal fun BulkFreezeConfirmationDialog(
             }
         },
     )
+}
+
+/**
+ * Displays complete package IDs for a bulk selection before confirmation so visually similar
+ * system or overlay packages remain distinguishable.
+ */
+@Composable
+internal fun SelectedAppsReviewList(
+    apps: List<AppInfo>,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(max = 180.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        apps.forEachIndexed { index, app ->
+            if (index > 0) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            }
+            Column(modifier = Modifier.fillMaxWidth()) {
+                val label = app.appName?.takeIf { it.isNotBlank() }
+                if (label != null && label != app.packageName) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                Text(
+                    text = app.packageName,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = LocalTechnicalFontFamily.current,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }

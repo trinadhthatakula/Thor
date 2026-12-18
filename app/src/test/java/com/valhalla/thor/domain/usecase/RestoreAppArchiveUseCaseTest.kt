@@ -1646,6 +1646,45 @@ class RestoreAppArchiveUseCaseTest {
         assertTrue(mutation.toString(), mutation.isSuccess)
     }
 
+    @Test
+    fun `restore fails closed when classes are empty without installFirst or installBundleOnly`() = runTest {
+        val (header, source) = archive(emptyList(), withBundle = true)
+        val crumbs = RecordingBreadcrumbs()
+
+        val outcome = useCase(FakeGateway(), FakeInstaller(calls = calls), crumbs)(
+            source = source,
+            header = header,
+            key = key,
+            classes = emptyList(),
+            installFirst = false,
+            installBundleOnly = false,
+            restoreObb = false,
+        )
+
+        assertTrue(outcome.toString(), outcome is ArchiveRestoreOutcome.Failed)
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun `restore with installBundleOnly installs the bundle without touching app data`() = runTest {
+        val (header, source) = archive(emptyList(), withBundle = true)
+        val crumbs = RecordingBreadcrumbs()
+
+        val outcome = useCase(FakeGateway(), FakeInstaller(calls = calls), crumbs)(
+            source = source,
+            header = header,
+            key = key,
+            classes = emptyList(),
+            installFirst = false,
+            installBundleOnly = true,
+            restoreObb = false,
+        )
+
+        val completed = outcome as ArchiveRestoreOutcome.Completed
+        assertEquals(emptyList<DataClass>(), completed.classesRestored)
+        assertEquals(listOf("install"), calls)
+    }
+
     private companion object {
         const val SIGNER = "AB"
     }

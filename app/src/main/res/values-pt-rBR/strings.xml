@@ -944,4 +944,22 @@
     <string name="auto_reinstall_target_title">Instalador da reinstalação automática</string>
     <string name="auto_reinstall_target_desc">Escolha qual instalador a reinstalação automática preserva. A Google Play Store atualiza a atribuição diretamente com Root ou Shizuku; outras lojas reinstalam os aplicativos atualizados em segundo plano.</string>
     <string name="auto_reinstall_play_store">Google Play Store</string>
+    <string name="launch_recovery_state_enabled_and_unsuspended">Não foi possível iniciar %1$s, mesmo após o Thor tê-lo reativado e removido a suspensão. Restaurar o estado anterior de desativado e suspenso?</string>
+    <string name="launch_recovery_state_enabled">Não foi possível iniciar %1$s, mesmo após o Thor tê-lo ativado. Congelar novamente?</string>
+    <string name="launch_recovery_state_unsuspended">Não foi possível iniciar %1$s, mesmo após o Thor ter removido a suspensão. Suspender novamente?</string>
+    <string name="launch_recovery_restore_action">Restaurar restrição</string>
+    <string name="launch_recovery_keep_active">Manter ativo</string>
+    <string name="suspend_system_app_title">Suspender aplicativo do sistema?</string>
+    <string name="suspend_system_app_desc">Suspender um aplicativo do sistema restringe sua atividade em segundo plano e impede sua inicialização. Continuar?</string>
+    <string name="suspend_blocked">Suspensão bloqueada</string>
+    <string name="suspend_expert_warning">Aviso: Suspensão para especialistas</string>
+    <string name="uad_load_failed_suspend_desc">Falha ao carregar os metadados de segurança UAD. A suspensão de aplicativos do sistema está bloqueada para evitar falhas em serviços críticos.</string>
+    <string name="suspend_unsafe_desc">Este aplicativo do sistema é classificado como UNSAFE. Suspendê-lo pode quebrar funções críticas do dispositivo, portanto a suspensão está bloqueada.</string>
+    <string name="suspend_expert_desc">Este aplicativo do sistema é classificado como EXPERT. Suspendê-lo pode afetar recursos importantes. Tem certeza de que deseja continuar?</string>
+    <string name="suspend_anyway">Suspender mesmo assim</string>
+    <string name="install_action_reinstall">Reinstalar</string>
+    <string name="install_word_reinstall">reinstalar</string>
+    <string name="install_reinstall_warning">Esta versão exata já está instalada. Continuar irá reinstalá-la.</string>
+    <string name="installed_via_mode">Instalado via %1$s</string>
+    <string name="install_recorded_installer">Instalador registrado: %1$s</string>
 </resources>

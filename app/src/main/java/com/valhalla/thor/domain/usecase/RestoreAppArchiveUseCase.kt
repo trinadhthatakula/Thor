@@ -152,6 +152,7 @@ internal class RestoreAppArchiveUseCase(
         restoreObb: Boolean,
         execution: PrivilegeExecutionContext = PrivilegeExecutionContext(),
         appLabel: String = header.packageName,
+        installBundleOnly: Boolean = false,
         onProgress: (ThorJobProgress) -> Unit = {},
     ): ArchiveRestoreOutcome = when (
         val lease = packageOperationCoordinator.withPackageLease(
@@ -165,6 +166,7 @@ internal class RestoreAppArchiveUseCase(
                 key = key,
                 classes = classes,
                 installFirst = installFirst,
+                installBundleOnly = installBundleOnly,
                 restoreObb = restoreObb,
                 execution = execution,
                 appLabel = appLabel,
@@ -186,21 +188,29 @@ internal class RestoreAppArchiveUseCase(
         key: SecretKey,
         classes: List<DataClass>,
         installFirst: Boolean,
+        installBundleOnly: Boolean,
         restoreObb: Boolean,
         execution: PrivilegeExecutionContext,
         appLabel: String,
         onProgress: (ThorJobProgress) -> Unit,
     ): ArchiveRestoreOutcome {
         val pkg = header.packageName
+        if (classes.isEmpty() && !installFirst && !installBundleOnly) {
+            return ArchiveRestoreOutcome.Failed(
+                reason = "nothing was selected to restore",
+                classesRestored = emptyList(),
+            )
+        }
         val restored = mutableListOf<DataClass>()
         val warnings = mutableListOf<String>()
         var rollbackReceipt: ArchiveRollbackReceipt? = null
+        val shouldInstallBundle = installFirst || installBundleOnly
 
         // The bundle is needed for an install and for OBB, and only then. Extracting it otherwise
         // would cost the app's whole download for nothing.
-        Logger.i(TAG, "Starting restore: pkg=$pkg, classes=$classes, installFirst=$installFirst, restoreObb=$restoreObb")
+        Logger.i(TAG, "Starting restore: pkg=$pkg, classes=$classes, installFirst=$installFirst, installBundleOnly=$installBundleOnly, restoreObb=$restoreObb")
         val staging =
-            if (installFirst || restoreObb) extractBundle(source, header) else BundleStaging.None
+            if (shouldInstallBundle || restoreObb) extractBundle(source, header) else BundleStaging.None
         Logger.i(
             TAG,
             "Bundle staging completed state=" + when (staging) {
@@ -255,8 +265,8 @@ internal class RestoreAppArchiveUseCase(
                 Logger.e(TAG, "archive bundle staging failed package=$pkg")
                 return ArchiveRestoreOutcome.Failed(staging.reason, restored)
             }
-            if (installFirst && bundle == null) {
-                Logger.e(TAG, "installFirst was true but bundle was null")
+            if (shouldInstallBundle && bundle == null) {
+                Logger.e(TAG, "bundle install requested but bundle was null")
                 return ArchiveRestoreOutcome.Failed(
                     "this archive holds only data, so $appLabel cannot be installed from it", restored
                 )
@@ -265,7 +275,7 @@ internal class RestoreAppArchiveUseCase(
                 warnings += "this archive holds no game data, so none was placed"
             }
 
-            val verifiedInstallSet = if (installFirst) {
+            val verifiedInstallSet = if (shouldInstallBundle) {
                 when (val verification = bundleVerifier.verify(bundle!!, header)) {
                     is ArchiveBundleVerification.Verified -> verification.installSet
                     ArchiveBundleVerification.Refused -> return failRestore(
@@ -276,13 +286,15 @@ internal class RestoreAppArchiveUseCase(
                 null
             }
 
-            if (installFirst) {
+            if (shouldInstallBundle) {
                 if (!restoreObb && (header.appBundle?.obbCount ?: 0) > 0) {
                     warnings += "this app was installed from the archive, and that install places " +
                         "its game data too, so it was not left out"
                 }
                 onProgress(ThorJobProgress(ThorJobStage.INSTALLING, appLabel))
-                markRestoreStarted()
+                if (installFirst) {
+                    markRestoreStarted()
+                }
                 Logger.i(TAG, "Installing archive bundle package=$pkg")
                 val installResult = installer.installBundle(
                     bundle!!,
@@ -290,7 +302,9 @@ internal class RestoreAppArchiveUseCase(
                     verifiedInstallSet!!,
                     execution,
                 )
-                rollbackReceipt = installResult.rollbackReceipt
+                if (installFirst) {
+                    rollbackReceipt = installResult.rollbackReceipt
+                }
                 when (val outcome = installResult.outcome) {
                     ArchiveInstallOutcome.Installed -> {
                         Logger.i(TAG, "Bundle installed successfully")
@@ -310,7 +324,7 @@ internal class RestoreAppArchiveUseCase(
                         Logger.e(TAG, "Bundle install was unconfirmed")
                         return failRestore(
                             "Thor could not confirm $appLabel finished installing, so it wrote no data",
-                            keepBreadcrumb = true,
+                            keepBreadcrumb = installFirst,
                         )
                     }
                 }
@@ -325,6 +339,14 @@ internal class RestoreAppArchiveUseCase(
                 return failRestore(
                     "the installed app is not signed by the key this archive was made from"
                 )
+            }
+
+            if (classes.isEmpty()) {
+                onProgress(ThorJobProgress(ThorJobStage.FINISHING, appLabel, 0L, 0L))
+                breadcrumbs.clear()
+                rollbackReceipt = null
+                Logger.i(TAG, "Installer-only restore completed without touching app data")
+                return ArchiveRestoreOutcome.Completed(emptyList(), warnings, obb = null)
             }
 
             val uid = gateway.appUid(pkg)

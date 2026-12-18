@@ -26,5 +26,6 @@ data class AppMetadata(
      */
     val targetSdk: Int? = null,
     val baseApkSha256: String? = null,
+    val installSetSha256s: List<String>? = null,
     val testOnly: Boolean = false,
 )

@@ -42,6 +42,7 @@ import com.valhalla.thor.domain.usecase.ManageAppUseCase
 import com.valhalla.thor.domain.usecase.ShareAppUseCase
 import com.valhalla.thor.domain.repository.PreferenceRepository
 import com.valhalla.thor.domain.repository.FreezerRepository
+import com.valhalla.thor.domain.repository.LaunchActivityChecker
 import com.valhalla.thor.domain.repository.PrivilegeStateProvider
 import com.valhalla.thor.domain.repository.PrivilegeSweepController
 import com.valhalla.thor.domain.repository.UsageAccessGate
@@ -214,6 +215,18 @@ data class RestoreSheetState(val uriString: String? = null)
  */
 data class BackupSheetState(val packageName: String, val appLabel: String)
 
+/**
+ * State for recovering a Thor-owned restriction that was lifted for Smart Launch before
+ * Android failed to start the app.
+ */
+data class LaunchFailureRecovery(
+    val packageName: String,
+    val appName: String,
+    val restoreDisable: Boolean,
+    val restoreSuspend: Boolean,
+    val statusDetail: UiText? = null,
+)
+
 data class MainUiState(
     val fixStoreUnavailable: Boolean = false,
     val loggerState: LoggerState = LoggerState(), // For persistent Logs
@@ -222,6 +235,7 @@ data class MainUiState(
     val cacheClear: CacheClearState? = null, // Whole-device cache clear, null when idle
     val restoreSheet: RestoreSheetState? = null, // Archive restore sheet, null when closed
     val backupSheet: BackupSheetState? = null, // Archive backup sheet reopened from a notification
+    val launchFailureRecovery: LaunchFailureRecovery? = null,
     val selectedDestination: AppDestinations = AppDestinations.HOME, // For Bottom Nav
     val hasShownSupportDeveloperPrompt: Boolean = true,
     val showSupportDeveloperPrompt: Boolean = false,
@@ -251,6 +265,7 @@ class MainViewModel(
     private val taskNavigationTargets: TaskNavigationTargets,
     private val shareSubmissionCoordinator: ShareSubmissionCoordinator,
     private val supportPromptCoordinator: SupportPromptCoordinator,
+    private val launchActivityChecker: LaunchActivityChecker,
     @Named("io") private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
@@ -266,6 +281,7 @@ class MainViewModel(
 
     /** Whether [openRestoreSheetForLaunchUri] has already fired for this ViewModel. See it for why here. */
     private var launchRestoreUriConsumed = false
+    private var lastLaunchRestoration: LaunchFailureRecovery? = null
 
     // Declared *above* `init`, and it has to stay there.
     //
@@ -721,9 +737,13 @@ class MainViewModel(
                 // 1. SMART LAUNCH
                 is AppClickAction.Launch -> {
                     val app = action.appInfo
-                    // Smart launch: a frozen app is disabled OR suspended. Restore it (enable
-                    // and/or unsuspend) before launching — otherwise a suspended app just opens the
-                    // system "app paused" dialog instead of the app.
+                    // Smart launch: a frozen app is disabled OR suspended. Check launchability
+                    // (including disabled components) before modifying package state so an app
+                    // with no launcher activity is never left enabled after a failed open.
+                    if (!launchActivityChecker.hasLauncherActivity(app.packageName)) {
+                        _effect.send(MainSideEffect.Message(UiText.StringResource(R.string.cannot_launch_app)))
+                        return@launch
+                    }
                     if (app.isFrozen) {
                         _effect.send(
                             MainSideEffect.Message(
@@ -734,12 +754,37 @@ class MainViewModel(
                             )
                         )
 
+                        val wasSuspendedByThor = app.isSuspended &&
+                            (manageAppUseCase.isAppSuspendedByThor(app.packageName) == true)
                         val result = manageAppUseCase.restoreApp(app.packageName, app.enabled, app.isSuspended)
                         if (result.isSuccess) {
                             val restored = result.getOrThrow()
                             if (restored.suspensionRemains) {
-                                _effect.send(MainSideEffect.Message(restored.restorationFeedback(app.appName ?: app.packageName)))
-                            } else _effect.send(MainSideEffect.LaunchApp(app.packageName))
+                                val feedback = restored.restorationFeedback(app.appName ?: app.packageName)
+                                if (!app.enabled) {
+                                    _uiState.update {
+                                        it.copy(
+                                            launchFailureRecovery = LaunchFailureRecovery(
+                                                packageName = app.packageName,
+                                                appName = app.appName ?: app.packageName,
+                                                restoreDisable = true,
+                                                restoreSuspend = false,
+                                                statusDetail = feedback,
+                                            )
+                                        )
+                                    }
+                                } else {
+                                    _effect.send(MainSideEffect.Message(feedback))
+                                }
+                            } else {
+                                lastLaunchRestoration = LaunchFailureRecovery(
+                                    packageName = app.packageName,
+                                    appName = app.appName ?: app.packageName,
+                                    restoreDisable = !app.enabled,
+                                    restoreSuspend = wasSuspendedByThor,
+                                ).takeIf { it.restoreDisable || it.restoreSuspend }
+                                _effect.send(MainSideEffect.LaunchApp(app.packageName))
+                            }
                         } else {
                             // asUiText, not `.message`: a refusal arrives as a UiTextException whose
                             // message is null, which renders as a bare "Error: ".
@@ -751,6 +796,7 @@ class MainViewModel(
                             )
                         }
                     } else {
+                        lastLaunchRestoration = null
                         _effect.send(MainSideEffect.LaunchApp(app.packageName))
                     }
                 }
@@ -935,7 +981,13 @@ class MainViewModel(
                     }
                 ) { manageAppUseCase.clearCache(it.packageName) }
                 is AppClickAction.ClearData -> quickAction(action) { manageAppUseCase.clearAppData(it.packageName) }
-                is AppClickAction.Suspend -> quickAction(action) { manageAppUseCase.setAppSuspended(it.packageName, true) }
+                is AppClickAction.Suspend -> {
+                    if (action.appInfo.freezeTier == FreezeTier.BLOCKED) {
+                        _effect.send(MainSideEffect.Message(UiText.StringResource(R.string.error_unsafe_skipped)))
+                    } else {
+                        quickAction(action) { manageAppUseCase.setAppSuspended(it.packageName, true) }
+                    }
+                }
                 is AppClickAction.UnSuspend -> quickAction(action) { manageAppUseCase.setAppSuspended(it.packageName, false) }
                 is AppClickAction.ManagePermissions -> {}
                 // Handled entirely in FreezerScreen (viewModel.pinAppToLauncher); never routed here.
@@ -1076,10 +1128,17 @@ class MainViewModel(
                     }
                 }
 
-                is MultiAppAction.Suspend -> launchSelectionSweep(
-                    operation = PrivilegeSweepOperation.SUSPEND,
-                    apps = action.appList,
-                )
+                is MultiAppAction.Suspend -> {
+                    val targets = action.appList.filter { it.freezeTier != FreezeTier.BLOCKED }
+                    if (targets.isEmpty()) {
+                        _effect.send(MainSideEffect.Message(UiText.StringResource(R.string.error_unsafe_skipped)))
+                    } else {
+                        launchSelectionSweep(
+                            operation = PrivilegeSweepOperation.SUSPEND,
+                            apps = targets,
+                        )
+                    }
+                }
 
                 is MultiAppAction.UnSuspend -> launchSelectionSweep(
                     operation = PrivilegeSweepOperation.UNSUSPEND,
@@ -1404,6 +1463,54 @@ class MainViewModel(
             is AppClickAction.ManagePermissions,
             is AppClickAction.AddToHomeScreen,
             AppClickAction.ReinstallAll -> UiText.StringResource(R.string.done)
+        }
+    }
+
+    fun onLaunchSucceeded(packageName: String) {
+        if (lastLaunchRestoration?.packageName == packageName) {
+            lastLaunchRestoration = null
+        }
+    }
+
+    fun onLaunchFailed(packageName: String) {
+        val pending = lastLaunchRestoration?.takeIf { it.packageName == packageName }
+        lastLaunchRestoration = null
+        if (pending != null && (pending.restoreDisable || pending.restoreSuspend)) {
+            _uiState.update { it.copy(launchFailureRecovery = pending) }
+        } else {
+            viewModelScope.launch {
+                _effect.send(MainSideEffect.Message(UiText.StringResource(R.string.cannot_launch_app)))
+            }
+        }
+    }
+
+    fun dismissLaunchFailureRecovery() {
+        _uiState.update { it.copy(launchFailureRecovery = null) }
+    }
+
+    fun restoreLaunchRestriction() {
+        val recovery = _uiState.value.launchFailureRecovery ?: return
+        _uiState.update { it.copy(launchFailureRecovery = null) }
+        viewModelScope.launch {
+            var error: Throwable? = null
+            if (recovery.restoreDisable) {
+                val res = manageAppUseCase.setAppDisabled(recovery.packageName, true)
+                if (res.isFailure) error = res.exceptionOrNull()
+            }
+            if (error == null && recovery.restoreSuspend) {
+                val res = manageAppUseCase.setAppSuspended(recovery.packageName, true)
+                if (res.isFailure) error = res.exceptionOrNull()
+            }
+            if (error == null) {
+                val msg = if (recovery.restoreDisable) {
+                    UiText.StringResource(R.string.frozen_success, recovery.appName)
+                } else {
+                    UiText.StringResource(R.string.suspended_success, recovery.appName)
+                }
+                _effect.send(MainSideEffect.Message(msg, isSuccess = false))
+            } else {
+                _effect.send(MainSideEffect.Message(error.asUiText()))
+            }
         }
     }
 

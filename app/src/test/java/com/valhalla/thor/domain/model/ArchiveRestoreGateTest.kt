@@ -4,6 +4,7 @@
 package com.valhalla.thor.domain.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -303,6 +304,44 @@ class ArchiveRestoreGateTest {
 
         assertEquals(
             ArchiveRestoreRefusal.INVALID_USER_ID,
+            (decision as ArchiveRestoreDecision.Refused).reason,
+        )
+    }
+
+    @Test
+    fun `an installer-only archive for an installed app with matching signer allows installBundleOnly`() {
+        val installerOnlyHeader = header().copy(
+            members = emptyList(),
+            appBundle = ArchiveBundleInfo(
+                bytes = 1024L,
+                sha256 = "EF".repeat(32),
+                obbCapture = "none",
+                obbCount = 0,
+            ),
+        )
+
+        val decision = evaluateArchiveRestoreGate(
+            installerOnlyHeader,
+            installed(),
+            emptySet(),
+        )
+
+        val allowed = decision as ArchiveRestoreDecision.Allowed
+        assertFalse(allowed.installFirst)
+        assertTrue(allowed.installBundleOnly)
+        assertTrue(ArchiveRestoreWarning.INSTALLED_VERSION_OLDER !in allowed.warnings)
+    }
+
+    @Test
+    fun `empty selection is still refused when the archive carries data classes`() {
+        val decision = evaluateArchiveRestoreGate(
+            header(),
+            installed(),
+            emptySet(),
+        )
+
+        assertEquals(
+            ArchiveRestoreRefusal.NOTHING_SELECTED,
             (decision as ArchiveRestoreDecision.Refused).reason,
         )
     }

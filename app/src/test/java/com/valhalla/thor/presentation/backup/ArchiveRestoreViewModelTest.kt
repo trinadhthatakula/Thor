@@ -1688,6 +1688,42 @@ class ArchiveRestoreViewModelTest {
             assertEquals(null, state.refusal)
         }
 
+    @Test
+    fun `installer-only archive for already installed app allows installBundleOnly with empty selection`() =
+        runTest(dispatcher) {
+            val vm = viewModel(
+                head = header(classes = emptyList()),
+                vaultStore = FakeVaultStore(null),
+            )
+
+            vm.open(URI)
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(true, vm.uiState.value.isInstallerOnly)
+
+            vm.submitPassphrase(passphrase.toCharArray())
+            testScheduler.advanceUntilIdle()
+            assertEquals(true, vm.uiState.value.unlocked)
+            assertEquals(false, vm.uiState.value.unlockedWithSavedPassphrase)
+            assertEquals(true, vm.uiState.value.installBundleOnly)
+            assertEquals(false, vm.uiState.value.installFirst)
+            assertEquals(null, vm.uiState.value.refusal)
+
+            vm.setConfirmed(true)
+            assertEquals(true, vm.uiState.value.canStart)
+        }
+
+    @Test
+    fun `saved passphrase auto-unlock marks unlockedWithSavedPassphrase true`() = runTest(dispatcher) {
+        val vm = viewModel()
+
+        vm.open(URI)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(true, vm.uiState.value.unlocked)
+        assertEquals(true, vm.uiState.value.unlockedWithSavedPassphrase)
+    }
+
     private fun archiveRestoreViewModelSource(): String {
         var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
         while (directory != null) {

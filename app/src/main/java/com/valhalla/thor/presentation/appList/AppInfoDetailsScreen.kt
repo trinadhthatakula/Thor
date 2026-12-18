@@ -314,6 +314,7 @@ fun AppInfoHeaderAndActions(
     var showClearDataConfirmation by remember { mutableStateOf(false) }
     var showUninstallConfirmation by remember { mutableStateOf(false) }
     var showFreezeConfirmation by remember { mutableStateOf(false) }
+    var showSuspendConfirmation by remember { mutableStateOf(false) }
     var showReinstallWarning by remember { mutableStateOf(false) }
     var showExportSheet by remember { mutableStateOf(false) }
     var showBackupSheet by remember { mutableStateOf(false) }
@@ -357,8 +358,16 @@ fun AppInfoHeaderAndActions(
                 }
             },
             onSuspendToggle = { shouldSuspend ->
-                if (shouldSuspend) onAppAction(AppClickAction.Suspend(appInfo))
-                else onAppAction(AppClickAction.UnSuspend(appInfo))
+                if (shouldSuspend &&
+                    freezeNeedsConfirmation(appInfo, skipRoutineFreezeConfirmation)
+                ) {
+                    showSuspendConfirmation = true
+                } else {
+                    onAppAction(
+                        if (shouldSuspend) AppClickAction.Suspend(appInfo)
+                        else AppClickAction.UnSuspend(appInfo)
+                    )
+                }
             },
             onForceStop = { onAppAction(AppClickAction.Kill(appInfo)) },
             onManagePermissions = onManagePermissions,
@@ -444,6 +453,18 @@ fun AppInfoHeaderAndActions(
                 showFreezeConfirmation = false
             },
             onDismiss = { showFreezeConfirmation = false }
+        )
+    }
+
+    if (showSuspendConfirmation) {
+        AppRiskDialog(
+            app = appInfo,
+            action = AppRiskAction.Suspend,
+            onConfirm = {
+                onAppAction(AppClickAction.Suspend(appInfo))
+                showSuspendConfirmation = false
+            },
+            onDismiss = { showSuspendConfirmation = false }
         )
     }
 
@@ -907,9 +928,10 @@ private fun GeneralTabScreen(details: DetailedAppInfo, obbProbe: ObbProbe?, base
 private fun PermissionsTabScreen(permissions: List<PermissionDetail>) {
     // rememberSaveable so the search query survives rotation / config change.
     val search = rememberTextFieldState()
-    val searchQuery = search.text.toString()
+    val searchQuery = search.text.toString().trim()
     val filteredPermissions = remember(searchQuery, permissions) {
-        permissions.filter {
+        if (searchQuery.isEmpty()) permissions
+        else permissions.filter {
             it.name.contains(searchQuery, ignoreCase = true) ||
                     (it.label?.contains(searchQuery, ignoreCase = true) ?: false)
         }
@@ -1063,9 +1085,10 @@ private fun ComponentsTabScreen(details: DetailedAppInfo) {
             )
 
             val filtered = remember(searchQuery, state.snapshot) {
+                val trimmedQuery = searchQuery.trim()
                 val filter = { items: List<ComponentDetail> ->
-                    if (searchQuery.isEmpty()) items
-                    else items.filter { it.className.contains(searchQuery, ignoreCase = true) }
+                    if (trimmedQuery.isEmpty()) items
+                    else items.filter { it.className.contains(trimmedQuery, ignoreCase = true) }
                 }
                 ComponentLists(
                     activities = filter(state.snapshot.activities),

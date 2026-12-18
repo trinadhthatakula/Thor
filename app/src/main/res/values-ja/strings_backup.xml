@@ -125,4 +125,11 @@
     <string name="backup_hub_badge_app_bundle">アプリバンドル</string>
     <string name="backup_hub_action_delete">削除</string>
     <string name="backup_hub_action_share">共有</string>
+    <string name="backup_hub_badge_installer_only">インストーラーのみ</string>
+    <string name="restore_installer_only_absent">このアプリはインストールされておらず、このアーカイブには APK バンドルのみが含まれています（アプリデータは保存されていません）。続行するとアプリがインストールされます。</string>
+    <string name="restore_installer_only_present">このアーカイブには APK バンドルのみが含まれており、アプリデータは保存されていません。続行すると既存のアプリデータを変更せずに同梱の APK をインストールします。</string>
+    <string name="restore_installer_only_notice">このアーカイブには保存されたアプリデータがなく、APK バンドルのみが含まれています。</string>
+    <string name="restore_confirm_install_only">このアーカイブから同梱の APK をインストールすることを理解しました。</string>
+    <string name="backup_done_warnings">注意事項付きで保存されました：</string>
+    <string name="restore_unlocked_manual">パスフレーズを確認しました。</string>
 </resources>

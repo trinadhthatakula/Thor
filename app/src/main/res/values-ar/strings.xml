@@ -1179,4 +1179,22 @@
     <string name="auto_reinstall_target_title">مثبت إعادة التثبيت التلقائي</string>
     <string name="auto_reinstall_target_desc">اختر المثبت الذي تحافظ عليه ميزة إعادة التثبيت التلقائي. يحدث متجر Google Play الإسناد مباشرة مع Root أو Shizuku؛ وتعيد المتاجر الأخرى تثبيت التطبيقات المحدثة في الخلفية.</string>
     <string name="auto_reinstall_play_store">متجر Google Play</string>
+    <string name="launch_recovery_state_enabled_and_unsuspended">تعذر تشغيل %1$s رغم أن Thor فعّله وألغى تعليقه. هل تريد استعادة حالة التعطيل والتعليق السابقة؟</string>
+    <string name="launch_recovery_state_enabled">تعذر تشغيل %1$s رغم أن Thor فعّله. هل تريد تجميده مرة أخرى؟</string>
+    <string name="launch_recovery_state_unsuspended">تعذر تشغيل %1$s رغم أن Thor ألغى تعليقه. هل تريد تعليقه مرة أخرى؟</string>
+    <string name="launch_recovery_restore_action">استعادة التقييد</string>
+    <string name="launch_recovery_keep_active">إبقاؤه نشطًا</string>
+    <string name="suspend_system_app_title">تعليق تطبيق النظام؟</string>
+    <string name="suspend_system_app_desc">يؤدي تعليق تطبيق نظام إلى تقييد نشاطه في الخلفية ومنع تشغيله. هل تريد المتابعة؟</string>
+    <string name="suspend_blocked">تم حظر التعليق</string>
+    <string name="suspend_expert_warning">تحذير: تعليق للخبراء</string>
+    <string name="uad_load_failed_suspend_desc">فشل تحميل بيانات أمان UAD. تم حظر تعليق تطبيقات النظام لتجنب تعطيل خدمات الجهاز الأساسية.</string>
+    <string name="suspend_unsafe_desc">تم تصنيف تطبيق النظام هذا على أنه غير آمن (UNSAFE). قد يؤدي تعليقه إلى تعطيل وظائف الجهاز الأساسية، لذا تم حظر التعليق.</string>
+    <string name="suspend_expert_desc">تم تصنيف تطبيق النظام هذا على أنه للخبراء (EXPERT). قد يؤدي تعليقه إلى تعطيل وظائف مهمة. هل أنت متأكد أنك تريد المتابعة؟</string>
+    <string name="suspend_anyway">تعليق على أي حال</string>
+    <string name="install_action_reinstall">إعادة التثبيت</string>
+    <string name="install_word_reinstall">إعادة تثبيت</string>
+    <string name="install_reinstall_warning">هذا الإصدار الدقيق مثبت بالفعل. ستؤدي المتابعة إلى إعادة تثبيته.</string>
+    <string name="installed_via_mode">تم التثبيت عبر %1$s</string>
+    <string name="install_recorded_installer">المثبّت المسجّل: %1$s</string>
 </resources>

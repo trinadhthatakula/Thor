@@ -124,4 +124,11 @@
     <string name="backup_hub_badge_app_bundle">Пакет приложения</string>
     <string name="backup_hub_action_delete">Удалить</string>
     <string name="backup_hub_action_share">Поделиться</string>
+    <string name="backup_hub_badge_installer_only">Только установщик</string>
+    <string name="restore_installer_only_absent">Это приложение не установлено, а в архиве есть только пакет APK (данные приложения не сохранены). Продолжение установит приложение.</string>
+    <string name="restore_installer_only_present">В этом архиве только пакет APK — данные приложения не сохранялись. Продолжение установит APK из архива, не затрагивая текущие данные.</string>
+    <string name="restore_installer_only_notice">Этот архив содержит только пакет APK без сохранённых данных приложения.</string>
+    <string name="restore_confirm_install_only">Я понимаю, что из этого архива будет установлен только пакет APK.</string>
+    <string name="backup_done_warnings">Сохранено с предупреждениями:</string>
+    <string name="restore_unlocked_manual">Парольная фраза подтверждена.</string>
 </resources>

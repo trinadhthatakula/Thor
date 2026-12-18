@@ -985,9 +985,87 @@ class InstallerViewModelTest {
         )
     }
 
+    @Test fun `isSameInstallBuild compares versionCode and complete sorted install digests`() {
+        assertTrue(
+            isSameInstallBuild(
+                incomingVersionCode = 42L,
+                installedVersionCode = 42L,
+                incomingInstallSetSha256s = listOf("aaa", "bbb"),
+                installedInstallSetSha256s = listOf("bbb", "aaa"),
+            )
+        )
+        assertFalse(
+            isSameInstallBuild(
+                incomingVersionCode = 42L,
+                installedVersionCode = 42L,
+                incomingInstallSetSha256s = listOf("aaa"),
+                installedInstallSetSha256s = listOf("aaa", "bbb"),
+            )
+        )
+        assertFalse(
+            isSameInstallBuild(
+                incomingVersionCode = 42L,
+                installedVersionCode = 42L,
+                incomingInstallSetSha256s = listOf("aaa"),
+                installedInstallSetSha256s = listOf("ccc"),
+            )
+        )
+        assertFalse(
+            isSameInstallBuild(
+                incomingVersionCode = 43L,
+                installedVersionCode = 42L,
+                incomingInstallSetSha256s = listOf("aaa"),
+                installedInstallSetSha256s = listOf("aaa"),
+            )
+        )
+        assertFalse(
+            isSameInstallBuild(
+                incomingVersionCode = 42L,
+                installedVersionCode = 42L,
+                incomingInstallSetSha256s = null,
+                installedInstallSetSha256s = listOf("aaa"),
+            )
+        )
+    }
+
+    @Test fun `matching installed version and APK digests mark ReadyToInstall as reinstall and capture mode in receipt`() = runTest {
+        val apkFile = temporaryFolder.newFile("installed-base.apk").apply { writeBytes(byteArrayOf(10, 20, 30, 40)) }
+        val sha256 = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(apkFile.readBytes())
+            .joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val installedInfo = PackageInfo().apply {
+            packageName = "com.example.package"
+            versionName = "1.0"
+            longVersionCode = 1L
+            applicationInfo = android.content.pm.ApplicationInfo().apply {
+                packageName = "com.example.package"
+                sourceDir = apkFile.absolutePath
+            }
+        }
+        shadowOf(app.packageManager).installPackage(installedInfo)
+
+        val f = fixture(
+            installSetSha256s = listOf(sha256),
+            installedRecordResult = InstalledPackageRecord(1L, "com.android.vending"),
+        )
+        f.parseReadyPackage()
+        val ready = f.eventBus.latest as InstallState.ReadyToInstall
+        assertTrue(ready.isUpdate)
+        assertTrue(ready.isReinstall)
+        assertEquals(UiText.StringResource(R.string.install_action_reinstall), ready.getActionButtonText())
+
+        val done = f.startAndObserveCompletion()
+        runCurrent()
+        assertNull(done.await())
+        assertEquals(InstallMode.ROOT, f.viewModel.installedRecord.value?.mode)
+    }
+
     private fun fixture(
         failure: Throwable? = null,
         targetSdk: Int? = null,
+        installSetSha256s: List<String>? = null,
         testOnly: Boolean = false,
         allowLegacyApkInstall: Boolean = false,
         preferredInstallerPackage: String? = null,
@@ -1011,6 +1089,8 @@ class InstallerViewModelTest {
                 versionCode = 1L,
                 iconPath = null,
                 targetSdk = targetSdk,
+                baseApkSha256 = installSetSha256s?.firstOrNull(),
+                installSetSha256s = installSetSha256s,
                 testOnly = testOnly,
             ),
             staged = staged,
