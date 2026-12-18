@@ -488,7 +488,7 @@ internal class ArchiveRestoreViewModel(
                         fileName = source.displayName,
                         header = header,
                         selected = defaultSelected.toSet(),
-                        obbOffered = obbCount > 0,
+                        obbOffered = obbCount > 0 && defaultSelected.isNotEmpty(),
                         restoreObb = obbCount > 0,
                     )
                 }
@@ -541,18 +541,28 @@ internal class ArchiveRestoreViewModel(
 
     fun toggleClass(dataClass: DataClass) {
         _uiState.update { state ->
+            val obbCount = state.header?.appBundle?.obbCount ?: 0
+            val nextSelected = if (dataClass in state.selected) {
+                state.selected - dataClass
+            } else {
+                state.selected + dataClass
+            }
+            val nextObbOffered = obbCount > 0 &&
+                nextSelected.isNotEmpty() &&
+                !state.installFirst &&
+                !state.installBundleOnly
             state.copy(
-                selected = if (dataClass in state.selected) {
-                    state.selected - dataClass
-                } else {
-                    state.selected + dataClass
-                }
+                selected = nextSelected,
+                obbOffered = nextObbOffered,
+                restoreObb = if (nextSelected.isEmpty()) obbCount > 0 else state.restoreObb,
             )
         }
         evaluate()
     }
 
-    fun setRestoreObb(restore: Boolean) = _uiState.update { it.copy(restoreObb = restore) }
+    fun setRestoreObb(restore: Boolean) = _uiState.update { state ->
+        if (!state.obbOffered) state else state.copy(restoreObb = restore)
+    }
 
     fun setConfirmed(confirmed: Boolean) = _uiState.update { it.copy(confirmed = confirmed) }
 
@@ -759,11 +769,13 @@ internal class ArchiveRestoreViewModel(
             }
 
             is ArchiveRestoreDecision.Refused -> _uiState.update {
+                val obbCount = header.appBundle?.obbCount ?: 0
                 it.copy(
                     refusal = decision.reason,
                     warnings = emptyList(),
                     installFirst = false,
                     installBundleOnly = false,
+                    obbOffered = obbCount > 0 && it.selected.isNotEmpty(),
                 )
             }
         }

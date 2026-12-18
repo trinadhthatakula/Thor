@@ -1783,7 +1783,9 @@ class RestoreAppArchiveUseCaseTest {
             restoreObb = false,
         )
 
-        assertTrue(outcome is ArchiveRestoreOutcome.Failed)
+        val failed = outcome as ArchiveRestoreOutcome.Failed
+        assertTrue(failed.unconfirmedInstall)
+        assertTrue(failed.reason, failed.reason.contains("verify the installed app before trying again"))
         assertEquals("com.example.other", crumbs.current?.packageName)
         assertEquals(emptyList<String>(), crumbs.history)
     }

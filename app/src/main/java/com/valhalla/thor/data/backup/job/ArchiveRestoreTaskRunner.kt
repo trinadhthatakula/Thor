@@ -35,6 +35,8 @@ private val RESTORE_SOURCE_UNREADABLE = DataTaskResultCode("ARCHIVE_RESTORE_SOUR
 private val RESTORE_AUTHENTICATION_FAILED =
     DataTaskResultCode("ARCHIVE_RESTORE_AUTHENTICATION_FAILED")
 private val RESTORE_GATE_REFUSED = DataTaskResultCode("ARCHIVE_RESTORE_GATE_REFUSED")
+private val RESTORE_INSTALL_UNCONFIRMED =
+    DataTaskResultCode("ARCHIVE_RESTORE_INSTALL_UNCONFIRMED")
 private val RESTORE_FAILED = DataTaskResultCode("ARCHIVE_RESTORE_FAILED")
 private val RESTORE_REQUEST_MISMATCH = DataTaskResultCode("ARCHIVE_RESTORE_REQUEST_MISMATCH")
 private val RESTORE_WARNING = DataTaskResultCode("ARCHIVE_RESTORE_WARNING")
@@ -224,7 +226,7 @@ internal suspend fun runArchiveRestoreTask(
                     )
 
                     is ArchiveRestoreOutcome.Failed -> archiveTaskFailure(
-                        RESTORE_FAILED,
+                        if (outcome.unconfirmedInstall) RESTORE_INSTALL_UNCONFIRMED else RESTORE_FAILED,
                         restoreFailureReason(outcome),
                         "the restore could not be completed",
                     )

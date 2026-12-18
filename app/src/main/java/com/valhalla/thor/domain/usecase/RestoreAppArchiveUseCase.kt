@@ -82,6 +82,7 @@ sealed interface ArchiveRestoreOutcome {
         val reason: String,
         val classesRestored: List<DataClass>,
         val classPossiblyCleared: DataClass? = null,
+        val unconfirmedInstall: Boolean = false,
     ) : ArchiveRestoreOutcome
 }
 
@@ -294,6 +295,7 @@ internal class RestoreAppArchiveUseCase(
             reason: String,
             keepBreadcrumb: Boolean = false,
             classPossiblyCleared: DataClass? = null,
+            unconfirmedInstall: Boolean = false,
         ): ArchiveRestoreOutcome.Failed {
             val rollbackClean = rollbackIfNeeded()
             if (!keepBreadcrumb) clearOwnedBreadcrumb()
@@ -302,6 +304,7 @@ internal class RestoreAppArchiveUseCase(
                 reportedReason,
                 restored.toList(),
                 classPossiblyCleared,
+                unconfirmedInstall = unconfirmedInstall,
             )
         }
 
@@ -365,9 +368,17 @@ internal class RestoreAppArchiveUseCase(
 
                     ArchiveInstallOutcome.Unconfirmed -> {
                         Logger.e(TAG, "Bundle install was unconfirmed")
+                        val reason = if (!includesPrivateData) {
+                            "Thor could not confirm $appLabel finished installing; the install may " +
+                                "still have taken effect, so verify the installed app before trying again"
+                        } else {
+                            "Thor could not confirm $appLabel finished installing, so it wrote no data; " +
+                                "verify the installed app before trying again"
+                        }
                         return failRestore(
-                            "Thor could not confirm $appLabel finished installing, so it wrote no data",
+                            reason,
                             keepBreadcrumb = shouldInstallBundle,
+                            unconfirmedInstall = true,
                         )
                     }
                 }

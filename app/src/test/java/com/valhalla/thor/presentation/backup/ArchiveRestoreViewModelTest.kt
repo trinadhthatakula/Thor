@@ -1728,6 +1728,36 @@ class ArchiveRestoreViewModelTest {
         assertEquals(true, vm.uiState.value.unlockedWithSavedPassphrase)
     }
 
+    @Test
+    fun `installer-only archive hides OBB checkbox in preview and ignores preview opt-out`() =
+        runTest(dispatcher) {
+            val installerOnlyWithObb = header(
+                classes = emptyList(),
+                bundle = ArchiveBundleInfo(bytes = 100L, obbCapture = "present", obbCount = 2),
+            )
+            val vm = viewModel(
+                head = installerOnlyWithObb,
+                vaultStore = FakeVaultStore(null),
+            )
+
+            vm.open(URI)
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(false, vm.uiState.value.unlocked)
+            assertEquals(false, vm.uiState.value.obbOffered)
+            assertEquals(true, vm.uiState.value.restoreObb)
+
+            vm.setRestoreObb(false)
+            assertEquals(true, vm.uiState.value.restoreObb)
+
+            vm.submitPassphrase(passphrase.toCharArray())
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(true, vm.uiState.value.installBundleOnly)
+            assertEquals(false, vm.uiState.value.obbOffered)
+            assertEquals(true, vm.uiState.value.restoreObb)
+        }
+
     private fun archiveRestoreViewModelSource(): String {
         var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
         while (directory != null) {
