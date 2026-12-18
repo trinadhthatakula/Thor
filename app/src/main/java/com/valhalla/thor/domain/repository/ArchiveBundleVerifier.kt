@@ -25,17 +25,22 @@ data class ParsedArchivePackageIdentity(
 
 /**
  * Validate the one package identity returned after the platform parsed the complete extracted
- * cluster. A successful cluster parse has already proved one base, unique splits, uniform package
- * and version identities, and exact signer equality across every APK. Comparing its reported APK
- * count with the immutable install set proves that the parser accounted for every selected member.
- * This deliberately does not depend on archive source paths: Android 9-14 do not consistently
- * expose those paths on [android.content.pm.PackageInfo.applicationInfo].
+ * cluster, plus optional expansion-inventory reconciliation against [ArchiveHeader.appBundle]. A
+ * successful cluster parse has already proved one base, unique splits, uniform package and
+ * version identities, and exact signer equality across every APK. Comparing its reported APK count
+ * with the immutable install set proves that the parser accounted for every selected member, and
+ * matching [resolvedObbCount] against the header's declared count ensures an archive claiming zero
+ * expansions cannot carry installable OBB payloads past user confirmation.
  */
 fun validateParsedArchiveBundle(
     header: ArchiveHeader,
     installSet: List<String>,
     parsed: ParsedArchivePackageIdentity,
+    resolvedObbCount: Int? = null,
 ): ArchiveBundleVerification {
+    if (resolvedObbCount != null && resolvedObbCount != (header.appBundle?.obbCount ?: 0)) {
+        return ArchiveBundleVerification.Refused
+    }
     if (installSet.isEmpty() || parsed.apkCount != installSet.size) {
         return ArchiveBundleVerification.Refused
     }

@@ -237,7 +237,10 @@ internal fun CurrentUserFreezerScreen(
         display.disabledAppsNotInFreezer,
         activeOverlay,
     ) {
-        if (!state.isLoading && !state.hasShownDisabledAppsPrompt && !hasCheckedAutoPrompt &&
+        if (activeOverlay == FreezerSheetOverlay.ImportDisabled) {
+            hasCheckedAutoPrompt = true
+        } else if (
+            !state.isLoading && !state.hasShownDisabledAppsPrompt && !hasCheckedAutoPrompt &&
             activeOverlay == FreezerSheetOverlay.None &&
             display.disabledAppsNotInFreezer.isNotEmpty()
         ) {
@@ -429,7 +432,14 @@ internal fun CurrentUserFreezerScreen(
         hasPrivilege = hasPrivilege,
         activeOverlay = activeOverlay,
         viewModel = viewModel,
-        onOverlayChange = { activeOverlay = it },
+        onOverlayChange = { next ->
+            if (next == FreezerSheetOverlay.ImportDisabled ||
+                activeOverlay == FreezerSheetOverlay.ImportDisabled
+            ) {
+                hasCheckedAutoPrompt = true
+            }
+            activeOverlay = next
+        },
         onOpenProfileEditor = openProfileEditor,
         onCloseProfileEditor = closeProfileEditor,
         onMultiAppAction = onMultiAppAction,

@@ -1501,47 +1501,67 @@ class MainViewModel(
         _uiState.update { it.copy(launchFailureRecovery = null) }
     }
 
+    private class LaunchRecoveryRejected(val uiText: UiText) : Exception()
+
     fun restoreLaunchRestriction() {
         val recovery = _uiState.value.launchFailureRecovery ?: return
         _uiState.update { it.copy(launchFailureRecovery = null) }
         viewModelScope.launch {
-            val (userApps, systemApps) = getInstalledAppsUseCase().first()
-            val currentApp = (userApps + systemApps).firstOrNull { it.packageName == recovery.packageName }
-            val matchesTarget = currentApp != null &&
-                (recovery.targetVersionCode == null || currentApp.versionCode == recovery.targetVersionCode) &&
-                (recovery.targetLastUpdateTime == null || currentApp.lastUpdateTime == recovery.targetLastUpdateTime) &&
-                (recovery.targetFirstInstallTime == null || currentApp.firstInstallTime == recovery.targetFirstInstallTime) &&
-                (recovery.targetSourceDir == null || currentApp.sourceDir == recovery.targetSourceDir)
-            if (!matchesTarget) {
-                _effect.send(
-                    MainSideEffect.Message(
-                        UiText.StringResource(R.string.launch_recovery_target_changed, recovery.appName)
-                    )
-                )
+            val result = try {
+                manageAppUseCase.reapplyLaunchRestrictions(
+                    packageName = recovery.packageName,
+                    restoreDisable = recovery.restoreDisable,
+                    restoreSuspend = recovery.restoreSuspend,
+                ) {
+                    val currentApp = getInstalledAppsUseCase.getFreshAppDetails(recovery.packageName)
+                    val matchesTarget = currentApp != null &&
+                        (recovery.targetVersionCode == null || currentApp.versionCode == recovery.targetVersionCode) &&
+                        (recovery.targetLastUpdateTime == null || currentApp.lastUpdateTime == recovery.targetLastUpdateTime) &&
+                        (recovery.targetFirstInstallTime == null || currentApp.firstInstallTime == recovery.targetFirstInstallTime) &&
+                        (recovery.targetSourceDir == null || currentApp.sourceDir == recovery.targetSourceDir)
+                    when {
+                        !matchesTarget -> Result.failure(
+                            LaunchRecoveryRejected(
+                                UiText.StringResource(
+                                    R.string.launch_recovery_target_changed,
+                                    recovery.appName,
+                                )
+                            )
+                        )
+                        isBlockedFromFreeze(currentApp) -> Result.failure(
+                            LaunchRecoveryRejected(UiText.StringResource(R.string.freeze_blocked))
+                        )
+                        else -> Result.success(Unit)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Keep recovery offered if the fresh package lookup fails transiently so the user can retry.
+                _uiState.update { it.copy(launchFailureRecovery = recovery) }
+                _effect.send(MainSideEffect.Message(e.asUiText()))
                 return@launch
             }
-            if (isBlockedFromFreeze(currentApp)) {
-                _effect.send(MainSideEffect.Message(UiText.StringResource(R.string.freeze_blocked)))
-                return@launch
-            }
-            var error: Throwable? = null
-            if (recovery.restoreDisable) {
-                val res = manageAppUseCase.setAppDisabled(recovery.packageName, true)
-                if (res.isFailure) error = res.exceptionOrNull()
-            }
-            if (error == null && recovery.restoreSuspend) {
-                val res = manageAppUseCase.setAppSuspended(recovery.packageName, true)
-                if (res.isFailure) error = res.exceptionOrNull()
-            }
-            if (error == null) {
+            val failure = result.failure
+            if (failure == null) {
                 val msg = if (recovery.restoreDisable) {
                     UiText.StringResource(R.string.frozen_success, recovery.appName)
                 } else {
                     UiText.StringResource(R.string.suspended_success, recovery.appName)
                 }
                 _effect.send(MainSideEffect.Message(msg, isSuccess = false))
+            } else if (failure is LaunchRecoveryRejected) {
+                _effect.send(MainSideEffect.Message(failure.uiText))
             } else {
-                _effect.send(MainSideEffect.Message(error.asUiText()))
+                _uiState.update {
+                    it.copy(
+                        launchFailureRecovery = recovery.copy(
+                            restoreDisable = result.disableRemaining,
+                            restoreSuspend = result.suspendRemaining,
+                        )
+                    )
+                }
+                _effect.send(MainSideEffect.Message(failure.asUiText()))
             }
         }
     }

@@ -81,7 +81,7 @@
       refuses an empty selection before it looks at the installer, so an installer-only archive is a
       file Thor can write and can never read back. The sheet used to offer exactly that.
     -->
-    <string name="backup_nothing_selected">اختر عنصرًا واحدًا على الأقل لنسخه احتياطيًا. لا يمكن استعادة المثبِّت وحده.</string>
+    <string name="backup_nothing_selected">اختر عنصرًا واحدًا على الأقل لنسخه احتياطيًا.</string>
     <string name="backup_done">تم حفظ النسخة الاحتياطية.</string>
     <string name="backup_failed">فشل النسخ الاحتياطي: %1$s</string>
     <string name="backup_failed_unknown">توقّف دون بيان السبب</string>
@@ -319,8 +319,24 @@
     <string name="backup_hub_action_share">مشاركة</string>
     <string name="backup_hub_badge_installer_only">المثبّت فقط</string>
     <string name="restore_installer_only_absent">هذا التطبيق غير مثبّت، ويحتوي هذا الأرشيف على حزمة APK فقط (لم يتم حفظ بيانات التطبيق). ستؤدي المتابعة إلى تثبيت التطبيق.</string>
+    <plurals name="restore_installer_only_absent_with_obb">
+        <item quantity="zero">هذا التطبيق غير مثبّت، ويحتوي هذا الأرشيف على حزمة APK وبيانات لعبة (OBB) — لم يتم حفظ بيانات التطبيق الخاصة. ستؤدي المتابعة إلى تثبيت التطبيق ووضع بيانات اللعبة.</item>
+        <item quantity="one">هذا التطبيق غير مثبّت، ويحتوي هذا الأرشيف على حزمة APK وملف واحد (%1$d) لبيانات اللعبة (OBB) — لم يتم حفظ بيانات التطبيق الخاصة. ستؤدي المتابعة إلى تثبيت التطبيق ووضع بيانات اللعبة.</item>
+        <item quantity="two">هذا التطبيق غير مثبّت، ويحتوي هذا الأرشيف على حزمة APK وملفين (%1$d) لبيانات اللعبة (OBB) — لم يتم حفظ بيانات التطبيق الخاصة. ستؤدي المتابعة إلى تثبيت التطبيق ووضع بيانات اللعبة.</item>
+        <item quantity="few">هذا التطبيق غير مثبّت، ويحتوي هذا الأرشيف على حزمة APK و%1$d ملفات لبيانات اللعبة (OBB) — لم يتم حفظ بيانات التطبيق الخاصة. ستؤدي المتابعة إلى تثبيت التطبيق ووضع بيانات اللعبة.</item>
+        <item quantity="many">هذا التطبيق غير مثبّت، ويحتوي هذا الأرشيف على حزمة APK و%1$d ملفًا لبيانات اللعبة (OBB) — لم يتم حفظ بيانات التطبيق الخاصة. ستؤدي المتابعة إلى تثبيت التطبيق ووضع بيانات اللعبة.</item>
+        <item quantity="other">هذا التطبيق غير مثبّت، ويحتوي هذا الأرشيف على حزمة APK و%1$d ملف لبيانات اللعبة (OBB) — لم يتم حفظ بيانات التطبيق الخاصة. ستؤدي المتابعة إلى تثبيت التطبيق ووضع بيانات اللعبة.</item>
+    </plurals>
     <string name="restore_installer_only_present">يحتوي هذا الأرشيف على حزمة APK فقط — لم يتم حفظ بيانات التطبيق. ستؤدي المتابعة إلى تثبيت حزمة APK المضمّنة دون المساس ببيانات التطبيق الحالية.</string>
     <string name="restore_installer_only_notice">يحتوي هذا الأرشيف على حزمة APK فقط بدون بيانات تطبيق محفوظة.</string>
+    <plurals name="restore_installer_only_notice_with_obb">
+        <item quantity="zero">يحتوي هذا الأرشيف على حزمة APK وبيانات لعبة (OBB) بدون بيانات تطبيق خاصة محفوظة.</item>
+        <item quantity="one">يحتوي هذا الأرشيف على حزمة APK وملف واحد (%1$d) لبيانات اللعبة (OBB) بدون بيانات تطبيق خاصة محفوظة.</item>
+        <item quantity="two">يحتوي هذا الأرشيف على حزمة APK وملفين (%1$d) لبيانات اللعبة (OBB) بدون بيانات تطبيق خاصة محفوظة.</item>
+        <item quantity="few">يحتوي هذا الأرشيف على حزمة APK و%1$d ملفات لبيانات اللعبة (OBB) بدون بيانات تطبيق خاصة محفوظة.</item>
+        <item quantity="many">يحتوي هذا الأرشيف على حزمة APK و%1$d ملفًا لبيانات اللعبة (OBB) بدون بيانات تطبيق خاصة محفوظة.</item>
+        <item quantity="other">يحتوي هذا الأرشيف على حزمة APK و%1$d ملف لبيانات اللعبة (OBB) بدون بيانات تطبيق خاصة محفوظة.</item>
+    </plurals>
     <plurals name="restore_installer_only_present_with_obb">
         <item quantity="zero">يحتوي هذا الأرشيف على حزمة APK وبيانات لعبة (OBB) — لم يتم حفظ بيانات التطبيق الخاصة. ستؤدي المتابعة إلى تثبيت APK ووضع بيانات اللعبة دون المساس ببيانات التطبيق الخاصة.</item>
         <item quantity="one">يحتوي هذا الأرشيف على حزمة APK وملف واحد (%1$d) لبيانات اللعبة (OBB) — لم يتم حفظ بيانات التطبيق الخاصة. ستؤدي المتابعة إلى تثبيت APK ووضع بيانات اللعبة دون المساس ببيانات التطبيق الخاصة.</item>

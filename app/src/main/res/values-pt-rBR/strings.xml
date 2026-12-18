@@ -546,7 +546,7 @@
     <string name="backup_use_different_passphrase">Usar outra senha</string>
     <string name="backup_start">Criar backup</string>
     <string name="backup_overwrite_notice">O Thor dá ao backup o nome do aplicativo e da versão dele, então fazer backup deste aplicativo de novo na mesma versão reutiliza esse nome. O Thor mantém os dois, numerando o mais recente, embora uma pasta que você tenha escolhido possa substituir o arquivo mais antigo.</string>
-    <string name="backup_nothing_selected">Escolha pelo menos um item para incluir no backup. O instalador, sozinho, não pode ser restaurado.</string>
+    <string name="backup_nothing_selected">Escolha pelo menos um item para incluir no backup.</string>
     <string name="backup_done">Backup salvo.</string>
     <string name="backup_failed">O backup falhou: %1$s</string>
     <string name="backup_failed_unknown">parou sem dizer por quê</string>

@@ -222,25 +222,41 @@ internal class RestoreAppArchiveUseCase(
         val bundle = (staging as? BundleStaging.Staged)?.file
 
         // §8.5's marker, written once at whichever irreversible step comes first.
-        var breadcrumbWritten = false
+        var breadcrumbAttempted = false
+        var breadcrumbOwned = false
         var priorForeignBreadcrumb: com.valhalla.thor.domain.repository.ArchiveBreadcrumb? = null
         suspend fun markRestoreStarted() {
-            if (breadcrumbWritten) return
-            priorForeignBreadcrumb = runCatching { breadcrumbs.read() }
+            if (breadcrumbAttempted) return
+            breadcrumbAttempted = true
+            val foreign = runCatching { breadcrumbs.read() }
                 .getOrNull()
                 ?.takeIf { it.packageName != pkg }
-            breadcrumbWritten = true
+            if (installBundleOnly && foreign != null) {
+                // Keep another app's unresolved Settings recovery notice intact on disk when
+                // only installing this bundle; Task Queue holds the durable checkpoint for this job.
+                Logger.i(
+                    TAG,
+                    "preserving existing restore breadcrumb for ${foreign.packageName} during installer-only install of $pkg",
+                )
+                warnings += "another app (${foreign.appLabel}) still has an unfinished restore notice " +
+                    "in Settings, so Thor kept it; check Task Queue if this install is interrupted"
+                return
+            }
             if (!breadcrumbs.write(pkg, appLabel)) {
-                priorForeignBreadcrumb = null
                 Logger.e(TAG, "the restore breadcrumb could not be written; proceeding without it")
                 warnings += "Thor could not record that this restore started, " +
                     "so it will not be able to report it if the restore is interrupted"
+                return
             }
+            priorForeignBreadcrumb = foreign
+            breadcrumbOwned = true
         }
 
         suspend fun clearOwnedBreadcrumb() {
-            if (!breadcrumbWritten) return
+            if (!breadcrumbOwned) return
             val foreign = priorForeignBreadcrumb
+            breadcrumbOwned = false
+            priorForeignBreadcrumb = null
             if (foreign != null) {
                 if (!breadcrumbs.write(foreign.packageName, foreign.appLabel)) {
                     Logger.e(TAG, "could not restore prior breadcrumb for ${foreign.packageName}")

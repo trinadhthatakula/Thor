@@ -333,8 +333,16 @@ class FakeAppRepository(initialApps: List<AppInfo> = emptyList()) : AppRepositor
 
     override fun getAllApps(): Flow<List<AppInfo>> = appFlowOverride ?: apps
 
-    override suspend fun getAppDetails(packageName: String): AppInfo? =
-        apps.value.firstOrNull { it.packageName == packageName }
+    private val appDetailsFailures = mutableMapOf<String, Throwable>()
+
+    fun failAppDetailsWith(packageName: String, error: Throwable) {
+        appDetailsFailures[packageName] = error
+    }
+
+    override suspend fun getAppDetails(packageName: String): AppInfo? {
+        appDetailsFailures[packageName]?.let { throw it }
+        return apps.value.firstOrNull { it.packageName == packageName }
+    }
 
     private val detailFailures = mutableMapOf<String, Throwable>()
 

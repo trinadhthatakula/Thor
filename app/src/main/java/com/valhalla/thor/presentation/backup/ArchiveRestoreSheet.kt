@@ -355,10 +355,19 @@ private fun RestoreSheetBody(
                 Text(
                     // §8.1 is explicit that this is not a refusal, so it is stated as a plan rather
                     // than as a problem.
-                    text = stringResource(
-                        if (state.isInstallerOnly) R.string.restore_installer_only_absent
-                        else R.string.restore_will_install_first
-                    ),
+                    text = if (state.isInstallerOnly) {
+                        if (bundleObbCount > 0) {
+                            pluralStringResource(
+                                R.plurals.restore_installer_only_absent_with_obb,
+                                bundleObbCount,
+                                bundleObbCount,
+                            )
+                        } else {
+                            stringResource(R.string.restore_installer_only_absent)
+                        }
+                    } else {
+                        stringResource(R.string.restore_will_install_first)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -378,7 +387,15 @@ private fun RestoreSheetBody(
                 )
             } else if (state.isInstallerOnly && !state.unlocked) {
                 Text(
-                    text = stringResource(R.string.restore_installer_only_notice),
+                    text = if (bundleObbCount > 0) {
+                        pluralStringResource(
+                            R.plurals.restore_installer_only_notice_with_obb,
+                            bundleObbCount,
+                            bundleObbCount,
+                        )
+                    } else {
+                        stringResource(R.string.restore_installer_only_notice)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

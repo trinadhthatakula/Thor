@@ -1904,6 +1904,50 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `restoreLaunchRestriction uses fresh app details over stale flow cache and retains recovery on lookup failure`() =
+        runTest {
+            val vm = viewModel(launchActivityChecker = { true })
+            val effects = effectsOf(vm)
+            val cachedUnenriched = com.valhalla.thor.presentation.systemApp(
+                packageName = "com.android.cached",
+                appName = "Cached",
+                recommendation = null,
+                enabled = false,
+            )
+            // Simulated stale Room flow still emits unenriched/SAFE app while fresh details now report BLOCKED.
+            appRepository.appFlowOverride = kotlinx.coroutines.flow.flowOf(listOf(cachedUnenriched))
+            appRepository.apps.value = listOf(cachedUnenriched)
+
+            vm.onAppAction(AppClickAction.Launch(cachedUnenriched))
+            advanceUntilIdle()
+            vm.onLaunchFailed("com.android.cached")
+
+            appRepository.apps.value = listOf(cachedUnenriched.copy(bloatRecommendation = "Unsafe"))
+            system.calls.clear()
+            vm.restoreLaunchRestriction()
+            advanceUntilIdle()
+            assertTrue(system.calls.none { it.startsWith("setAppDisabled") || it.startsWith("setAppSuspended") })
+            assertNull(vm.uiState.value.launchFailureRecovery)
+
+            // Transient lookup failure must keep launchFailureRecovery so the user can retry.
+            val retryApp = userApp("com.example.retry", appName = "Retry", enabled = false)
+            appRepository.appFlowOverride = null
+            appRepository.apps.value = listOf(retryApp)
+            vm.onAppAction(AppClickAction.Launch(retryApp))
+            advanceUntilIdle()
+            vm.onLaunchFailed("com.example.retry")
+            assertEquals("com.example.retry", vm.uiState.value.launchFailureRecovery?.packageName)
+
+            appRepository.failAppDetailsWith("com.example.retry", IllegalStateException("lookup failed"))
+            system.calls.clear()
+            effects.size // keep collector active
+            vm.restoreLaunchRestriction()
+            advanceUntilIdle()
+            assertEquals("com.example.retry", vm.uiState.value.launchFailureRecovery?.packageName)
+            assertTrue(system.calls.none { it.startsWith("setAppDisabled") })
+        }
+
+    @Test
     fun `onLaunchSucceeded clears pending launch restoration so later failures do not recover`() = runTest {
         val vm = viewModel(launchActivityChecker = { true })
         val effects = effectsOf(vm)

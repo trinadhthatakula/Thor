@@ -23,4 +23,11 @@ class GetInstalledAppsUseCase(
             Pair(user, system)
         }
     }
+
+    /**
+     * Queries the live package inventory and current UAD classification for [packageName],
+     * bypassing any cache-first [invoke] emission.
+     */
+    suspend fun getFreshAppDetails(packageName: String): AppInfo? =
+        appRepository.getAppDetails(packageName)
 }

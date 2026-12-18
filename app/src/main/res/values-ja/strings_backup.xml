@@ -30,7 +30,7 @@
     <string name="backup_use_different_passphrase">別のパスフレーズを使う</string>
     <string name="backup_start">バックアップ</string>
     <string name="backup_overwrite_notice">Thorはアプリ名とバージョンを基にバックアップ名を付けるため、同じバージョンのアプリを再びバックアップすると同じ名前になります。Thorは新しい方に番号を付けて両方を残します。ただし、自分で選んだフォルダーでは、代わりに古いファイルが置き換わる場合があります。</string>
-    <string name="backup_nothing_selected">バックアップする項目を1つ以上選んでください。インストールファイルだけでは復元できません。</string>
+    <string name="backup_nothing_selected">バックアップする項目を1つ以上選んでください。</string>
     <string name="backup_done">バックアップを保存しました。</string>
     <string name="backup_failed">バックアップに失敗しました：%1$s</string>
     <string name="backup_failed_unknown">原因が示されないまま停止しました</string>
@@ -127,8 +127,14 @@
     <string name="backup_hub_action_share">共有</string>
     <string name="backup_hub_badge_installer_only">インストーラーのみ</string>
     <string name="restore_installer_only_absent">このアプリはインストールされておらず、このアーカイブには APK バンドルのみが含まれています（アプリデータは保存されていません）。続行するとアプリがインストールされます。</string>
+    <plurals name="restore_installer_only_absent_with_obb">
+        <item quantity="other">このアプリはインストールされておらず、このアーカイブには APK バンドルと %1$d 個のゲームデータ（OBB）が含まれています（プライベートアプリデータは保存されていません）。続行するとアプリがインストールされ、ゲームデータが配置されます。</item>
+    </plurals>
     <string name="restore_installer_only_present">このアーカイブには APK バンドルのみが含まれており、アプリデータは保存されていません。続行すると既存のアプリデータを変更せずに同梱の APK をインストールします。</string>
     <string name="restore_installer_only_notice">このアーカイブには保存されたアプリデータがなく、APK バンドルのみが含まれています。</string>
+    <plurals name="restore_installer_only_notice_with_obb">
+        <item quantity="other">このアーカイブには APK バンドルと %1$d 個のゲームデータ（OBB）が含まれており、プライベートアプリデータは保存されていません。</item>
+    </plurals>
     <plurals name="restore_installer_only_present_with_obb">
         <item quantity="other">このアーカイブには APK バンドルと %1$d 個のゲームデータ（OBB）が含まれており、プライベートアプリデータは保存されていません。続行するとプライベートアプリデータに触れずに同梱の APK とゲームデータを配置します。</item>
     </plurals>

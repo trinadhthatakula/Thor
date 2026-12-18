@@ -1732,6 +1732,52 @@ class RestoreAppArchiveUseCaseTest {
         assertEquals("com.example.app", crumbs.current?.packageName)
     }
 
+    @Test
+    fun `failed breadcrumb write does not clear another app's existing breadcrumb`() = runTest {
+        val (header, source) = archive(listOf(DataClass.CE), withBundle = false)
+        val other = ArchiveBreadcrumb("com.example.other", "Other App", startedAt = 42L)
+        val crumbs = RecordingBreadcrumbs(writes = false).apply { current = other }
+
+        val outcome = useCase(FakeGateway(), FakeInstaller(calls = calls), crumbs)(
+            source = source,
+            header = header,
+            key = key,
+            classes = listOf(DataClass.CE),
+            installFirst = false,
+            restoreObb = false,
+        )
+
+        val completed = outcome as ArchiveRestoreOutcome.Completed
+        assertEquals("com.example.other", crumbs.current?.packageName)
+        assertEquals(listOf("write"), crumbs.history)
+        assertTrue(completed.warnings.any { it.contains("could not record") })
+    }
+
+    @Test
+    fun `unconfirmed installer-only restore preserves another app's existing breadcrumb`() = runTest {
+        val (header, source) = archive(emptyList(), withBundle = true)
+        val other = ArchiveBreadcrumb("com.example.other", "Other App", startedAt = 42L)
+        val crumbs = RecordingBreadcrumbs().apply { current = other }
+
+        val outcome = useCase(
+            FakeGateway(),
+            FakeInstaller(outcome = ArchiveInstallOutcome.Unconfirmed, calls = calls),
+            crumbs,
+        )(
+            source = source,
+            header = header,
+            key = key,
+            classes = emptyList(),
+            installFirst = false,
+            installBundleOnly = true,
+            restoreObb = false,
+        )
+
+        assertTrue(outcome is ArchiveRestoreOutcome.Failed)
+        assertEquals("com.example.other", crumbs.current?.packageName)
+        assertEquals(emptyList<String>(), crumbs.history)
+    }
+
     private companion object {
         const val SIGNER = "AB"
     }

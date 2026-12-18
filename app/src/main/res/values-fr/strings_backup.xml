@@ -87,7 +87,7 @@
       refuses an empty selection before it looks at the installer, so an installer-only archive is a
       file Thor can write and can never read back. The sheet used to offer exactly that.
     -->
-    <string name="backup_nothing_selected">Choisissez au moins un élément à sauvegarder. L\'installateur seul ne peut pas être restauré.</string>
+    <string name="backup_nothing_selected">Choisissez au moins un élément à sauvegarder.</string>
     <string name="backup_done">Sauvegarde enregistrée.</string>
     <string name="backup_failed">Échec de la sauvegarde : %1$s</string>
     <string name="backup_failed_unknown">elle s\'est arrêtée sans dire pourquoi</string>
@@ -321,8 +321,16 @@
     <string name="backup_hub_action_share">Partager</string>
     <string name="backup_hub_badge_installer_only">Installateur uniquement</string>
     <string name="restore_installer_only_absent">Cette application n\'est pas installée et cette archive contient uniquement un paquet APK (aucune donnée sauvegardée). Continuer installera l\'application.</string>
+    <plurals name="restore_installer_only_absent_with_obb">
+        <item quantity="one">Cette application n\'est pas installée et cette archive contient un paquet APK et %1$d fichier de données de jeu (OBB) (aucune donnée privée sauvegardée). Continuer installera l\'application et placera ses données de jeu.</item>
+        <item quantity="other">Cette application n\'est pas installée et cette archive contient un paquet APK et %1$d fichiers de données de jeu (OBB) (aucune donnée privée sauvegardée). Continuer installera l\'application et placera ses données de jeu.</item>
+    </plurals>
     <string name="restore_installer_only_present">Cette archive contient uniquement un paquet APK — aucune donnée n\'a été sauvegardée. Continuer installera l\'APK inclus sans toucher aux données existantes.</string>
     <string name="restore_installer_only_notice">Cette archive contient uniquement un paquet APK sans aucune donnée d\'application sauvegardée.</string>
+    <plurals name="restore_installer_only_notice_with_obb">
+        <item quantity="one">Cette archive contient un paquet APK et %1$d fichier de données de jeu (OBB) sans aucune donnée privée sauvegardée.</item>
+        <item quantity="other">Cette archive contient un paquet APK et %1$d fichiers de données de jeu (OBB) sans aucune donnée privée sauvegardée.</item>
+    </plurals>
     <plurals name="restore_installer_only_present_with_obb">
         <item quantity="one">Cette archive contient un paquet APK et %1$d fichier de données de jeu (OBB) — aucune donnée privée n\'a été sauvegardée. Continuer installera l\'APK et placera ses données de jeu sans toucher aux données privées.</item>
         <item quantity="other">Cette archive contient un paquet APK et %1$d fichiers de données de jeu (OBB) — aucune donnée privée n\'a été sauvegardée. Continuer installera l\'APK et placera ses données de jeu sans toucher aux données privées.</item>
