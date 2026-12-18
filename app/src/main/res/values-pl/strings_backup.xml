@@ -81,7 +81,7 @@
       refuses an empty selection before it looks at the installer, so an installer-only archive is a
       file Thor can write and can never read back. The sheet used to offer exactly that.
     -->
-    <string name="backup_nothing_selected">Wybierz co najmniej jedną pozycję do kopii zapasowej. Samego instalatora nie da się przywrócić.</string>
+    <string name="backup_nothing_selected">Wybierz co najmniej jedną pozycję do kopii zapasowej.</string>
     <string name="backup_done">Kopia zapasowa zapisana.</string>
     <string name="backup_failed">Kopia zapasowa nie powiodła się: %1$s</string>
     <string name="backup_failed_unknown">zatrzymała się bez podania przyczyny</string>
@@ -125,11 +125,9 @@
     <string name="restore_pick_prompt">Wybierz plik kopii zapasowej aplikacji Thor (.thorbak), aby zobaczyć, co zawiera.</string>
     <string name="restore_pick_file">Wybierz plik</string>
     <string name="restore_pick_another">Wybierz inny plik</string>
-    <!--
-      PluralsCandidate fires on the %2$d. It is a version code — an identifier the app displays
-      alongside the version name — so there is no quantity to agree with and no plural form to pick.
-    -->
-    <string name="restore_archive_version">Wersja %1$s (%2$d)</string>
+    <string name="restore_archive_version_name">Wersja %1$s</string>
+    <!-- The numeric placeholder is a version code, so it has no plural form. -->
+    <string name="restore_archive_version_code">(%1$d)</string>
     <string name="restore_archive_created">Kopia zapasowa z %1$s</string>
     <string name="restore_will_install_first">Ta aplikacja nie jest zainstalowana. Thor najpierw zainstaluje ją z kopii zapasowej.</string>
     <plurals name="restore_include_obb">
@@ -221,6 +219,7 @@
     -->
     <string name="restore_cancelled_after_start">To przywracanie zostało anulowane już po rozpoczęciu.</string>
     <string name="restore_interrupted">Przywracanie aplikacji %1$s nie zostało ukończone. Dane tej aplikacji mogą być niekompletne — rozwiązaniem jest ponowne przywrócenie.</string>
+    <string name="restore_interrupted_install_only">Instalacja aplikacji %1$s nie została ukończona. Pakiet mógł mimo to zostać zainstalowany — sprawdź aplikację przed ponowną próbą.</string>
     <string name="restore_interrupted_dismiss">Rozumiem</string>
     <!--
       The outcome card's dismiss, split out from restore_interrupted_dismiss above. That one belongs to
@@ -284,7 +283,7 @@
       string renders one number and only ever that number, and no plural form can vary. It is NOT
       kept on the grounds that "characters" is uncounted: lint names that noun and it is right to,
       and values-ar (on the translation list, where 8 takes a different form from 1 and 2) would
-      otherwise be a real problem. Do not lean on restore_archive_version's precedent here; that one
+      otherwise be a real problem. Do not lean on restore_archive_version_code's precedent here; that one
       is exempt because a version code is not a count at all, which is a different argument.
 
       If MIN_PASSPHRASE_LENGTH ever becomes user-configurable or varies by build, this reasoning
@@ -317,4 +316,30 @@
     <string name="backup_hub_badge_app_bundle">Pakiet aplikacji</string>
     <string name="backup_hub_action_delete">Usuń</string>
     <string name="backup_hub_action_share">Udostępnij</string>
+    <string name="backup_hub_badge_installer_only">Tylko instalator</string>
+    <string name="restore_installer_only_absent">Ta aplikacja nie jest zainstalowana, a to archiwum zawiera wyłącznie pakiet APK (bez danych aplikacji). Kontynuacja zainstaluje aplikację.</string>
+    <plurals name="restore_installer_only_absent_with_obb">
+        <item quantity="one">Ta aplikacja nie jest zainstalowana, a to archiwum zawiera pakiet APK i %1$d plik danych gry (OBB) (bez prywatnych danych aplikacji). Kontynuacja zainstaluje aplikację i umieści dane gry.</item>
+        <item quantity="few">Ta aplikacja nie jest zainstalowana, a to archiwum zawiera pakiet APK i %1$d pliki danych gry (OBB) (bez prywatnych danych aplikacji). Kontynuacja zainstaluje aplikację i umieści dane gry.</item>
+        <item quantity="many">Ta aplikacja nie jest zainstalowana, a to archiwum zawiera pakiet APK i %1$d plików danych gry (OBB) (bez prywatnych danych aplikacji). Kontynuacja zainstaluje aplikację i umieści dane gry.</item>
+        <item quantity="other">Ta aplikacja nie jest zainstalowana, a to archiwum zawiera pakiet APK i %1$d pliku danych gry (OBB) (bez prywatnych danych aplikacji). Kontynuacja zainstaluje aplikację i umieści dane gry.</item>
+    </plurals>
+    <string name="restore_installer_only_present">To archiwum zawiera wyłącznie pakiet APK — nie zapisano danych aplikacji. Kontynuacja zainstaluje dołączony APK bez naruszania obecnych danych.</string>
+    <string name="restore_installer_only_notice">To archiwum zawiera wyłącznie pakiet APK bez zapisanych danych aplikacji.</string>
+    <plurals name="restore_installer_only_notice_with_obb">
+        <item quantity="one">To archiwum zawiera pakiet APK i %1$d plik danych gry (OBB) bez zapisanych prywatnych danych aplikacji.</item>
+        <item quantity="few">To archiwum zawiera pakiet APK i %1$d pliki danych gry (OBB) bez zapisanych prywatnych danych aplikacji.</item>
+        <item quantity="many">To archiwum zawiera pakiet APK i %1$d plików danych gry (OBB) bez zapisanych prywatnych danych aplikacji.</item>
+        <item quantity="other">To archiwum zawiera pakiet APK i %1$d pliku danych gry (OBB) bez zapisanych prywatnych danych aplikacji.</item>
+    </plurals>
+    <plurals name="restore_installer_only_present_with_obb">
+        <item quantity="one">To archiwum zawiera pakiet APK i %1$d plik danych gry (OBB) — prywatne dane aplikacji nie zostały zapisane. Kontynuacja zainstaluje APK i umieści dane gry bez naruszania prywatnych danych.</item>
+        <item quantity="few">To archiwum zawiera pakiet APK i %1$d pliki danych gry (OBB) — prywatne dane aplikacji nie zostały zapisane. Kontynuacja zainstaluje APK i umieści dane gry bez naruszania prywatnych danych.</item>
+        <item quantity="many">To archiwum zawiera pakiet APK i %1$d plików danych gry (OBB) — prywatne dane aplikacji nie zostały zapisane. Kontynuacja zainstaluje APK i umieści dane gry bez naruszania prywatnych danych.</item>
+        <item quantity="other">To archiwum zawiera pakiet APK i %1$d pliku danych gry (OBB) — prywatne dane aplikacji nie zostały zapisane. Kontynuacja zainstaluje APK i umieści dane gry bez naruszania prywatnych danych.</item>
+    </plurals>
+    <string name="restore_confirm_install_only">Rozumiem, że spowoduje to instalację pakietu APK z tego archiwum.</string>
+    <string name="restore_confirm_install_only_with_obb">Rozumiem, że spowoduje to instalację pakietu APK i umieszczenie danych gry (OBB), zastępując istniejące pliki OBB.</string>
+    <string name="backup_done_warnings">Zapisano z uwagami:</string>
+    <string name="restore_unlocked_manual">Hasło zweryfikowane.</string>
 </resources>

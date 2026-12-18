@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wanda_title">Vision 工作模式 · Wanda</string>
+    <string name="vision_work_mode">Vision 工作模式</string>
+    <string name="vadb_coming_soon">即将推出</string>
+    <string name="vision_wireless_debugging">无线调试</string>
+    <string name="wanda_unsupported">在 Thor 内配对需要 Android 12 或更高版本。</string>
+    <string name="wanda_intro">在开发者选项中打开无线调试，选择使用配对码配对设备。回复 Thor 的通知，或在分屏模式下输入配对码。</string>
+    <string name="wanda_developer_options_off">开发者选项已关闭。请将其开启以使用无线调试。</string>
+    <string name="wanda_check_developer_options">请检查开发者选项并开启无线调试以连接。</string>
+    <string name="wanda_supported_features">支持的功能</string>
+    <string name="wanda_freeze_actions">冻结和解冻应用</string>
+    <string name="wanda_suspend_actions">暂停和恢复应用</string>
+    <string name="wanda_user_profiles">冻结其他用户和工作资料中的应用</string>
+    <string name="wanda_pairing">正在配对…</string>
+    <string name="wanda_pair">在 Thor 内配对</string>
+    <string name="wanda_search">正在等待 Android 配对对话框…</string>
+    <string name="wanda_code">六位数配对码</string>
+    <string name="wanda_pair_failed">配对失败。请重新打开配对对话框后重试。</string>
+    <string name="wanda_paired">已配对 · 可以连接</string>
+    <string name="wanda_connect">连接</string>
+    <string name="wanda_verifying">正在验证 Shell…</string>
+    <string name="wanda_verified">已连接 · Shell 已验证</string>
+    <string name="wanda_attention">请检查 Wi-Fi 和无线调试。重新搜索，或输入无线调试主界面上的连接端口。</string>
+    <string name="wanda_port">连接端口（可选）</string>
+    <string name="wanda_disconnect">断开连接</string>
+    <string name="wanda_auto_connections">自动连接</string>
+    <string name="wanda_auto_connect">启动应用时自动连接</string>
+    <string name="wanda_auto_connect_desc">无线调试开启时，在打开 Thor 时重新连接。</string>
+    <string name="wanda_auto_connect_only_without_privilege">仅在没有其他可用权限模式时连接</string>
+    <string name="wanda_recover_desc">设备重启后尝试重新连接。</string>
+    <string name="wanda_recover">重启后重新连接</string>
+    <string name="wanda_forget">删除 Thor 的本地密钥并关闭恢复功能？你还可以从 Android 的已配对设备列表中移除 Thor。</string>
+    <string name="wanda_permission">在应用设置中允许访问本地网络</string>
+    <string name="wanda_preference">首选 · %1$s / 当前 · %2$s</string>
+    <string name="wanda_check">使用 Wanda 检查 · 用户 %1$d</string>
+    <string name="wanda_installed">用户 %2$d 已安装 %1$s。</string>
+    <string name="wanda_absent">用户 %2$d 未安装 %1$s。</string>
+    <string name="wanda_unverified">无法验证用户 %2$d 的 %1$s。</string>
+    <string name="wanda_uninstall_current_user">为用户 %1$d 卸载应用</string>
+    <string name="wanda_permissions_ops">运行时权限、App Ops 和后台限制</string>
+    <string name="wanda_shared_files">共享存储备份和可访问的 OBB 游戏数据</string>
+</resources>

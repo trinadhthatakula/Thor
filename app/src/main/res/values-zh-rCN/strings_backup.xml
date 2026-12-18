@@ -81,7 +81,7 @@
       refuses an empty selection before it looks at the installer, so an installer-only archive is a
       file Thor can write and can never read back. The sheet used to offer exactly that.
     -->
-    <string name="backup_nothing_selected">请至少选择一项要备份的内容。仅有安装包是无法恢复的。</string>
+    <string name="backup_nothing_selected">请至少选择一项要备份的内容。</string>
     <string name="backup_done">备份已保存。</string>
     <string name="backup_failed">备份失败：%1$s</string>
     <string name="backup_failed_unknown">它没有说明原因就停止了</string>
@@ -125,11 +125,9 @@
     <string name="restore_pick_prompt">选择一个 Thor 备份文件 (.thorbak)，即可查看其中的内容。</string>
     <string name="restore_pick_file">选择文件</string>
     <string name="restore_pick_another">选择其他文件</string>
-    <!--
-      PluralsCandidate fires on the %2$d. It is a version code — an identifier the app displays
-      alongside the version name — so there is no quantity to agree with and no plural form to pick.
-    -->
-    <string name="restore_archive_version">版本 %1$s (%2$d)</string>
+    <string name="restore_archive_version_name">版本 %1$s</string>
+    <!-- The numeric placeholder is a version code, so it has no plural form. -->
+    <string name="restore_archive_version_code">(%1$d)</string>
     <string name="restore_archive_created">备份于 %1$s</string>
     <string name="restore_will_install_first">此应用未安装。Thor 会先从备份中安装它。</string>
     <plurals name="restore_include_obb">
@@ -218,6 +216,7 @@
     -->
     <string name="restore_cancelled_after_start">这次恢复在已经开始之后被取消。</string>
     <string name="restore_interrupted">%1$s 的恢复未完成。该应用的数据可能不完整——再次恢复即可解决。</string>
+    <string name="restore_interrupted_install_only">%1$s 的安装未完成。该软件包可能仍已安装——请先检查应用，再重试。</string>
     <string name="restore_interrupted_dismiss">知道了</string>
     <!--
       The outcome card's dismiss, split out from restore_interrupted_dismiss above. That one belongs to
@@ -281,7 +280,7 @@
       string renders one number and only ever that number, and no plural form can vary. It is NOT
       kept on the grounds that "characters" is uncounted: lint names that noun and it is right to,
       and values-ar (on the translation list, where 8 takes a different form from 1 and 2) would
-      otherwise be a real problem. Do not lean on restore_archive_version's precedent here; that one
+      otherwise be a real problem. Do not lean on restore_archive_version_code's precedent here; that one
       is exempt because a version code is not a count at all, which is a different argument.
 
       If MIN_PASSPHRASE_LENGTH ever becomes user-configurable or varies by build, this reasoning
@@ -314,4 +313,21 @@
     <string name="backup_hub_badge_app_bundle">应用包</string>
     <string name="backup_hub_action_delete">删除</string>
     <string name="backup_hub_action_share">分享</string>
+    <string name="backup_hub_badge_installer_only">仅安装包</string>
+    <string name="restore_installer_only_absent">此应用尚未安装，且此归档仅包含 APK 安装包（未保存应用数据）。继续将安装该应用。</string>
+    <plurals name="restore_installer_only_absent_with_obb">
+        <item quantity="other">此应用尚未安装，且此归档包含 APK 安装包和 %1$d 个游戏数据（OBB）文件（未保存应用私有数据）。继续将安装该应用并放置游戏数据。</item>
+    </plurals>
+    <string name="restore_installer_only_present">此归档仅包含 APK 安装包——未保存应用数据。继续将安装其中的 APK，不会改动现有应用数据。</string>
+    <string name="restore_installer_only_notice">此归档仅包含 APK 安装包，不含已保存的应用数据。</string>
+    <plurals name="restore_installer_only_notice_with_obb">
+        <item quantity="other">此归档包含 APK 安装包和 %1$d 个游戏数据（OBB）文件，不含已保存的应用私有数据。</item>
+    </plurals>
+    <plurals name="restore_installer_only_present_with_obb">
+        <item quantity="other">此归档包含 APK 安装包和 %1$d 个游戏数据（OBB）文件——未保存应用私有数据。继续将安装 APK 并放置游戏数据，不会改动应用私有数据。</item>
+    </plurals>
+    <string name="restore_confirm_install_only">我了解这将安装此归档中包含的 APK。</string>
+    <string name="restore_confirm_install_only_with_obb">我了解这将安装包含的 APK 并放置游戏数据（OBB），覆盖现有 OBB 文件。</string>
+    <string name="backup_done_warnings">已保存（含提示）：</string>
+    <string name="restore_unlocked_manual">口令已验证。</string>
 </resources>

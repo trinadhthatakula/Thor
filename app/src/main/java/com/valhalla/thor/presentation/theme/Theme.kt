@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.presentation.theme
 
+import androidx.compose.runtime.compositionLocalOf
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -30,6 +31,8 @@ import com.valhalla.thor.domain.model.FontPreset
  * so their colors follow the in-app theme.
  */
 val LocalDarkTheme = staticCompositionLocalOf { false }
+
+internal val LocalShowAppFingerprints = compositionLocalOf { true }
 
 private val AsgardianLightColorScheme = lightColorScheme(
     primary = LightPrimary,
@@ -103,6 +106,7 @@ fun ThorTheme(
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = false, // Disabled for Asgardian Terminal look
     amoledMode: Boolean = true,
+    showAppFingerprints: Boolean = true,
     fontPreset: FontPreset = FontPreset.ASGARD,
     content: @Composable () -> Unit
 ) {
@@ -165,6 +169,7 @@ fun ThorTheme(
         typography = typographyFor(fontPreset),
         content = {
             CompositionLocalProvider(
+                LocalShowAppFingerprints provides showAppFingerprints,
                 LocalDarkTheme provides darkTheme,
                 LocalTechnicalFontFamily provides fontFamiliesFor(fontPreset).technical,
             ) {

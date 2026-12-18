@@ -30,7 +30,7 @@
     <string name="backup_use_different_passphrase">別のパスフレーズを使う</string>
     <string name="backup_start">バックアップ</string>
     <string name="backup_overwrite_notice">Thorはアプリ名とバージョンを基にバックアップ名を付けるため、同じバージョンのアプリを再びバックアップすると同じ名前になります。Thorは新しい方に番号を付けて両方を残します。ただし、自分で選んだフォルダーでは、代わりに古いファイルが置き換わる場合があります。</string>
-    <string name="backup_nothing_selected">バックアップする項目を1つ以上選んでください。インストールファイルだけでは復元できません。</string>
+    <string name="backup_nothing_selected">バックアップする項目を1つ以上選んでください。</string>
     <string name="backup_done">バックアップを保存しました。</string>
     <string name="backup_failed">バックアップに失敗しました：%1$s</string>
     <string name="backup_failed_unknown">原因が示されないまま停止しました</string>
@@ -46,7 +46,8 @@
     <string name="restore_pick_prompt">内容を確認するには、Thorのバックアップファイル（.thorbak）を選んでください。</string>
     <string name="restore_pick_file">ファイルを選択</string>
     <string name="restore_pick_another">別のファイルを選択</string>
-    <string name="restore_archive_version">バージョン %1$s（%2$d）</string>
+    <string name="restore_archive_version_name">バージョン %1$s</string>
+    <string name="restore_archive_version_code">（%1$d）</string>
     <string name="restore_archive_created">バックアップ日時：%1$s</string>
     <string name="restore_will_install_first">このアプリはインストールされていません。Thorはまずバックアップからアプリをインストールします。</string>
     <plurals name="restore_include_obb">
@@ -72,6 +73,7 @@
     <string name="restore_cancelled">Thorはこの復元を実行していません。キューで先行する処理が失敗したため、開始前にキャンセルされました。データは変更されていません。もう一度お試しください。</string>
     <string name="restore_cancelled_after_start">この復元は開始後にキャンセルされました。</string>
     <string name="restore_interrupted">%1$sの復元は完了しませんでした。このアプリのデータが不完全な可能性があります。修復するには、もう一度復元してください。</string>
+    <string name="restore_interrupted_install_only">%1$sのインストールは完了しませんでした。パッケージがすでにインストールされている可能性があるため、再試行する前にアプリを確認してください。</string>
     <string name="restore_interrupted_dismiss">了解</string>
     <string name="restore_outcome_dismiss">了解</string>
     <string name="restore_refused_signer_mismatch">このバックアップは、別の開発者が署名したアプリから作成されました。復元すると別のアプリにデータを渡してしまうため、Thorは復元しません。</string>
@@ -124,4 +126,21 @@
     <string name="backup_hub_badge_app_bundle">アプリバンドル</string>
     <string name="backup_hub_action_delete">削除</string>
     <string name="backup_hub_action_share">共有</string>
+    <string name="backup_hub_badge_installer_only">インストーラーのみ</string>
+    <string name="restore_installer_only_absent">このアプリはインストールされておらず、このアーカイブには APK バンドルのみが含まれています（アプリデータは保存されていません）。続行するとアプリがインストールされます。</string>
+    <plurals name="restore_installer_only_absent_with_obb">
+        <item quantity="other">このアプリはインストールされておらず、このアーカイブには APK バンドルと %1$d 個のゲームデータ（OBB）が含まれています（プライベートアプリデータは保存されていません）。続行するとアプリがインストールされ、ゲームデータが配置されます。</item>
+    </plurals>
+    <string name="restore_installer_only_present">このアーカイブには APK バンドルのみが含まれており、アプリデータは保存されていません。続行すると既存のアプリデータを変更せずに同梱の APK をインストールします。</string>
+    <string name="restore_installer_only_notice">このアーカイブには保存されたアプリデータがなく、APK バンドルのみが含まれています。</string>
+    <plurals name="restore_installer_only_notice_with_obb">
+        <item quantity="other">このアーカイブには APK バンドルと %1$d 個のゲームデータ（OBB）が含まれており、プライベートアプリデータは保存されていません。</item>
+    </plurals>
+    <plurals name="restore_installer_only_present_with_obb">
+        <item quantity="other">このアーカイブには APK バンドルと %1$d 個のゲームデータ（OBB）が含まれており、プライベートアプリデータは保存されていません。続行するとプライベートアプリデータに触れずに同梱の APK とゲームデータを配置します。</item>
+    </plurals>
+    <string name="restore_confirm_install_only">このアーカイブから同梱の APK をインストールすることを理解しました。</string>
+    <string name="restore_confirm_install_only_with_obb">同梱の APK をインストールし、ゲームデータ（OBB）を配置して既存の OBB ファイルを置き換えることを理解しました。</string>
+    <string name="backup_done_warnings">注意事項付きで保存されました：</string>
+    <string name="restore_unlocked_manual">パスフレーズを確認しました。</string>
 </resources>

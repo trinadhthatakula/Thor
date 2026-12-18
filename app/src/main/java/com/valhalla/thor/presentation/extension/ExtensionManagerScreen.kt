@@ -3,6 +3,8 @@
 
 package com.valhalla.thor.presentation.extension
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -310,8 +312,8 @@ internal fun ExtensionConsentSheet(
     // consistent with the already-typed answer.
     val a = rememberSaveable { Random.nextInt(3, 10) }
     val b = rememberSaveable { Random.nextInt(2, 9) }
-    var answer by rememberSaveable { mutableStateOf("") }
-    val solved = answer.trim().toIntOrNull() == a + b
+    val answer = rememberTextFieldState()
+    val solved = answer.text.toString().trim().toIntOrNull() == a + b
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
@@ -349,9 +351,12 @@ internal fun ExtensionConsentSheet(
                 modifier = Modifier.padding(top = 4.dp)
             )
             OutlinedTextField(
-                value = answer,
-                onValueChange = { new -> answer = new.filter { it.isDigit() || it == '-' }.take(4) },
-                singleLine = true,
+                state = answer,
+                inputTransformation = {
+                    val filtered = asCharSequence().filter { it.isDigit() || it == '-' }.take(4)
+                    if (!asCharSequence().contentEquals(filtered)) replace(0, length, filtered)
+                },
+                lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Done

@@ -128,7 +128,7 @@ fun BentoTile(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold,
                     color = contentColor,
-                    maxLines = if (showSubtitle) 1 else 2,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (showSubtitle) {
@@ -137,7 +137,7 @@ fun BentoTile(
                         style = MaterialTheme.typography.bodySmall,
                         color = if (isPrimary) contentColor.copy(alpha = 0.8f)
                         else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
                 } else {

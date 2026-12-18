@@ -1,0 +1,9 @@
+• 🪄 Wanda wireless debugging: pair in Thor on Android 12+, reconnect automatically, and clear cache.
+
+• ❄️ Freezer shortcuts & work profiles: pin custom-icon profiles and manage secondary users.
+
+• 📦 Preferred installer & batch installs: pick the store Android records, group splits, and protect Auto Reinstall.
+
+• 🔍 APK fingerprints & readable exports: view SHA-256 digests and clearer filenames.
+
+• 🛡️ Installer-only restores, safer suspension checks, and launch recovery.

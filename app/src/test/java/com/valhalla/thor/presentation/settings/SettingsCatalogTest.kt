@@ -85,17 +85,16 @@ class SettingsCatalogTest {
     }
 
     @Test
-    fun fontsAreTheFirstEntryInCustomization() {
-        assertEquals(
-            SettingsRowId.FONTS,
-            SettingsRowId.rowsIn(SettingsCategory.CUSTOMIZATION).first(),
-        )
+    fun fontsBelongToAppearanceAndBulkActionsToFreezer() {
+        assertEquals(SettingsCategory.APPEARANCE, SettingsRowId.FONTS.category)
+        assertEquals(SettingsCategory.FREEZER, SettingsRowId.BULK_FREEZER_BOTH_APP_TYPES.category)
     }
 
     @Test
     fun legacyApkInstallPreferenceIsNextToTheOtherInstallerSecuritySwitch() {
         assertEquals(
             listOf(
+                SettingsRowId.PREFERRED_INSTALLER,
                 SettingsRowId.AUTO_REINSTALL,
                 SettingsRowId.GRANT_ALL_PERMISSIONS,
                 SettingsRowId.ALLOW_LEGACY_APK_INSTALL,

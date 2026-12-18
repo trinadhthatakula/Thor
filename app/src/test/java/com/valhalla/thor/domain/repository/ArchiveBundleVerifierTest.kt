@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.domain.repository
 
+import com.valhalla.thor.domain.model.ArchiveBundleInfo
 import com.valhalla.thor.domain.model.ArchiveHeader
 import com.valhalla.thor.domain.model.ArchiveKdf
 import org.junit.Assert.assertEquals
@@ -130,6 +131,33 @@ class ArchiveBundleVerifierTest {
         assertEquals(
             ArchiveBundleVerification.Verified(reordered),
             validateParsedArchiveBundle(header, reordered, parsed),
+        )
+    }
+
+    @Test
+    fun `bundle with undeclared OBBs refuses when header reports zero obbCount`() {
+        val zeroObbHeader = header.copy(
+            appBundle = ArchiveBundleInfo(bytes = 100L, obbCapture = "none", obbCount = 0),
+        )
+        val parsed = ParsedArchivePackageIdentity(
+            packageName = "com.example.app",
+            versionCode = 42L,
+            signerSha256 = setOf(SIGNER),
+            apkCount = 2,
+        )
+
+        assertEquals(
+            ArchiveBundleVerification.Refused,
+            validateParsedArchiveBundle(zeroObbHeader, plan, parsed, resolvedObbCount = 1),
+        )
+        assertEquals(
+            ArchiveBundleVerification.Verified(plan),
+            validateParsedArchiveBundle(
+                zeroObbHeader.copy(appBundle = ArchiveBundleInfo(bytes = 100L, obbCapture = "obb", obbCount = 1)),
+                plan,
+                parsed,
+                resolvedObbCount = 1,
+            ),
         )
     }
 

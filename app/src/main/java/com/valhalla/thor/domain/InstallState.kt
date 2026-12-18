@@ -23,8 +23,10 @@ sealed interface InstallState {
         val meta: AppMetadata,
         val isUpdate: Boolean,
         val isDowngrade: Boolean = false,
+        val isReinstall: Boolean = false,
         val oldVersion: String? = null,
-        val oldVersionCode: Long? = null
+        val oldVersionCode: Long? = null,
+        val oldBaseApkSha256: String? = null,
     ) : InstallState {
 
         // getVersionInfo() lived here: dead code (@Suppress("unused"), no call sites) that
@@ -36,6 +38,7 @@ sealed interface InstallState {
         fun getActionButtonText(): com.valhalla.thor.util.UiText {
             return when {
                 isDowngrade -> com.valhalla.thor.util.UiText.StringResource(com.valhalla.thor.R.string.install_action_downgrade)
+                isReinstall -> com.valhalla.thor.util.UiText.StringResource(com.valhalla.thor.R.string.install_action_reinstall)
                 isUpdate -> com.valhalla.thor.util.UiText.StringResource(com.valhalla.thor.R.string.install_action_update)
                 else -> com.valhalla.thor.util.UiText.StringResource(com.valhalla.thor.R.string.install_action_install)
             }
@@ -55,6 +58,7 @@ sealed interface InstallState {
         fun getActionWord(): com.valhalla.thor.util.UiText {
             return when {
                 isDowngrade -> com.valhalla.thor.util.UiText.StringResource(com.valhalla.thor.R.string.install_word_downgrade)
+                isReinstall -> com.valhalla.thor.util.UiText.StringResource(com.valhalla.thor.R.string.install_word_reinstall)
                 isUpdate -> com.valhalla.thor.util.UiText.StringResource(com.valhalla.thor.R.string.install_word_update)
                 else -> com.valhalla.thor.util.UiText.StringResource(com.valhalla.thor.R.string.install_word_install)
             }

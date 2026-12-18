@@ -25,6 +25,7 @@ import com.valhalla.thor.domain.model.DataTaskKind
 import com.valhalla.thor.domain.model.DataTaskResultCode
 import com.valhalla.thor.domain.model.DataTaskRunOutcome
 import com.valhalla.thor.domain.model.DataTaskState
+import com.valhalla.thor.domain.model.ExportPublicationReceipt
 import com.valhalla.thor.domain.model.InstalledAppFacts
 import com.valhalla.thor.domain.model.ObbProbe
 import com.valhalla.thor.domain.model.PrivilegeExecutionContext
@@ -607,7 +608,7 @@ internal class RoomDataSyncCoordinatorRuntime(
         val key = keys.take(task.taskId.toString())
             ?: return PreparedPayload.Refused(archiveKeyUnavailableOutcome())
         val classes = detail.dataClassIds.toDataClasses()
-        if (classes.isEmpty()) {
+        if (detail.dataClassIds.isNotEmpty() && classes.isEmpty()) {
             return PreparedPayload.Refused(
                 DataTaskRunOutcome.TaskFailed(DataTaskResultCode("TASK_REQUEST_INVALID"))
             )
@@ -619,6 +620,8 @@ internal class RoomDataSyncCoordinatorRuntime(
                     packageName = detail.expectedPackageName,
                     classes = classes,
                     restoreObb = detail.restoreObb,
+                    confirmedBundleSha256 = detail.confirmedBundleSha256,
+                    confirmedObbCount = detail.confirmedObbCount,
                 ),
                 key = key,
             )
@@ -754,6 +757,7 @@ internal class RoomDataSyncCoordinatorRuntime(
                 key: SecretKey,
                 classes: List<DataClass>,
                 installFirst: Boolean,
+                installBundleOnly: Boolean,
                 restoreObb: Boolean,
                 execution: PrivilegeExecutionContext,
                 appLabel: String,
@@ -764,6 +768,7 @@ internal class RoomDataSyncCoordinatorRuntime(
                 key = key,
                 classes = classes,
                 installFirst = installFirst,
+                installBundleOnly = installBundleOnly,
                 restoreObb = restoreObb,
                 execution = execution,
                 appLabel = appLabel,
@@ -797,7 +802,7 @@ internal class RoomDataSyncCoordinatorRuntime(
                 captureProgress: VerifiedProgress,
                 captureBoundary: VerifiedOperationBoundary,
                 publicationProgress: VerifiedProgress,
-                publicationStart: suspend () -> Unit,
+                publicationStart: suspend (ExportPublicationReceipt?) -> Unit,
             ): Result<AppExportPublication> = requireNotNull(publicationIdentity).let { identity ->
                 exportApp.exportDurableInto(
                     appInfo = appInfo,

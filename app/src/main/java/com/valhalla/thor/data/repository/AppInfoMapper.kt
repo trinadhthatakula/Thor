@@ -23,7 +23,8 @@ fun mapToAppInfo(
     packInfo: PackageInfo,
     appInfo: ApplicationInfo,
     pm: PackageManager,
-    isLightweight: Boolean = false
+    isLightweight: Boolean = false,
+    resolvedLabel: String? = null,
 ): AppInfo {
     val isDebuggable = (appInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
@@ -57,7 +58,8 @@ fun mapToAppInfo(
     // a leftover from the deprecated Int `packInfo.versionCode` this mapper used to read, and
     // keeping it would silently swallow the next real deprecation on one of these calls.
     return AppInfo(
-        appName = runCatching { appInfo.loadLabel(pm).toString() }.getOrElse { packInfo.packageName },
+        appName = resolvedLabel ?: runCatching { appInfo.loadLabel(pm).toString() }
+            .getOrElse { packInfo.packageName },
         packageName = packInfo.packageName,
         versionName = packInfo.versionName,
         // No .toInt(): longVersionCode is (versionCodeMajor shl 32) or versionCode, so truncating

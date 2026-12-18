@@ -15,6 +15,7 @@ data class ArchiveBreadcrumb(
     val packageName: String,
     val appLabel: String,
     val startedAt: Long,
+    val includesPrivateData: Boolean = true,
 )
 
 /**
@@ -42,7 +43,11 @@ interface ArchiveBreadcrumbStore {
      * behind it is precisely the silence §8.5 exists to prevent, and the user is owed the warning
      * that an interruption from here on will not be reported.
      */
-    suspend fun write(packageName: String, appLabel: String): Boolean
+    suspend fun write(
+        packageName: String,
+        appLabel: String,
+        includesPrivateData: Boolean = true,
+    ): Boolean
 
     /** Null when no restore is recorded as in flight. */
     suspend fun read(): ArchiveBreadcrumb?

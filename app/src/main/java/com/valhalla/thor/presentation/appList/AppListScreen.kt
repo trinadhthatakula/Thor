@@ -327,6 +327,7 @@ fun AppListScreen(
                     isRoot = state.isRoot,
                     isShizuku = state.isShizuku,
                     isDhizuku = state.isDhizuku,
+                    isWanda = state.isWanda,
                     isGrid = state.isGrid,
                     gridDensity = state.gridDensity,
                     multiActionsOrder = state.multiActionsOrder,
@@ -402,6 +403,7 @@ fun AppListScreen(
             BulkFreezeConfirmationDialog(
                 appCount = request.action.appList.size,
                 requestKey = request.id,
+                selectedApps = request.action.appList,
                 onConfirm = { addToFreezer ->
                     // Consume consent before launching: a second tap cannot replay the request.
                     if (pendingBulkFreeze?.id == request.id) {
@@ -419,6 +421,7 @@ fun AppListScreen(
                 isRoot = state.isRoot,
                 isShizuku = state.isShizuku,
                 isDhizuku = state.isDhizuku,
+                isWanda = state.isWanda,
                 isInFreezer = app.packageName in state.freezerPackageNames,
                 onDismiss = { selectedPackageForSheet = null },
                 onAppAction = { action ->

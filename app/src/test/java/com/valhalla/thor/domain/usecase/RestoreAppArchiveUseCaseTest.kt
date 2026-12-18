@@ -336,15 +336,25 @@ class RestoreAppArchiveUseCaseTest {
     private class RecordingBreadcrumbs(
         private val writes: Boolean = true,
         private val calls: MutableList<String>? = null,
+        private val writeResponses: ArrayDeque<Boolean>? = null,
     ) : ArchiveBreadcrumbStore {
         var current: ArchiveBreadcrumb? = null
         val history = mutableListOf<String>()
 
-        override suspend fun write(packageName: String, appLabel: String): Boolean {
+        override suspend fun write(
+            packageName: String,
+            appLabel: String,
+            includesPrivateData: Boolean,
+        ): Boolean {
             history += "write"
             calls?.plusAssign("breadcrumb")
-            if (!writes) return false
-            current = ArchiveBreadcrumb(packageName, appLabel, startedAt = 1L)
+            val ok = if (writeResponses != null && writeResponses.isNotEmpty()) {
+                writeResponses.removeFirst()
+            } else {
+                writes
+            }
+            if (!ok) return false
+            current = ArchiveBreadcrumb(packageName, appLabel, startedAt = 1L, includesPrivateData)
             return true
         }
 
@@ -1644,6 +1654,215 @@ class RestoreAppArchiveUseCaseTest {
         val mutation = ManageAppUseCase(FakeSystemRepository(), coordinator)
             .forceStop("com.example.app")
         assertTrue(mutation.toString(), mutation.isSuccess)
+    }
+
+    @Test
+    fun `restore fails closed when classes are empty without installFirst or installBundleOnly`() = runTest {
+        val (header, source) = archive(emptyList(), withBundle = true)
+        val crumbs = RecordingBreadcrumbs()
+
+        val outcome = useCase(FakeGateway(), FakeInstaller(calls = calls), crumbs)(
+            source = source,
+            header = header,
+            key = key,
+            classes = emptyList(),
+            installFirst = false,
+            installBundleOnly = false,
+            restoreObb = false,
+        )
+
+        assertTrue(outcome.toString(), outcome is ArchiveRestoreOutcome.Failed)
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun `restore with installBundleOnly installs the bundle without touching app data`() = runTest {
+        val (header, source) = archive(emptyList(), withBundle = true)
+        val crumbs = RecordingBreadcrumbs()
+
+        val outcome = useCase(FakeGateway(), FakeInstaller(calls = calls), crumbs)(
+            source = source,
+            header = header,
+            key = key,
+            classes = emptyList(),
+            installFirst = false,
+            installBundleOnly = true,
+            restoreObb = false,
+        )
+
+        val completed = outcome as ArchiveRestoreOutcome.Completed
+        assertEquals(emptyList<DataClass>(), completed.classesRestored)
+        assertEquals(listOf("install"), calls)
+        assertNull(crumbs.current)
+        assertEquals(listOf("write", "clear"), crumbs.history)
+    }
+
+    @Test
+    fun `installer-only restore preserves another app's unacknowledged breadcrumb`() = runTest {
+        val (header, source) = archive(emptyList(), withBundle = true)
+        val other = ArchiveBreadcrumb("com.example.other", "Other App", startedAt = 42L)
+        val crumbs = RecordingBreadcrumbs().apply { current = other }
+
+        val outcome = useCase(FakeGateway(), FakeInstaller(calls = calls), crumbs)(
+            source = source,
+            header = header,
+            key = key,
+            classes = emptyList(),
+            installFirst = false,
+            installBundleOnly = true,
+            restoreObb = false,
+        )
+
+        assertTrue(outcome is ArchiveRestoreOutcome.Completed)
+        assertEquals("com.example.other", crumbs.current?.packageName)
+        assertEquals("Other App", crumbs.current?.appLabel)
+    }
+
+    @Test
+    fun `unconfirmed installer-only restore keeps its interruption breadcrumb`() = runTest {
+        val (header, source) = archive(emptyList(), withBundle = true)
+        val crumbs = RecordingBreadcrumbs()
+
+        val outcome = useCase(
+            FakeGateway(),
+            FakeInstaller(outcome = ArchiveInstallOutcome.Unconfirmed, calls = calls),
+            crumbs,
+        )(
+            source = source,
+            header = header,
+            key = key,
+            classes = emptyList(),
+            installFirst = false,
+            installBundleOnly = true,
+            restoreObb = false,
+            appLabel = "Example",
+        )
+
+        assertTrue(outcome is ArchiveRestoreOutcome.Failed)
+        assertEquals("com.example.app", crumbs.current?.packageName)
+    }
+
+    @Test
+    fun `failed breadcrumb write does not clear another app's existing breadcrumb`() = runTest {
+        val (header, source) = archive(listOf(DataClass.CE), withBundle = false)
+        val other = ArchiveBreadcrumb("com.example.other", "Other App", startedAt = 42L)
+        val crumbs = RecordingBreadcrumbs(writes = false).apply { current = other }
+
+        val outcome = useCase(FakeGateway(), FakeInstaller(calls = calls), crumbs)(
+            source = source,
+            header = header,
+            key = key,
+            classes = listOf(DataClass.CE),
+            installFirst = false,
+            restoreObb = false,
+        )
+
+        val completed = outcome as ArchiveRestoreOutcome.Completed
+        assertEquals("com.example.other", crumbs.current?.packageName)
+        assertEquals(listOf("write"), crumbs.history)
+        assertTrue(completed.warnings.any { it.contains("could not record") })
+    }
+
+    @Test
+    fun `unconfirmed installer-only restore preserves another app's existing breadcrumb`() = runTest {
+        val (header, source) = archive(emptyList(), withBundle = true)
+        val other = ArchiveBreadcrumb("com.example.other", "Other App", startedAt = 42L)
+        val crumbs = RecordingBreadcrumbs().apply { current = other }
+
+        val outcome = useCase(
+            FakeGateway(),
+            FakeInstaller(outcome = ArchiveInstallOutcome.Unconfirmed, calls = calls),
+            crumbs,
+        )(
+            source = source,
+            header = header,
+            key = key,
+            classes = emptyList(),
+            installFirst = false,
+            installBundleOnly = true,
+            restoreObb = false,
+        )
+
+        val failed = outcome as ArchiveRestoreOutcome.Failed
+        assertTrue(failed.unconfirmedInstall)
+        assertTrue(failed.reason, failed.reason.contains("verify the installed app before trying again"))
+        assertEquals("com.example.other", crumbs.current?.packageName)
+        assertEquals(emptyList<String>(), crumbs.history)
+    }
+
+    @Test
+    fun `unconfirmed empty-class installFirst preserves another app's existing breadcrumb`() = runTest {
+        val (header, source) = archive(emptyList(), withBundle = true)
+        val other = ArchiveBreadcrumb("com.example.other", "Other App", startedAt = 42L)
+        val crumbs = RecordingBreadcrumbs().apply { current = other }
+
+        val outcome = useCase(
+            FakeGateway(),
+            FakeInstaller(outcome = ArchiveInstallOutcome.Unconfirmed, calls = calls),
+            crumbs,
+        )(
+            source = source,
+            header = header,
+            key = key,
+            classes = emptyList(),
+            installFirst = true,
+            installBundleOnly = false,
+            restoreObb = false,
+        )
+
+        assertTrue(outcome is ArchiveRestoreOutcome.Failed)
+        assertEquals("com.example.other", crumbs.current?.packageName)
+        assertEquals(emptyList<String>(), crumbs.history)
+    }
+
+    @Test
+    fun `installer-only restore preserves same package's unresolved private-data breadcrumb`() = runTest {
+        val (header, source) = archive(emptyList(), withBundle = true)
+        val privateNotice = ArchiveBreadcrumb(
+            packageName = "com.example.app",
+            appLabel = "Example App",
+            startedAt = 42L,
+            includesPrivateData = true,
+        )
+        val crumbs = RecordingBreadcrumbs().apply { current = privateNotice }
+
+        val outcome = useCase(FakeGateway(), FakeInstaller(calls = calls), crumbs)(
+            source = source,
+            header = header,
+            key = key,
+            classes = emptyList(),
+            installFirst = false,
+            installBundleOnly = true,
+            restoreObb = false,
+        )
+
+        val completed = outcome as ArchiveRestoreOutcome.Completed
+        assertEquals(privateNotice, crumbs.current)
+        assertEquals(emptyList<String>(), crumbs.history)
+        assertTrue(completed.warnings.any { it.contains("private-data") })
+    }
+
+    @Test
+    fun `failed foreign breadcrumb restore preserves prior notice reference and warns caller`() = runTest {
+        val (header, source) = archive(listOf(DataClass.CE), withBundle = false)
+        val other = ArchiveBreadcrumb("com.example.other", "Other App", startedAt = 42L)
+        // First write (acquiring lock slot) succeeds; second write (restoring foreign notice) fails.
+        val crumbs = RecordingBreadcrumbs(
+            writeResponses = ArrayDeque(listOf(true, false)),
+        ).apply { current = other }
+
+        val outcome = useCase(FakeGateway(), FakeInstaller(calls = calls), crumbs)(
+            source = source,
+            header = header,
+            key = key,
+            classes = listOf(DataClass.CE),
+            installFirst = false,
+            restoreObb = false,
+        )
+
+        val completed = outcome as ArchiveRestoreOutcome.Completed
+        assertEquals(listOf("write", "write"), crumbs.history)
+        assertTrue(completed.warnings.any { it.contains("Other App") && it.contains("could not restore") })
     }
 
     private companion object {

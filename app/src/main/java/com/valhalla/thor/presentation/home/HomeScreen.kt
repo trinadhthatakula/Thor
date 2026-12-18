@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.presentation.home
 
+import com.trinadhthatakula.wadb.Wadb
 import com.valhalla.thor.presentation.navigation.LocalFloatingNavigationClearance
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -85,6 +86,7 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun HomeScreen(
     onNavigateToApps: () -> Unit,
+    onOpenVisionSettings: () -> Unit,
     onNavigateToFreezer: () -> Unit,
     onNavigateToSuspendedApps: () -> Unit,
     onNavigateToQueue: () -> Unit,
@@ -108,30 +110,25 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var showPrivilegeSheet by remember { mutableStateOf(false) }
+    var showPrivilegeSheet by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var showRootManagerPicker by remember { mutableStateOf(false) }
 
     var showSupportSheet by remember { mutableStateOf(false) }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri?.let {
-            context.startActivity(createPortableInstallerIntent(context, it))
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            context.startActivity(createPortableInstallerIntent(context, uris))
         }
     }
 
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val isWideScreen = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val isExpanded = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
-    val hasPrivilege = state.activePrivilegeMode != null
-    // Root *or* Shizuku, which is wider than the `isRoot` this used to be. The tile no longer clears
-    // one app at a time — it runs `pm trim-caches`, and PackageManagerService gates that on
-    // CLEAR_APP_CACHE, a permission the shell uid holds. Dhizuku commands run as the owner app,
-    // which lacks that permission, and the device-owner API has no equivalent.
-    val canClearCache = state.activePrivilegeMode == PrivilegeMode.ROOT ||
-        state.activePrivilegeMode == PrivilegeMode.SHIZUKU
-    val reinstallVisible = state.activePrivilegeMode != null &&
+    val hasPrivilege = state.activePrivilegeMode?.canManageApps == true
+    val canClearCache = state.activePrivilegeMode?.hasShellAccess == true
+    val reinstallVisible = hasPrivilege &&
         state.unknownInstallerCount > 0 && state.showReinstallCard
     // Both optional tiles hidden with no privilege leaves the bento with nothing to draw, so the
     // spacer that separates it from the summary row goes with it rather than leaving a bare gap.
@@ -160,14 +157,10 @@ fun HomeScreen(
         ) {
         // 1. Header (full width always)
         DashboardHeader(
-            isRoot = state.isRootAvailable,
-            isShizuku = state.isShizukuAvailable,
-            isDhizuku = state.isDhizukuAvailable,
             activeMode = state.activePrivilegeMode,
             isPrivilegeReady = state.isPrivilegeReady,
             selectedType = state.selectedType,
             onTypeChanged = { viewModel.onTypeChanged(it) },
-            onPrivilegeChanged = { viewModel.onPrivilegeModeChanged(it) },
             onRestrictedStatusClick = {
                 viewModel.refreshManagerShortcuts()
                 showPrivilegeSheet = true
@@ -262,6 +255,7 @@ fun HomeScreen(
                             Spacer(Modifier.height(24.dp))
                             AppDistributionChart(
                                 slices = state.distribution,
+                                scope = stringResource(if (state.selectedType == AppListType.SYSTEM) R.string.system_apps else R.string.chip_user),
                                 onInstallerClick = { installer ->
                                     onFilterByInstaller(state.selectedType, installer)
                                 },
@@ -345,6 +339,7 @@ fun HomeScreen(
                     Spacer(Modifier.height(24.dp))
                     AppDistributionChart(
                         slices = state.distribution,
+                        scope = stringResource(if (state.selectedType == AppListType.SYSTEM) R.string.system_apps else R.string.chip_user),
                         onInstallerClick = { installer ->
                             onFilterByInstaller(state.selectedType, installer)
                         },
@@ -446,7 +441,11 @@ fun HomeScreen(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text(stringResource(R.string.privilege_check_desc))
+                    WandaModePanel(state, viewModel::onPrivilegeModeChanged) {
+                        showPrivilegeSheet = false
+                        onOpenVisionSettings()
+                    }
+                    if (!Wadb.isSupported()) Text(stringResource(R.string.privilege_check_desc))
                     RootRefreshNotice(status = state.rootAvailability.refreshStatus)
 
                     val rootGranted = state.isRootAvailable &&
@@ -466,7 +465,7 @@ fun HomeScreen(
                                 PrivilegeMode.ROOT -> rootGranted
                                 PrivilegeMode.SHIZUKU -> state.isShizukuAvailable
                                 PrivilegeMode.DHIZUKU -> state.isDhizukuAvailable
-                                PrivilegeMode.NONE -> false
+                                PrivilegeMode.WANDA, PrivilegeMode.NONE -> false
                             }
                             val onGrant: (() -> Unit)? = when {
                                 !isGranted && info.app == PrivilegeManagerApp.SHIZUKU &&

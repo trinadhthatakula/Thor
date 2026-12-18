@@ -6,6 +6,7 @@ package com.valhalla.thor.data.repository
 import android.annotation.SuppressLint
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.content.pm.SigningInfo
 import android.os.Build
 import com.valhalla.bypass.Bypass
 import java.io.File
@@ -62,9 +63,53 @@ private fun PackageManager.readLegacyArchiveClusterPackageInfo(
 ): PackageInfo? = runCatching {
     val parserClass = Class.forName("android.content.pm.PackageParser")
     val packageClass = Class.forName("android.content.pm.PackageParser\$Package")
+    val userStateClass = Class.forName("android.content.pm.PackageUserState")
+    val parsedPackage = parseVerifiedLegacyCluster(archive)
+    val userState = Bypass.newInstance<Any>(userStateClass)
+    Bypass.invoke<PackageInfo?>(
+        parserClass,
+        null,
+        "generatePackageInfo",
+        arrayOf(
+            packageClass,
+            IntArray::class.java,
+            Int::class.javaPrimitiveType!!,
+            Long::class.javaPrimitiveType!!,
+            Long::class.javaPrimitiveType!!,
+            Set::class.java,
+            userStateClass,
+        ),
+        parsedPackage,
+        null,
+        flags,
+        0L,
+        0L,
+        null,
+        userState,
+    )
+}.getOrNull()
+
+/** Modern archive parsing can return only the base certificate even when a split has another signer. */
+internal fun PackageManager.verifiedCluster(directory: File, flags: Int): PackageInfo? {
+    val info = readArchivePackageInfo(directory, flags or PackageManager.GET_SIGNING_CERTIFICATES) ?: return null
+    val baseSigning = info.signingInfo ?: return null
+    if (info.splitNames.isNullOrEmpty() || Build.VERSION.SDK_INT < 30) return info
+    if (Build.VERSION.SDK_INT >= 36) {
+        val files = directory.listFiles() ?: return null
+        if (!files.all { PackageManager.getVerifiedSigningInfo(it.path, SigningInfo.VERSION_JAR).signersMatchExactly(baseSigning) }) return null
+    } else {
+        parseVerifiedLegacyCluster(directory)
+    }
+    return info
+}
+
+/** The legacy parser collects certificates and compares each split with the base. */
+@SuppressLint("PrivateApi")
+private fun PackageManager.parseVerifiedLegacyCluster(archive: File): Any {
+    val parserClass = Class.forName("android.content.pm.PackageParser")
+    val packageClass = Class.forName("android.content.pm.PackageParser\$Package")
     val callbackClass = Class.forName("android.content.pm.PackageParser\$Callback")
     val callbackImplClass = Class.forName("android.content.pm.PackageParser\$CallbackImpl")
-    val userStateClass = Class.forName("android.content.pm.PackageUserState")
     val parser = Bypass.newInstance<Any>(parserClass)
     val callback = Bypass.newInstance<Any>(
         callbackImplClass,
@@ -94,29 +139,8 @@ private fun PackageManager.readLegacyArchiveClusterPackageInfo(
         parsedPackage,
         false,
     )
-    val userState = Bypass.newInstance<Any>(userStateClass)
-    Bypass.invoke<PackageInfo?>(
-        parserClass,
-        null,
-        "generatePackageInfo",
-        arrayOf(
-            packageClass,
-            IntArray::class.java,
-            Int::class.javaPrimitiveType!!,
-            Long::class.javaPrimitiveType!!,
-            Long::class.javaPrimitiveType!!,
-            Set::class.java,
-            userStateClass,
-        ),
-        parsedPackage,
-        null,
-        flags,
-        0L,
-        0L,
-        null,
-        userState,
-    )
-}.getOrNull()
+    return parsedPackage
+}
 
 /** SHA-256 identities of the APK content signers, without accepting signing history. */
 internal fun PackageInfo.currentSignerSha256(): Set<String> =

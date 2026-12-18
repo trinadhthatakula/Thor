@@ -64,10 +64,14 @@ class ArchiveRestoreRequestTest {
     }
 
     @Test
-    fun `a map with no classes is not a runnable restore`() {
+    fun `a map with missing or all-unknown class ids is not runnable, while empty class ids supports installer-only restore`() {
         assertNull(ArchiveRestoreRequest.fromMap(request.toMap() - RESTORE_CLASSES_KEY))
         assertNull(
-            ArchiveRestoreRequest.fromMap(request.toMap() + (RESTORE_CLASSES_KEY to emptyArray<String>()))
+            ArchiveRestoreRequest.fromMap(request.toMap() + (RESTORE_CLASSES_KEY to arrayOf("ce-v2")))
+        )
+        assertEquals(
+            emptySet<DataClass>(),
+            ArchiveRestoreRequest.fromMap(request.toMap() + (RESTORE_CLASSES_KEY to emptyArray<String>()))?.classes,
         )
     }
 

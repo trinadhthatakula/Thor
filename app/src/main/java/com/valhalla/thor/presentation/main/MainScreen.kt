@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.presentation.main
 
+import com.valhalla.thor.presentation.utils.startExternalActivity
 import com.valhalla.thor.presentation.widgets.FixStoreUnavailableDialog
 
 import android.app.Activity
@@ -43,6 +44,7 @@ import androidx.compose.foundation.layout.padding
 import com.valhalla.thor.presentation.navigation.ThorNavigationScaffold
 import com.valhalla.thor.presentation.navigation.DockedNavigationBar
 import com.valhalla.thor.domain.model.NavigationPlacement
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -132,6 +134,7 @@ import com.valhalla.thor.presentation.settings.SettingsCategory
 import com.valhalla.thor.presentation.settings.SettingsCategoryScreen
 import com.valhalla.thor.presentation.settings.SettingsDetailPlaceholder
 import com.valhalla.thor.presentation.settings.SettingsRowId
+import com.valhalla.thor.presentation.settings.VisionSettingsScreen
 import com.valhalla.thor.presentation.settings.SettingsScreen
 import com.valhalla.thor.presentation.settings.SettingsViewModel
 import com.valhalla.thor.presentation.backup.AppBackupSheet
@@ -254,6 +257,8 @@ internal fun replaceRestoredTaskAliases(
 fun MainScreen(
     startDestination: AppDestinations,
     pendingRestoreUri: String?,
+    openWadb: Boolean,
+    onWadbOpened: () -> Unit,
     mainViewModel: MainViewModel = koinViewModel(),
     homeViewModel: HomeViewModel = koinViewModel(),
     appListViewModel: AppListViewModel = koinViewModel(),
@@ -311,6 +316,14 @@ fun MainScreen(
     }
 
     val currentBackStack = backStacks[activeTab] ?: homeBackStack
+    fun openVisionSettings() {
+        if (currentBackStack.lastOrNull() != ThorRoute.VisionSettings) {
+            currentBackStack.add(ThorRoute.VisionSettings)
+        }
+    }
+    LaunchedEffect(openWadb) {
+        if (openWadb) openVisionSettings()
+    }
     val currentBackStackState by rememberUpdatedState(currentBackStack)
     val taskNavigationTargets: TaskNavigationTargets = koinInject()
     val taskQueueRepository: TaskQueueRepository = koinInject()
@@ -513,7 +526,6 @@ fun MainScreen(
         showExitConfirmation = true
     }
 
-    val canNotLaunchApp = stringResource(R.string.cannot_launch_app)
     val shareApp = stringResource(R.string.share_app)
 
     // The request identity survives activity recreation; the pending continuation lives in the VM.
@@ -545,22 +557,30 @@ fun MainScreen(
                     is MainSideEffect.LaunchApp -> {
                         val intent =
                             context.packageManager.getLaunchIntentForPackage(effect.packageName)
-                        if (intent != null) context.startActivity(intent)
-                        else Toast.makeText(context, canNotLaunchApp, Toast.LENGTH_SHORT).show()
+                        val launched = context.startExternalActivity(
+                            intent,
+                            R.string.cannot_launch_app,
+                            showToast = false,
+                        )
+                        if (launched) {
+                            mainViewModel.onLaunchSucceeded(effect.packageName)
+                        } else {
+                            mainViewModel.onLaunchFailed(effect.packageName)
+                        }
                     }
 
                     is MainSideEffect.OpenAppSettings -> {
                         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                             data = "package:${effect.packageName}".toUri()
                         }
-                        context.startActivity(intent)
+                        context.startExternalActivity(intent)
                     }
 
                     is MainSideEffect.ShareApp -> {
                         val intent = com.valhalla.thor.presentation.share.ShareIntentFactory
                             .createSingleShare(effect.uri, effect.mime)
                         if (intent != null) {
-                            context.startActivity(Intent.createChooser(intent, shareApp))
+                            context.startExternalActivity(Intent.createChooser(intent, shareApp))
                         } else {
                             Toast.makeText(context, R.string.task_dialog_share_expired_message, Toast.LENGTH_SHORT).show()
                         }
@@ -585,7 +605,7 @@ fun MainScreen(
                         val intent = Intent(Intent.ACTION_DELETE).apply {
                             data = "package:${effect.packageName}".toUri()
                         }
-                        context.startActivity(intent)
+                        context.startExternalActivity(intent)
                     }
 
                     is MainSideEffect.Message -> {
@@ -600,9 +620,10 @@ fun MainScreen(
                                 val result = snackbarHostState.showSnackbar(
                                     message = effect.text.asString(context),
                                     actionLabel = supportLabel.takeIf { latestState.canInviteToSupport },
+                                    withDismissAction = true,
                                     duration = SnackbarDuration.Short,
                                 )
-                                if (result == SnackbarResult.ActionPerformed) {
+                                if (result == SnackbarResult.ActionPerformed && latestState.canInviteToSupport) {
                                     mainViewModel.openSupportFromSuccess()
                                 }
                             }
@@ -666,14 +687,11 @@ fun MainScreen(
                 }
             },
             snackbarHost = {
+                LaunchedEffect(state.canInviteToSupport) {
+                    if (!state.canInviteToSupport) snackbarHostState.currentSnackbarData?.dismiss()
+                }
                 SnackbarHost(snackbarHostState) { data ->
-                    Snackbar(
-                        action = if (data.visuals.actionLabel != null && state.canInviteToSupport) {
-                            { TextButton(onClick = data::performAction) {
-                                Text(stringResource(R.string.support_thor))
-                            } }
-                        } else null,
-                    ) { Text(data.visuals.message) }
+                    Snackbar(snackbarData = data)
                 }
             },
             bottomBar = {
@@ -717,6 +735,7 @@ fun MainScreen(
                 val entryProvider = entryProvider<NavKey> {
                     entry<ThorRoute.Home> {
                         HomeScreen(
+                            onOpenVisionSettings = ::openVisionSettings,
                             viewModel = homeViewModel,
                             onNavigateToApps = {
                                 activeDestination = AppDestinations.APPS
@@ -877,6 +896,7 @@ fun MainScreen(
                         )
                     ) {
                         SettingsScreen(
+                            onOpenVisionSettings = ::openVisionSettings,
                             viewModel = settingsViewModel,
                             // Gated on the pane directive, never on isWideScreen — the two are in scope
                             // four lines apart above and the comment there exists because this mistake
@@ -916,6 +936,13 @@ fun MainScreen(
                         )
                     }
 
+                    entry<ThorRoute.VisionSettings> {
+                        VisionSettingsScreen(
+                            openWadb = openWadb,
+                            onWadbOpened = onWadbOpened,
+                            onBack = { currentBackStack.removeLastOrNull() },
+                        )
+                    }
                     entry<ThorRoute.Queue> {
                         QueueScreen(
                             onBack = { currentBackStack.removeLastOrNull() },
@@ -1416,6 +1443,36 @@ fun MainScreen(
                             packageName = backup.packageName,
                             appLabel = backup.appLabel,
                             onDismiss = { mainViewModel.dismissBackupSheet() }
+                        )
+                    }
+
+                    state.launchFailureRecovery?.let { recovery ->
+                        val stateDetail = recovery.statusDetail?.asString(context)
+                            ?: stringResource(
+                                when {
+                                    recovery.restoreDisable && recovery.restoreSuspend ->
+                                        R.string.launch_recovery_state_enabled_and_unsuspended
+                                    recovery.restoreDisable ->
+                                        R.string.launch_recovery_state_enabled
+                                    else ->
+                                        R.string.launch_recovery_state_unsuspended
+                                },
+                                recovery.appName,
+                            )
+                        AlertDialog(
+                            onDismissRequest = mainViewModel::dismissLaunchFailureRecovery,
+                            title = { Text(stringResource(R.string.cannot_launch_app)) },
+                            text = { Text(stateDetail) },
+                            confirmButton = {
+                                TextButton(onClick = mainViewModel::restoreLaunchRestriction) {
+                                    Text(stringResource(R.string.launch_recovery_restore_action))
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = mainViewModel::dismissLaunchFailureRecovery) {
+                                    Text(stringResource(R.string.launch_recovery_keep_active))
+                                }
+                            },
                         )
                     }
 

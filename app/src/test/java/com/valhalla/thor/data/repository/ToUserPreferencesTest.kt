@@ -305,4 +305,25 @@ class ToUserPreferencesTest {
             prefs.hiddenAppInfoActions
         )
     }
+
+    @Test
+    fun `autoReinstallInstallerPackage maps valid stores and canonicalizes Play Store or invalid values to null`() {
+        assertNull(emptyPreferences().toUserPreferences().autoReinstallInstallerPackage)
+        assertNull(
+            preferencesOf(Keys.AUTO_REINSTALL_INSTALLER_PACKAGE to "com.android.vending")
+                .toUserPreferences()
+                .autoReinstallInstallerPackage
+        )
+        assertNull(
+            preferencesOf(Keys.AUTO_REINSTALL_INSTALLER_PACKAGE to "bad package;id")
+                .toUserPreferences()
+                .autoReinstallInstallerPackage
+        )
+        assertEquals(
+            "org.fdroid.fdroid",
+            preferencesOf(Keys.AUTO_REINSTALL_INSTALLER_PACKAGE to "org.fdroid.fdroid")
+                .toUserPreferences()
+                .autoReinstallInstallerPackage
+        )
+    }
 }

@@ -24,13 +24,16 @@ import com.valhalla.thor.domain.model.FreezeTier
 import com.valhalla.thor.domain.model.freezeTier
 import com.valhalla.thor.presentation.utils.getBloatRecommendationColors
 
-/** Which of the two risky things [AppRiskDialog] is asking about. */
+/** Which of the risky actions [AppRiskDialog] is asking about. */
 enum class AppRiskAction {
     /**
      * `pm disable` for a user app. For a system app, disabling it where the platform allows that
      * and removing it for the current user where it does not — `FreezePolicy.kt` owns which.
      */
     Freeze,
+
+    /** `pm suspend` — softer than freeze, still unsafe on critical system packages. */
+    Suspend,
 
     /** A real uninstall. */
     Uninstall,
@@ -89,6 +92,7 @@ fun AppRiskDialog(
     val isExpert = tier == FreezeTier.EXPERT
     val isSystem = app.isSystem
     val isUninstall = action == AppRiskAction.Uninstall
+    val isSuspend = action == AppRiskAction.Suspend
     // Uninstalling a *user* app is the one path with no system-stability angle at all: it gets
     // plain wording and a red confirm, rather than the UAD tier treatment.
     val isUserUninstall = isUninstall && !isSystem
@@ -102,14 +106,19 @@ fun AppRiskDialog(
             Text(
                 text = stringResource(
                     when {
-                        isBlocked ->
-                            if (isUninstall) R.string.uninstall_blocked
-                            else R.string.freeze_blocked
+                        isBlocked -> when {
+                            isUninstall -> R.string.uninstall_blocked
+                            isSuspend -> R.string.suspend_blocked
+                            else -> R.string.freeze_blocked
+                        }
 
-                        isExpert ->
-                            if (isUninstall) R.string.uninstall_expert_warning
-                            else R.string.freeze_expert_warning
+                        isExpert -> when {
+                            isUninstall -> R.string.uninstall_expert_warning
+                            isSuspend -> R.string.suspend_expert_warning
+                            else -> R.string.freeze_expert_warning
+                        }
 
+                        isSuspend -> R.string.suspend_system_app_title
                         !isUninstall -> R.string.freeze_system_app_title
                         isSystem -> R.string.uninstall_system_app_title
                         else -> R.string.uninstall_app_title
@@ -134,20 +143,30 @@ fun AppRiskDialog(
                 Text(
                     text = when {
                         isUadFailed -> stringResource(
-                            if (isUninstall) R.string.uad_load_failed_desc
-                            else R.string.uad_load_failed_freeze_desc
+                            when {
+                                isUninstall -> R.string.uad_load_failed_desc
+                                isSuspend -> R.string.uad_load_failed_suspend_desc
+                                else -> R.string.uad_load_failed_freeze_desc
+                            }
                         )
 
                         isBlocked -> stringResource(
-                            if (isUninstall) R.string.warning_unsafe_uninstall
-                            else R.string.freeze_unsafe_desc
+                            when {
+                                isUninstall -> R.string.warning_unsafe_uninstall
+                                isSuspend -> R.string.suspend_unsafe_desc
+                                else -> R.string.freeze_unsafe_desc
+                            }
                         )
 
                         isExpert -> stringResource(
-                            if (isUninstall) R.string.warning_expert_uninstall
-                            else R.string.freeze_expert_desc
+                            when {
+                                isUninstall -> R.string.warning_expert_uninstall
+                                isSuspend -> R.string.suspend_expert_desc
+                                else -> R.string.freeze_expert_desc
+                            }
                         )
 
+                        isSuspend -> stringResource(R.string.suspend_system_app_desc)
                         !isUninstall -> stringResource(R.string.freeze_system_app_desc)
                         isSystem -> stringResource(R.string.uninstall_system_app_desc)
                         else -> stringResource(
@@ -165,9 +184,11 @@ fun AppRiskDialog(
                     Text(
                         text = stringResource(
                             when {
-                                isExpert ->
-                                    if (isUninstall) R.string.uninstall_anyway
-                                    else R.string.freeze_anyway
+                                isExpert -> when {
+                                    isUninstall -> R.string.uninstall_anyway
+                                    isSuspend -> R.string.suspend_anyway
+                                    else -> R.string.freeze_anyway
+                                }
 
                                 isUserUninstall -> R.string.action_uninstall
                                 else -> R.string.yes

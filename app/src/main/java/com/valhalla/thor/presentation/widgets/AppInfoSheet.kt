@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -66,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import com.valhalla.thor.R
+import com.valhalla.thor.presentation.utils.ApkFingerprint
 import com.valhalla.thor.domain.model.AppClickAction
 import com.valhalla.thor.domain.model.AppInfo
 import com.valhalla.thor.domain.model.freezeNeedsConfirmation
@@ -77,6 +79,7 @@ import com.valhalla.thor.presentation.common.LocalOperationFeedbackTarget
 import com.valhalla.thor.presentation.common.OperationFeedbackHost
 import com.valhalla.thor.presentation.common.rememberOperationFeedback
 import com.valhalla.thor.presentation.utils.getBloatRecommendationColors
+import com.valhalla.thor.presentation.utils.rememberBaseApkSha256
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -149,6 +152,7 @@ fun AppInfoSheet(
     isRoot: Boolean = false,
     isShizuku: Boolean = false,
     isDhizuku: Boolean = false,
+    isWanda: Boolean = false,
     isInFreezer: Boolean = false,
     onDismiss: () -> Unit,
     onAppAction: (AppClickAction) -> Unit = {},
@@ -190,6 +194,7 @@ fun AppInfoSheet(
     val detailsViewModel = koinViewModel<AppInfoDetailsViewModel>(
         viewModelStoreOwner = rememberViewModelStoreOwner()
     )
+    val baseApkSha256 = rememberBaseApkSha256(appInfo)
     val detailsState by detailsViewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(appInfo.packageName) {
         detailsViewModel.observeProfileMembership(appInfo.packageName)
@@ -219,8 +224,10 @@ fun AppInfoSheet(
     var showReinstallWarning by remember { mutableStateOf(false) }
     var showClearDataConfirmation by remember { mutableStateOf(false) }
     var showFreezeConfirmation by remember { mutableStateOf(false) }
+    var showSuspendConfirmation by remember { mutableStateOf(false) }
     var showExportSheet by remember { mutableStateOf(false) }
     var showBackupSheet by remember { mutableStateOf(false) }
+    var autoExpandedForActions by rememberSaveable(appInfo.packageName) { mutableStateOf(false) }
 
     val paneTitleText = appInfo.appName ?: appInfo.packageName
 
@@ -239,6 +246,20 @@ fun AppInfoSheet(
         val windowHeight = LocalWindowInfo.current.containerSize.height
         val bottomInset = WindowInsets.safeDrawing.getBottom(density)
         var bodyTopInWindow by remember { mutableFloatStateOf(0f) }
+        var actionsBottomInWindow by remember { mutableFloatStateOf(0f) }
+        LaunchedEffect(sheetState, windowHeight, bottomInset) {
+            snapshotFlow {
+                Triple(actionsBottomInWindow, sheetState.currentValue, autoExpandedForActions)
+            }.first { (bottom, currentValue, alreadyExpanded) ->
+                !alreadyExpanded &&
+                    windowHeight > 0 &&
+                    bottom > 0f &&
+                    currentValue == SheetValue.PartiallyExpanded &&
+                    bottom > (windowHeight - bottomInset)
+            }
+            sheetState.expand()
+            autoExpandedForActions = true
+        }
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize().onGloballyPositioned {
                 bodyTopInWindow = it.positionInWindow().y
@@ -277,6 +298,7 @@ fun AppInfoSheet(
                 // 1. Header (Icon + Title)
                 AppHeader(
                     appInfo = appInfo,
+                    baseApkSha256 = baseApkSha256,
                     onOpen = onLaunchApp,
                     onOpenSettings = onOpenSystemSettings
                 )
@@ -289,7 +311,11 @@ fun AppInfoSheet(
                     isRoot = isRoot,
                     isShizuku = isShizuku,
                     isDhizuku = isDhizuku,
+                    isWanda = isWanda,
                     isInFreezer = isInFreezer,
+                    modifier = Modifier.onGloballyPositioned { coordinates ->
+                        actionsBottomInWindow = coordinates.positionInWindow().y + coordinates.size.height
+                    },
                     onLaunch = onLaunchApp,
                     onSystemSettings = onOpenSystemSettings,
                     onFreezeToggle = { shouldFreeze ->
@@ -314,10 +340,19 @@ fun AppInfoSheet(
                         }
                     },
                     onSuspendToggle = { shouldSuspend ->
-                        onAppAction(
-                            if (shouldSuspend) AppClickAction.Suspend(appInfo)
-                            else AppClickAction.UnSuspend(appInfo)
-                        )
+                        if (shouldSuspend &&
+                            freezeNeedsConfirmation(
+                                appInfo,
+                                detailsState.skipRoutineFreezeConfirmation
+                            )
+                        ) {
+                            showSuspendConfirmation = true
+                        } else {
+                            onAppAction(
+                                if (shouldSuspend) AppClickAction.Suspend(appInfo)
+                                else AppClickAction.UnSuspend(appInfo)
+                            )
+                        }
                     },
                     onForceStop = { onAppAction(AppClickAction.Kill(appInfo)) },
                     // Dismisses, unlike the in-place actions either side of it, because both hosts
@@ -406,6 +441,7 @@ fun AppInfoSheet(
                             details != null -> AppInfoDetailBody(
                                 details = details,
                                 obbProbe = detailsState.obbProbe,
+                                baseApkSha256 = baseApkSha256,
                                 modifier = Modifier.fillMaxSize()
                             )
 
@@ -441,6 +477,7 @@ fun AppInfoSheet(
                     modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
                     enabled = !showUninstallConfirmation && !showReinstallWarning &&
                         !showClearDataConfirmation && !showFreezeConfirmation &&
+                        !showSuspendConfirmation &&
                         !showExportSheet && !showBackupSheet,
                 )
             }
@@ -517,6 +554,18 @@ fun AppInfoSheet(
         )
     }
 
+    if (showSuspendConfirmation) {
+        AppRiskDialog(
+            app = appInfo,
+            action = AppRiskAction.Suspend,
+            onConfirm = {
+                onAppAction(AppClickAction.Suspend(appInfo))
+                showSuspendConfirmation = false
+            },
+            onDismiss = { showSuspendConfirmation = false }
+        )
+    }
+
     if (showReinstallWarning) {
         AlertDialog(
             icon = {
@@ -550,6 +599,7 @@ fun AppInfoSheet(
 @Composable
 private fun AppHeader(
     appInfo: AppInfo,
+    baseApkSha256: String?,
     onOpen: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
@@ -600,8 +650,9 @@ private fun AppHeader(
         Spacer(Modifier.height(8.dp))
 
         // Metadata Chips
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (appInfo.splitPublicSourceDirs.isNotEmpty()) {
                 StatusChip(
@@ -629,11 +680,8 @@ private fun AppHeader(
                     textColor = textColor
                 )
             }
-            StatusChip(
-                text = stringResource(R.string.version_format, appInfo.versionName ?: ""),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                textColor = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            AppVersionChip(appInfo)
+            ApkFingerprint(baseApkSha256)
         }
 
         Spacer(Modifier.height(12.dp))

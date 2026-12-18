@@ -27,6 +27,8 @@ import com.valhalla.thor.presentation.security.BiometricScreen
 import com.valhalla.thor.presentation.security.BiometricUnavailableScreen
 import com.valhalla.thor.data.security.promptAuthenticators
 import com.valhalla.thor.domain.repository.PreferenceRepository
+import com.valhalla.thor.data.wanda.WandaConnection
+import com.valhalla.thor.domain.repository.PrivilegeStateProvider
 import com.valhalla.thor.R
 import com.valhalla.thor.presentation.common.asActivityPreferences
 import com.valhalla.thor.util.AppLocale
@@ -35,6 +37,8 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class PortableInstallerActivity : ComponentActivity() {
 
+    private val privileges: PrivilegeStateProvider by inject()
+    private val wandaConnection: WandaConnection by inject()
     private val installerViewModel: InstallerViewModel by viewModel()
     private val securityViewModel: SecurityViewModel by viewModel()
     private data class PendingInput(val intent: Intent, val newIntent: Boolean)
@@ -89,6 +93,7 @@ class PortableInstallerActivity : ComponentActivity() {
             LaunchedEffect(authState, pendingInput) {
                 val input = pendingInput
                 if (input != null && (authState == AuthState.NotRequired || authState == AuthState.Unlocked)) {
+                    wandaConnection.onAppOpened(privileges.state)
                     installerViewModel.receivePortableIntent(input.intent, newIntent = input.newIntent)
                     pendingInput = null
                 }

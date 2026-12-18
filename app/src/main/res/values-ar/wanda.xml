@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wanda_title">وضع العمل Vision · Wanda</string>
+    <string name="vision_work_mode">وضع العمل Vision</string>
+    <string name="vadb_coming_soon">قريبًا</string>
+    <string name="vision_wireless_debugging">تصحيح الأخطاء اللاسلكي</string>
+    <string name="wanda_unsupported">يتطلب الإقران داخل Thor نظام Android 12 أو أحدث.</string>
+    <string name="wanda_intro">افتح تصحيح الأخطاء اللاسلكي في خيارات المطوّر واختر إقران جهاز باستخدام رمز. رُدّ على إشعار Thor أو أدخل الرمز في وضع تقسيم الشاشة.</string>
+    <string name="wanda_developer_options_off">خيارات المطوّر متوقفة. فعّلها لاستخدام تصحيح الأخطاء اللاسلكي.</string>
+    <string name="wanda_check_developer_options">تحقّق من خيارات المطوّر وفعّل تصحيح الأخطاء اللاسلكي للاتصال.</string>
+    <string name="wanda_supported_features">الميزات المدعومة</string>
+    <string name="wanda_freeze_actions">تجميد التطبيقات وإلغاء تجميدها</string>
+    <string name="wanda_suspend_actions">تعليق التطبيقات وإلغاء تعليقها</string>
+    <string name="wanda_user_profiles">تجميد التطبيقات للمستخدمين الآخرين وملفات العمل</string>
+    <string name="wanda_pairing">جارٍ الإقران…</string>
+    <string name="wanda_pair">الإقران في Thor</string>
+    <string name="wanda_search">بانتظار نافذة الإقران في Android…</string>
+    <string name="wanda_code">رمز الإقران المكوّن من ستة أرقام</string>
+    <string name="wanda_pair_failed">تعذّر الإقران. افتح نافذة إقران جديدة وحاول مجددًا.</string>
+    <string name="wanda_paired">تم الإقران · جاهز للاتصال</string>
+    <string name="wanda_connect">اتصال</string>
+    <string name="wanda_verifying">جارٍ التحقق من الصدفة…</string>
+    <string name="wanda_verified">متصل · تم التحقق من الصدفة</string>
+    <string name="wanda_attention">تحقّق من اتصال Wi-Fi وتصحيح الأخطاء اللاسلكي. أعد البحث أو أدخل منفذ الاتصال من شاشة تصحيح الأخطاء اللاسلكي الرئيسية.</string>
+    <string name="wanda_port">منفذ الاتصال (اختياري)</string>
+    <string name="wanda_disconnect">قطع الاتصال</string>
+    <string name="wanda_auto_connections">الاتصالات التلقائية</string>
+    <string name="wanda_auto_connect">الاتصال تلقائيًا عند فتح التطبيق</string>
+    <string name="wanda_auto_connect_desc">إعادة الاتصال عند فتح Thor وتفعيل تصحيح الأخطاء اللاسلكي.</string>
+    <string name="wanda_auto_connect_only_without_privilege">الاتصال فقط عند عدم توفر وضع صلاحيات آخر</string>
+    <string name="wanda_recover_desc">محاولة إعادة الاتصال بعد إعادة تشغيل الجهاز.</string>
+    <string name="wanda_recover">إعادة الاتصال بعد إعادة التشغيل</string>
+    <string name="wanda_forget">هل تريد حذف مفتاح Thor المحلي وإيقاف الاسترداد؟ يمكنك أيضًا إزالة Thor من قائمة الأجهزة المقترنة في Android.</string>
+    <string name="wanda_permission">السماح بالشبكة المحلية في إعدادات التطبيق</string>
+    <string name="wanda_preference">المفضّل · %1$s / النشط · %2$s</string>
+    <string name="wanda_check">التحقق باستخدام Wanda · المستخدم %1$d</string>
+    <string name="wanda_installed">‏%1$s مثبّت للمستخدم %2$d.</string>
+    <string name="wanda_absent">‏%1$s غير مثبّت للمستخدم %2$d.</string>
+    <string name="wanda_unverified">تعذّر التحقق من %1$s للمستخدم %2$d.</string>
+    <string name="wanda_uninstall_current_user">إلغاء التثبيت للمستخدم %1$d</string>
+    <string name="wanda_permissions_ops">أذونات وقت التشغيل وApp Ops وقيود الخلفية</string>
+    <string name="wanda_shared_files">نسخ احتياطي للتخزين المشترك وبيانات ألعاب OBB التي يمكن الوصول إليها</string>
+</resources>

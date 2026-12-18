@@ -24,6 +24,7 @@ data class PrivilegeState(
         },
         hasCompletedRefresh = isReady,
     ),
+    val wanda: Boolean = false,
 ) {
     val hasAnyPrivilege: Boolean get() = active != PrivilegeMode.NONE
 }
@@ -34,11 +35,13 @@ fun resolvePrivilegeMode(
     rootAvailability: RootAvailabilityState,
     shizuku: Boolean,
     dhizuku: Boolean,
+    wanda: Boolean = false,
 ): PrivilegeMode = resolvePrivilegeMode(
     preferred = preferred,
     root = rootAvailability.confirmation != RootConfirmation.NON_ROOT,
     shizuku = shizuku,
     dhizuku = dhizuku,
+    wanda = wanda,
 )
 
 /**
@@ -50,18 +53,21 @@ fun resolvePrivilegeMode(
     preferred: PrivilegeMode?,
     root: Boolean,
     shizuku: Boolean,
-    dhizuku: Boolean
+    dhizuku: Boolean,
+    wanda: Boolean = false,
 ): PrivilegeMode {
     when (preferred) {
         PrivilegeMode.ROOT -> if (root) return PrivilegeMode.ROOT
         PrivilegeMode.SHIZUKU -> if (shizuku) return PrivilegeMode.SHIZUKU
         PrivilegeMode.DHIZUKU -> if (dhizuku) return PrivilegeMode.DHIZUKU
+        PrivilegeMode.WANDA -> if (wanda) return PrivilegeMode.WANDA
         PrivilegeMode.NONE, null -> Unit // fall through to auto
     }
     return when {
         root -> PrivilegeMode.ROOT
         shizuku -> PrivilegeMode.SHIZUKU
         dhizuku -> PrivilegeMode.DHIZUKU
+        wanda -> PrivilegeMode.WANDA
         else -> PrivilegeMode.NONE
     }
 }

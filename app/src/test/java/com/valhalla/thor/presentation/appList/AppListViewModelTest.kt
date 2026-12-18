@@ -7,6 +7,7 @@ import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.PrivilegeState
 
 import com.valhalla.thor.R
+import com.valhalla.thor.domain.model.Installers
 import com.valhalla.thor.data.privilege.DefaultPackageOperationCoordinator
 import com.valhalla.thor.domain.model.AnimationIntensity
 import com.valhalla.thor.domain.model.AppFilterPreferences
@@ -362,6 +363,42 @@ class AppListViewModelTest {
         runCurrent()
         assertEquals(FilterType.Uad, recreated.uiState.value.filterType)
         assertEquals("Recommended", recreated.uiState.value.selectedFilter)
+    }
+
+    @Test
+    fun `missing installer uses a localized label and still filters by the stored key`() = runTest {
+        appRepository.apps.value = listOf(
+            userApp("missing").copy(installerPackageName = null),
+            userApp("store").copy(installerPackageName = Installers.PLAY_STORE),
+        )
+        val vm = viewModel(intensity = AnimationIntensity.LOW)
+        vm.showAppsFromInstaller(AppListType.USER, Installers.UNKNOWN)
+        runCurrent()
+        val state = vm.uiState.value
+        assertEquals(UiText.StringResource(R.string.fix_store_installer_none), state.installerNameMap[Installers.UNKNOWN])
+        assertEquals(listOf("missing"), state.displayedApps.map { it.packageName })
+    }
+
+    @Test
+    fun `opening an installer source clears the previous search and permits a new one`() = runTest {
+        appRepository.apps.value = listOf(
+            userApp("alpha").copy(installerPackageName = Installers.PLAY_STORE),
+            userApp("beta").copy(installerPackageName = Installers.PLAY_STORE),
+            userApp("other").copy(installerPackageName = Installers.F_DROID),
+        )
+        val vm = viewModel(intensity = AnimationIntensity.LOW)
+        vm.updateSearchQuery("other")
+        runCurrent()
+        assertEquals(listOf("other"), vm.uiState.value.displayedApps.map { it.packageName })
+
+        vm.showAppsFromInstaller(AppListType.USER, Installers.PLAY_STORE)
+        runCurrent()
+        assertEquals("", vm.uiState.value.searchQuery)
+        assertEquals(setOf("alpha", "beta"), vm.uiState.value.displayedApps.map { it.packageName }.toSet())
+
+        vm.updateSearchQuery("beta")
+        runCurrent()
+        assertEquals(listOf("beta"), vm.uiState.value.displayedApps.map { it.packageName })
     }
 
     @Test
@@ -1207,6 +1244,30 @@ class AppListViewModelTest {
     }
 
     @Test
+    fun `export writes the full base APK checksum and leaves an unreadable row blank`() = runTest {
+        val base = java.io.File.createTempFile("thor-csv-", ".apk")
+        try {
+            base.writeText("abc")
+            val vm = viewModel(AnimationIntensity.LOW)
+            runCurrent()
+            appRepository.apps.value = listOf(
+                userApp("com.a").copy(sourceDir = base.path),
+                userApp("com.b").copy(sourceDir = base.path + ".missing"),
+            )
+            runCurrent()
+            vm.exportList()
+            runCurrent()
+
+            val rows = fileStore.written.values.single().trimEnd('\n').lines().drop(1)
+            val digests = rows.associate { row -> row.split(',')[1] to row.substringAfterLast(',') }
+            assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", digests["com.a"])
+            assertEquals("", digests["com.b"])
+        } finally {
+            base.delete()
+        }
+    }
+
+    @Test
     fun `a successful export names where it landed`() = runTest {
         val vm = viewModel(AnimationIntensity.LOW)
         val events = mutableListOf<AppListEvent>()
@@ -1559,5 +1620,23 @@ class AppListViewModelTest {
             io,
             freezer.ranOn["freezer.add:a"]
         )
+    }
+
+    @Test
+    fun `search query with trailing spaces still matches app name and package`() = runTest {
+        appRepository.apps.value = listOf(
+            userApp("com.example.thor", appName = "Thor"),
+            userApp("com.example.other", appName = "Other"),
+        )
+        val vm = viewModel(AnimationIntensity.LOW)
+        runCurrent()
+
+        vm.updateSearchQuery("Thor ")
+        runCurrent()
+        assertEquals(listOf("com.example.thor"), vm.uiState.value.displayedApps.map { it.packageName })
+
+        vm.updateSearchQuery("  example.other  ")
+        runCurrent()
+        assertEquals(listOf("com.example.other"), vm.uiState.value.displayedApps.map { it.packageName })
     }
 }

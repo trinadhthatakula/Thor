@@ -3,6 +3,11 @@
 
 package com.valhalla.thor.presentation.backup.hub
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.text.input.clearText
 import android.content.Intent
 import android.text.format.Formatter
 import android.widget.Toast
@@ -13,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
@@ -70,9 +76,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -93,6 +101,10 @@ import com.valhalla.thor.presentation.home.components.BentoTile
 import com.valhalla.thor.presentation.installer.InstallerViewModel
 import com.valhalla.thor.presentation.installer.PortableInstaller
 import com.valhalla.thor.presentation.utils.ArchiveIconModel
+import com.valhalla.thor.presentation.utils.rememberBaseApkSha256
+import com.valhalla.thor.presentation.utils.ApkFingerprint
+import com.valhalla.thor.presentation.utils.ApkVersionText
+import com.valhalla.thor.presentation.utils.apkVersionCode
 import com.valhalla.thor.presentation.widgets.AppIcon
 import com.valhalla.thor.util.AppLocale
 import com.valhalla.thor.util.Logger
@@ -116,6 +128,10 @@ fun BackupRestoreHubScreen(
     }
 
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val archiveSearch = rememberTextFieldState(state.archiveQuery)
+    LaunchedEffect(archiveSearch, viewModel) {
+        snapshotFlow { archiveSearch.text.toString() }.collect { viewModel.setArchiveQuery(it) }
+    }
     val context = LocalContext.current
     var showInstallerSheet by remember { mutableStateOf(false) }
 
@@ -215,13 +231,12 @@ fun BackupRestoreHubScreen(
                 var sortExpanded by remember { mutableStateOf(false) }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
-                        value = state.archiveQuery,
-                        onValueChange = viewModel::setArchiveQuery,
+                        state = archiveSearch,
                         label = { Text(stringResource(R.string.backup_hub_search_archives)) },
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         modifier = Modifier.fillMaxWidth(),
                         trailingIcon = {
-                            if (state.archiveQuery.isNotEmpty()) IconButton(onClick = { viewModel.setArchiveQuery("") }) {
+                            if (archiveSearch.text.isNotEmpty()) IconButton(onClick = { archiveSearch.clearText() }) {
                                 Icon(painterResource(R.drawable.round_close), stringResource(R.string.cd_clear))
                             }
                         },
@@ -296,7 +311,7 @@ fun BackupRestoreHubScreen(
                 item(key = "no_matches") {
                     Column {
                         Text(stringResource(R.string.backup_hub_no_matches), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        TextButton(onClick = { viewModel.setArchiveQuery(""); viewModel.setFilter(BackupHubFilter.ALL) }) {
+                        TextButton(onClick = { archiveSearch.clearText(); viewModel.setFilter(BackupHubFilter.ALL) }) {
                             Text(stringResource(R.string.cd_settings_search_clear))
                         }
                     }
@@ -405,39 +420,89 @@ fun BackupRestoreHubScreen(
 }
 
 @Composable
-private fun HeroActionCards(
+internal fun HeroActionCards(
     onBackupClick: () -> Unit,
     onRestoreClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        BentoTile(
-            title = stringResource(R.string.backup_hub_hero_backup_title),
-            subtitle = stringResource(R.string.backup_hub_hero_backup_desc),
-            icon = R.drawable.settings_backup_restore,
-            isPrimary = true,
-            showSubtitle = true,
-            onClick = onBackupClick,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-        )
+    val backupTitle = stringResource(R.string.backup_hub_hero_backup_title)
+    val backupDesc = stringResource(R.string.backup_hub_hero_backup_desc)
+    val restoreTitle = stringResource(R.string.backup_hub_hero_restore_title)
+    val restoreDesc = stringResource(R.string.backup_hub_hero_restore_desc)
+    val titleStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
 
-        BentoTile(
-            title = stringResource(R.string.backup_hub_hero_restore_title),
-            subtitle = stringResource(R.string.backup_hub_hero_restore_desc),
-            icon = R.drawable.apk_install,
-            isPrimary = false,
-            showSubtitle = true,
-            onClick = onRestoreClick,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-        )
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val stackVertically = remember(
+            maxWidth, density.fontScale, density.density, backupTitle, restoreTitle, titleStyle,
+        ) {
+            if (density.fontScale >= 1.3f || maxWidth < 340.dp) {
+                true
+            } else {
+                val halfTileInnerPx = with(density) {
+                    (((maxWidth - 12.dp) / 2f) - 36.dp).coerceAtLeast(0.dp).roundToPx()
+                }
+                val backupFits = textMeasurer.measure(backupTitle, titleStyle, maxLines = 1).size.width <= halfTileInnerPx
+                val restoreFits = textMeasurer.measure(restoreTitle, titleStyle, maxLines = 1).size.width <= halfTileInnerPx
+                !(backupFits && restoreFits)
+            }
+        }
+        if (stackVertically) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                BentoTile(
+                    title = backupTitle,
+                    subtitle = backupDesc,
+                    icon = R.drawable.settings_backup_restore,
+                    isPrimary = true,
+                    showSubtitle = true,
+                    onClick = onBackupClick,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                BentoTile(
+                    title = restoreTitle,
+                    subtitle = restoreDesc,
+                    icon = R.drawable.apk_install,
+                    isPrimary = false,
+                    showSubtitle = true,
+                    onClick = onRestoreClick,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                BentoTile(
+                    title = backupTitle,
+                    subtitle = backupDesc,
+                    icon = R.drawable.settings_backup_restore,
+                    isPrimary = true,
+                    showSubtitle = true,
+                    onClick = onBackupClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                )
+
+                BentoTile(
+                    title = restoreTitle,
+                    subtitle = restoreDesc,
+                    icon = R.drawable.apk_install,
+                    isPrimary = false,
+                    showSubtitle = true,
+                    onClick = onRestoreClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                )
+            }
+        }
     }
 }
 
@@ -524,7 +589,7 @@ private fun DynamicFilterChips(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ArchiveItemCard(
+internal fun ArchiveItemCard(
     item: BackupArchiveItem,
     onRestore: () -> Unit,
     onShare: () -> Unit,
@@ -647,7 +712,8 @@ private fun ArchiveItemCard(
                 }
 
                 // Leading Type Tag
-                val isDataBackup = item.kind == BackupArchiveKind.DATA_BACKUP
+                val isDataBackup = item.kind == BackupArchiveKind.DATA_BACKUP && !item.isInstallerOnly
+                val isInstallerOnlyBackup = item.kind == BackupArchiveKind.DATA_BACKUP && item.isInstallerOnly
                 Surface(
                     shape = CircleShape,
                     color = if (isDataBackup) {
@@ -657,10 +723,10 @@ private fun ArchiveItemCard(
                     },
                 ) {
                     Text(
-                        text = if (isDataBackup) {
-                            stringResource(R.string.backup_hub_badge_data_backup)
-                        } else {
-                            stringResource(R.string.backup_hub_badge_app_bundle)
+                        text = when {
+                            isDataBackup -> stringResource(R.string.backup_hub_badge_data_backup)
+                            isInstallerOnlyBackup -> stringResource(R.string.backup_hub_badge_installer_only)
+                            else -> stringResource(R.string.backup_hub_badge_app_bundle)
                         },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
@@ -710,7 +776,7 @@ private fun ArchiveItemCard(
                 ) {
                     Icon(
                         painter = painterResource(
-                            if (item.kind == BackupArchiveKind.DATA_BACKUP) {
+                            if (item.kind == BackupArchiveKind.DATA_BACKUP && !item.isInstallerOnly) {
                                 R.drawable.settings_backup_restore
                             } else {
                                 R.drawable.apk_install
@@ -722,7 +788,7 @@ private fun ArchiveItemCard(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = stringResource(
-                            if (item.kind == BackupArchiveKind.DATA_BACKUP) {
+                            if (item.kind == BackupArchiveKind.DATA_BACKUP && !item.isInstallerOnly) {
                                 R.string.restore_start
                             } else {
                                 R.string.install_action_install
@@ -880,9 +946,12 @@ private fun AppPickerBottomSheet(
                 color = MaterialTheme.colorScheme.onSurface,
             )
 
+            val appSearch = rememberTextFieldState(searchQuery)
+            LaunchedEffect(appSearch) {
+                snapshotFlow { appSearch.text.toString() }.collect { onSearchChange(it) }
+            }
             OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchChange,
+                state = appSearch,
                 placeholder = { Text(stringResource(R.string.backup_hub_search_apps_placeholder)) },
                 leadingIcon = {
                     Icon(
@@ -892,7 +961,7 @@ private fun AppPickerBottomSheet(
                 },
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
             )
 
             LazyColumn(
@@ -934,15 +1003,14 @@ private fun AppPickerBottomSheet(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                        }
-
-                        app.versionName?.let { ver ->
-                            Text(
-                                text = ver,
+                            ApkVersionText(
+                                version = app.versionName,
+                                versionCode = apkVersionCode(app.versionCode),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        ApkFingerprint(rememberBaseApkSha256(app), label = "SHA-256", copy = false)
                     }
                 }
             }

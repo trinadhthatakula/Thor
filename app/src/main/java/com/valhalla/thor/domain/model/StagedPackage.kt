@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.domain.model
 
+import androidx.annotation.StringRes
 import java.io.File
 
 /**
@@ -38,4 +39,12 @@ data class StagedPackage(
 data class AnalyzedPackage(
     val metadata: AppMetadata,
     val staged: StagedPackage
+)
+
+/** One package in a reviewed multi-file selection, or an input that could not form a package. */
+data class InstallGroup(
+    val name: String,
+    val analysis: AnalyzedPackage? = null,
+    val fileCount: Int = 0,
+    @param:StringRes val problem: Int? = null,
 )

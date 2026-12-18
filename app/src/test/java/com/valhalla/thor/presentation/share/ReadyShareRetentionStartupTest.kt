@@ -167,7 +167,7 @@ class ReadyShareRetentionStartupTest {
         ).findAll(onCreate).count())
         assertTrue("existing archive sweep/barrier must remain wired", onCreate.contains("launchSweepBarrier.markSwept()"))
         assertTrue("existing automatic freezer startup must remain wired", onCreate.contains("autoFreezeManager.startObserving()"))
-        assertTrue("existing privilege initialization must remain wired", onCreate.contains("ThorShellConfig.init()"))
+        assertTrue("existing privilege initialization must remain wired", onCreate.contains("ThorShellConfig.init(this)"))
     }
 
     @Test

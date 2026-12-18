@@ -38,6 +38,7 @@ import com.valhalla.thor.R
 import com.valhalla.thor.domain.model.AppInfo
 import com.valhalla.thor.domain.model.MultiAppAction
 import com.valhalla.thor.domain.model.freezeTier
+import com.valhalla.thor.presentation.widgets.MultiAppAffirmationDialog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -249,6 +250,46 @@ class BulkFreezeConfirmationDialogTest {
         rule.runOnIdle { assertTrue(confirmed.isEmpty()) }
     }
 
+    @Test
+    fun bulkConfirmationRevealsDistinctPackageNamesForLookalikeApps() {
+        val dupA = AppInfo(appName = "Authenticator", packageName = "com.example.auth.a")
+        val dupB = AppInfo(appName = "Authenticator", packageName = "com.example.auth.b")
+
+        rule.setContent {
+            MaterialTheme {
+                BulkFreezeConfirmationDialog(
+                    appCount = 2,
+                    selectedApps = listOf(dupA, dupB),
+                    requestKey = "k1",
+                    onConfirm = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
+        rule.onNodeWithText("com.example.auth.a", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("com.example.auth.b", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun multiAppSuspendDialogRevealsDistinctPackageNamesForLookalikeApps() {
+        val dupA = AppInfo(appName = "Authenticator", packageName = "com.example.auth.a")
+        val dupB = AppInfo(appName = "Authenticator", packageName = "com.example.auth.b")
+
+        rule.setContent {
+            MaterialTheme {
+                MultiAppAffirmationDialog(
+                    multiAppAction = MultiAppAction.Suspend(listOf(dupA, dupB)),
+                    onConfirm = {},
+                    onRejected = {},
+                )
+            }
+        }
+
+        rule.onNodeWithText("com.example.auth.a", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("com.example.auth.b", substring = true).assertIsDisplayed()
+    }
+
     @Composable
     private fun PendingRequestHost(
         fixture: MultiAppAction.Freeze,
@@ -264,6 +305,7 @@ class BulkFreezeConfirmationDialogTest {
             pending?.let { request ->
                 BulkFreezeConfirmationDialog(
                     appCount = request.action.appList.size,
+                    selectedApps = request.action.appList,
                     requestKey = request.id,
                     onConfirm = { addToFreezer ->
                         if (pending?.id == request.id) {

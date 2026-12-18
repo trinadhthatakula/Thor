@@ -3,6 +3,11 @@
 
     <style name="Theme.Thor" parent="android:Theme.Material.Light.NoActionBar" />
 
+    <style name="Theme.Thor.Installer" parent="android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+
     <style name="Theme.Thor.SplashScreen" parent="Theme.SplashScreen">
         <item name="windowSplashScreenAnimatedIcon">@drawable/thor_animated</item>
         <item name="postSplashScreenTheme">@style/Theme.Thor</item>

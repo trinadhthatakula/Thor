@@ -30,6 +30,20 @@ class ActiveGatewayResolverTest {
     }
 
     @Test
+    fun `Wanda selection bypasses root and session loss invalidates the cached route`() = runTest {
+        val root = Root()
+        var connected = true
+        val router = ActiveGatewayResolver({ PrivilegeMode.WANDA }, root, { false }, { false },
+            { 0L }, wandaAvailable = { connected })
+        assertEquals(PrivilegeMode.WANDA, router.resolve().getOrThrow())
+        assertEquals(0, root.initialWaits)
+        assertFalse(router.canSelectRoot())
+        connected = false
+        assertEquals(PrivilegeMode.ROOT, router.resolve().getOrThrow())
+        assertTrue(router.canSelectRoot())
+    }
+
+    @Test
     fun `same-value root refresh invalidates a measured alternative route`() = runTest {
         val root = Root(ready(RootConfirmation.NON_ROOT))
         var calls = 0

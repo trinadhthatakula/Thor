@@ -334,7 +334,7 @@ class TaskRecoveryTest {
                 )
             }
             val denied = object : SweepTaskActionPort by available {
-                override suspend fun refreshPrivilegeAndRead() = false
+                override suspend fun refreshPrivilegeAndRead(task: StoredPrivilegeSweep) = false
             }
             assertEquals(
                 TaskActionDispatch.Rejected(TaskActionRejection.AUTHORIZATION_NOT_GRANTED),
@@ -352,7 +352,7 @@ class TaskRecoveryTest {
         notificationBlockedSweep()
         val port = sweepPort()
         val raced = object : SweepTaskActionPort by port {
-            override suspend fun refreshPrivilegeAndRead(): Boolean {
+            override suspend fun refreshPrivilegeAndRead(task: StoredPrivilegeSweep): Boolean {
                 sweepStore.requestCancellation(id, 120L)
                 return true
             }
@@ -614,7 +614,7 @@ class TaskRecoveryTest {
         override suspend fun acknowledge(taskId: UUID) =
             sweepStore.acknowledgeTerminalRequest(taskId, 120L) != null
 
-        override suspend fun refreshPrivilegeAndRead() = true
+        override suspend fun refreshPrivilegeAndRead(task: StoredPrivilegeSweep) = true
         override suspend fun resumeBlocked(
             taskId: UUID,
             expectedReason: PrivilegeSweepBlockReason
@@ -746,7 +746,7 @@ class TaskRecoveryTest {
         override suspend fun load(taskId: UUID): StoredPrivilegeSweep? = null
         override suspend fun cancel(taskId: UUID) = error("unexpected sweep")
         override suspend fun acknowledge(taskId: UUID): Boolean = error("unexpected sweep")
-        override suspend fun refreshPrivilegeAndRead(): Boolean = error("unexpected sweep")
+        override suspend fun refreshPrivilegeAndRead(task: StoredPrivilegeSweep): Boolean = error("unexpected sweep")
         override suspend fun resumeBlocked(
             taskId: UUID,
             expectedReason: PrivilegeSweepBlockReason

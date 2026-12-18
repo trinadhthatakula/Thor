@@ -17,7 +17,7 @@ internal fun minimumInstallTargetSdk(deviceSdk: Int): Int? = when {
 
 /** Only shell/root can retain the bypass flag on production Android builds. */
 internal fun supportsLowTargetSdkBypass(mode: InstallMode, deviceSdk: Int): Boolean =
-    deviceSdk >= 34 && (mode == InstallMode.ROOT || mode == InstallMode.SHIZUKU)
+    deviceSdk >= 34 && (mode == InstallMode.ROOT || mode == InstallMode.SHIZUKU || mode == InstallMode.WANDA)
 
 /** Unknown/sidecar-only metadata is not evidence on which to offer privileged consent. */
 internal fun requiresLowTargetSdkBypass(targetSdk: Int?, deviceSdk: Int): Boolean {

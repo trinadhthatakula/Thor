@@ -60,13 +60,26 @@ class FileArchiveBreadcrumbStore(
     private val revisions = MutableStateFlow(0)
 
     @Serializable
-    private data class Stored(val packageName: String, val appLabel: String, val startedAt: Long)
+    private data class Stored(
+        val packageName: String,
+        val appLabel: String,
+        val startedAt: Long,
+        val includesPrivateData: Boolean = true,
+    )
 
-    override suspend fun write(packageName: String, appLabel: String): Boolean = withContext(ioDispatcher) {
+    override suspend fun write(
+        packageName: String,
+        appLabel: String,
+        includesPrivateData: Boolean,
+    ): Boolean = withContext(ioDispatcher) {
         val temp = File(directory, TEMP_FILE_NAME)
         runCatching {
             directory.mkdirs()
-            temp.writeText(json.encodeToString(Stored(packageName, appLabel, System.currentTimeMillis())))
+            temp.writeText(
+                json.encodeToString(
+                    Stored(packageName, appLabel, System.currentTimeMillis(), includesPrivateData)
+                )
+            )
             // Renamed rather than written straight into `file`: see the class KDoc. A rename that
             // fails is a failed write, not a half-succeeded one.
             if (!temp.renameTo(file)) error("could not move $TEMP_FILE_NAME into place")
@@ -97,7 +110,7 @@ class FileArchiveBreadcrumbStore(
         }
         try {
             json.decodeFromString<Stored>(text)
-                .let { ArchiveBreadcrumb(it.packageName, it.appLabel, it.startedAt) }
+                .let { ArchiveBreadcrumb(it.packageName, it.appLabel, it.startedAt, it.includesPrivateData) }
         } catch (e: SerializationException) {
             // The file is there but is not a breadcrumb: a write truncated by a process death, from
             // before the rename above. Left in place it would report an interrupted restore of a

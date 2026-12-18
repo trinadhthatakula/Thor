@@ -3,6 +3,8 @@
 
 package com.valhalla.thor.data.gateway
 
+import com.valhalla.thor.domain.repository.getInstallerArg
+import com.valhalla.thor.domain.model.InstallOptions
 import com.valhalla.thor.data.source.local.SuspensionMarkers
 import com.valhalla.thor.domain.model.SHELL_SUSPENDER_IDENTITY
 import com.valhalla.thor.domain.model.THOR_SUSPENDER_IDENTITY
@@ -413,7 +415,7 @@ class RootSystemGateway internal constructor(
     /**
      * Freeze ([isDisabled] = true) or unfreeze a package.
      *
-     * **User apps** run the single `pm disable` / `pm enable` rung they always had, with the
+     * **User apps** use `pm disable-user` / `pm enable`, with the
      * unprivileged `setApplicationEnabledSetting` as a last resort. Two things about it are new, and
      * the second can report a failure where this path used to report a success, so both are worth
      * stating rather than leaving to be rediscovered:
@@ -447,7 +449,7 @@ class RootSystemGateway internal constructor(
      * **System apps** run a two-rung chain, in this order — the order matters because the two rungs
      * have wildly different consequences for the user's data:
      *
-     *  1. `pm disable` — the *data-preserving* rung, and the whole reason this chain exists. The
+     *  1. `pm disable-user` — the *data-preserving* rung, and the whole reason this chain exists. The
      *     package stays installed for the user, so app data, accounts and permissions all survive
      *     and unfreezing hands the app back exactly as it was. With root this should almost always
      *     be the rung that takes; it was simply never tried before.
@@ -526,7 +528,7 @@ class RootSystemGateway internal constructor(
         // `if (!isSystem)` here; system apps now return above, before this point, so the guard is
         // the early return rather than a second test of the same flag.
         val newState = if (isDisabled) {
-            android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
         } else {
             android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
         }
@@ -543,7 +545,7 @@ class RootSystemGateway internal constructor(
     /**
      * Rung 1 → (gated) rung 2 of the system-app freeze, with a state re-read between them.
      *
-     * Rung 1 (`pm disable`) preserves the app's data and leaves it installed. Rung 2
+     * Rung 1 (`pm disable-user`) preserves the app's data and leaves it installed. Rung 2
      * (`pm uninstall -k --user`) preserves the data too — `-k` is `DELETE_KEEP_DATA` — but clears
      * the per-user installed bit, so it is the rung with the visible consequence, and it is only
      * reached when [uninstallFreezeFallbackAllowed] says this privilege mode has no other way to
@@ -564,7 +566,7 @@ class RootSystemGateway internal constructor(
             return Result.success(Unit)
         }
 
-        // --- Rung 1: pm disable. Keeps the package installed for the user, so its data survives.
+        // --- Rung 1: pm disable-user. Keeps the package installed for the user, so its data survives.
         // The result is kept rather than discarded because the gate below turns on *why* a rung
         // failed: its typed result is used only to decide whether policy allows the next rung.
         val disableResult = runCommand(
@@ -581,7 +583,7 @@ class RootSystemGateway internal constructor(
             }
 
             null -> {
-                // The package resolved a moment ago (isSystem was derived from it) and `pm disable`
+                // The package resolved a moment ago (isSystem was derived from it) and `pm disable-user`
                 // cannot make it unresolvable — getApplicationInfoCompat carries
                 // MATCH_UNINSTALLED_PACKAGES, and a disabled application is still returned. So this
                 // is a failed *read*, not a known state, and the next rung would uninstall the
@@ -935,6 +937,8 @@ class RootSystemGateway internal constructor(
         grantAllPermissions: Boolean? = null,
         execution: PrivilegeExecutionContext = PrivilegeExecutionContext(),
         bypassLowTargetSdkBlock: Boolean = false,
+        allowTestOnly: Boolean = false,
+        options: InstallOptions = InstallOptions(),
     ): Result<Unit> = admittedResult {
         return@admittedResult installViaSession(
             apkPaths,
@@ -942,6 +946,8 @@ class RootSystemGateway internal constructor(
             grantAllPermissions,
             execution,
             bypassLowTargetSdkBlock,
+            allowTestOnly,
+            options,
         )
     }
 
@@ -970,6 +976,8 @@ class RootSystemGateway internal constructor(
         grantAllPermissions: Boolean?,
         execution: PrivilegeExecutionContext,
         bypassLowTargetSdkBlock: Boolean = false,
+        allowTestOnly: Boolean = false,
+        options: InstallOptions = InstallOptions(),
     ): Result<Unit> {
         if (apkPaths.isEmpty()) {
             return Result.failure(Exception("No APK paths provided for install"))
@@ -987,15 +995,18 @@ class RootSystemGateway internal constructor(
         return runCommand(
             installViaSessionCommand(
                 apks = staged,
-                userId = userIdProvider(),
+                userId = options.target?.id ?: userIdProvider(),
                 canDowngrade = canDowngrade,
                 // The caller's answer if it has one, the saved setting otherwise. Not
                 // `grantAllPermissions == true`: that would read a missing answer as "no" and
                 // override a user who had turned the setting on.
                 grantAllPermissions = grantAllPermissions
                     ?: preferenceRepository.shouldGrantAllPermissionsOnInstall(),
-                installerArg = preferenceRepository.getInstallerArg(),
+                installerArg = preferenceRepository.getInstallerArg(options.installer),
                 bypassLowTargetSdkBlock = bypassLowTargetSdkBlock,
+                allowTestOnly = allowTestOnly,
+                reason = options.reason,
+                fallbackInstaller = if (options.installer != null) context.packageName else null,
             ),
             execution,
             INSTALL_SESSION,

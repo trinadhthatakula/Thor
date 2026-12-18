@@ -4,6 +4,10 @@
 package com.valhalla.thor.domain.repository
 
 import android.net.Uri
+import com.valhalla.thor.domain.model.InstallerSource
+import com.valhalla.thor.domain.model.InstallOptions
+import com.valhalla.thor.domain.model.FreezerUser
+import com.valhalla.thor.domain.model.InstalledPackageRecord
 import com.valhalla.thor.domain.model.PrivilegeExecutionContext
 import com.valhalla.thor.domain.model.StagedPackage
 
@@ -12,14 +16,23 @@ enum class InstallMode {
     SHIZUKU,
     DHIZUKU,
     ROOT,
-    EXTERNAL
+    EXTERNAL,
+    WANDA
 }
+
+internal val InstallMode.supportsReviewedShellOptions: Boolean
+    get() = this == InstallMode.ROOT || this == InstallMode.SHIZUKU || this == InstallMode.WANDA
 
 /**
  * The Repository Contract.
  * The Domain layer doesn't care about PackageInstaller APIs, only that we can install a package.
  */
 interface InstallerRepository {
+    suspend fun installerSources(mode: InstallMode, target: FreezerUser?): List<InstallerSource> = emptyList()
+    suspend fun installTargets(mode: InstallMode, staged: StagedPackage): List<FreezerUser> = emptyList()
+    suspend fun installedRecord(mode: InstallMode, target: FreezerUser?, pkg: String): InstalledPackageRecord? = null
+
+
     /**
      * Install the already-staged [staged] bytes — the ones the user was shown. The URI is never
      * re-opened here; see [StagedPackage] for why.
@@ -46,6 +59,8 @@ interface InstallerRepository {
      * @param bypassLowTargetSdkBlock requests Android's low-target SDK install bypass. It is valid
      *   only for the Root and shell-backed Shizuku paths on Android 14 and later; unsupported modes
      *   are rejected before the install starts.
+     * @param options package-specific choices captured when the user confirms the review.
+     * @param allowTestOnly explicit consent for the selected manifest’s test-only declaration.
      * @param packageLeaseHeldFor the package whose operation lease the caller already owns for
      *   this whole call. Only the archive restore adapter may supply this; standalone installs
      *   leave it null. A resolved OBB package must match before acquisition can be bypassed.
@@ -61,5 +76,7 @@ interface InstallerRepository {
         onInstallSucceeded: () -> Unit = {},
         bypassLowTargetSdkBlock: Boolean = false,
         packageLeaseHeldFor: String? = null,
+        allowTestOnly: Boolean = false,
+        options: InstallOptions = InstallOptions(),
     )
 }

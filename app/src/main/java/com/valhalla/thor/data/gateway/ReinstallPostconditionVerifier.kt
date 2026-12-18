@@ -71,7 +71,11 @@ internal class ReinstallInspectionUnavailable : Exception("Reinstall state inspe
 internal class ReinstallPostconditionVerifier(
     private val stateReader: ReinstallStateReader,
 ) {
-    suspend fun verify(packageName: String, userId: Int): Result<Unit> {
+    suspend fun verify(
+        packageName: String,
+        userId: Int,
+        expectedInstaller: String = GOOGLE_PLAY_PACKAGE,
+    ): Result<Unit> {
         val state = try {
             stateReader.read(packageName, userId)
         } catch (cancelled: CancellationException) {
@@ -82,7 +86,7 @@ internal class ReinstallPostconditionVerifier(
 
         return if (
             state.installedForThorUser &&
-            state.installerPackageName == GOOGLE_PLAY_PACKAGE
+            state.installerPackageName == expectedInstaller
         ) {
             Result.success(Unit)
         } else {

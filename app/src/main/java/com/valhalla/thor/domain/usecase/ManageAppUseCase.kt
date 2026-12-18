@@ -98,6 +98,56 @@ class ManageAppUseCase(
         setAppSuspendedUncoordinated(packageName, suspended, execution)
     }
 
+    data class LaunchRecoveryResult(
+        val failure: Throwable? = null,
+        val disableRemaining: Boolean = false,
+        val suspendRemaining: Boolean = false,
+    )
+
+    /**
+     * Reapplies [restoreDisable] and/or [restoreSuspend] for [packageName] inside a single package
+     * lease after running [validateTarget] under that same lease so neither target identity nor
+     * [com.valhalla.thor.domain.model.FreezeTier] can race between validation and mutation.
+     */
+    suspend fun reapplyLaunchRestrictions(
+        packageName: String,
+        restoreDisable: Boolean,
+        restoreSuspend: Boolean,
+        execution: PrivilegeExecutionContext = PrivilegeExecutionContext(),
+        validateTarget: suspend () -> Result<Unit>,
+    ): LaunchRecoveryResult {
+        var disableRemaining = restoreDisable
+        var suspendRemaining = restoreSuspend
+        val leaseResult = withPackageLease(packageName, PackageOperationOwner.FREEZE, execution) {
+            val gate = validateTarget()
+            if (gate.isFailure) {
+                return@withPackageLease Result.failure(requireNotNull(gate.exceptionOrNull()))
+            }
+            if (disableRemaining) {
+                val res = setAppDisabledUncoordinated(packageName, true, execution)
+                if (res.isSuccess) {
+                    disableRemaining = false
+                } else {
+                    return@withPackageLease Result.failure(requireNotNull(res.exceptionOrNull()))
+                }
+            }
+            if (suspendRemaining) {
+                val res = setAppSuspendedUncoordinated(packageName, true, execution)
+                if (res.isSuccess) {
+                    suspendRemaining = false
+                } else {
+                    return@withPackageLease Result.failure(requireNotNull(res.exceptionOrNull()))
+                }
+            }
+            Result.success(Unit)
+        }
+        return LaunchRecoveryResult(
+            failure = leaseResult.exceptionOrNull(),
+            disableRemaining = disableRemaining,
+            suspendRemaining = suspendRemaining,
+        )
+    }
+
     /** Convert modes without an active window, and without lifting somebody else's suspension. */
     suspend fun freezeForFreezer(
         packageName: String,
