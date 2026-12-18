@@ -190,8 +190,12 @@ class ObserveInterruptedRestoreUseCaseTest {
     private class FakeBreadcrumbs(initial: ArchiveBreadcrumb?) : ArchiveBreadcrumbStore {
         private val state = MutableStateFlow(initial)
 
-        override suspend fun write(packageName: String, appLabel: String): Boolean {
-            state.value = ArchiveBreadcrumb(packageName, appLabel, startedAt = 1L)
+        override suspend fun write(
+            packageName: String,
+            appLabel: String,
+            includesPrivateData: Boolean,
+        ): Boolean {
+            state.value = ArchiveBreadcrumb(packageName, appLabel, startedAt = 1L, includesPrivateData)
             return true
         }
 

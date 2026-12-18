@@ -45,7 +45,11 @@ class ArchiveOrphanSweeperTest {
         var cleared = false
 
         // Boolean, not Unit: Task 14's review made the §8.5 write reportable.
-        override suspend fun write(packageName: String, appLabel: String): Boolean = true
+        override suspend fun write(
+            packageName: String,
+            appLabel: String,
+            includesPrivateData: Boolean,
+        ): Boolean = true
         override suspend fun read(): ArchiveBreadcrumb? = crumb
 
         // The sweeper never observes; it reads once at launch. Re-reads rather than replaying so the

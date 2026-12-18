@@ -31,7 +31,7 @@ import androidx.sqlite.async.executeSQL
         DataTaskItemEntity::class,
         DataTaskOutputEntity::class,
     ],
-    version = 13,
+    version = 14,
     autoMigrations = [
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
@@ -48,6 +48,7 @@ import androidx.sqlite.async.executeSQL
         AutoMigration(from = 10, to = 11),
         AutoMigration(from = 11, to = 12),
         AutoMigration(from = 12, to = 13),
+        AutoMigration(from = 13, to = 14),
     ],
     exportSchema = true,
 )

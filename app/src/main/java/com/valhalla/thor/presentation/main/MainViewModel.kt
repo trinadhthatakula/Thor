@@ -41,6 +41,7 @@ import com.valhalla.thor.domain.usecase.BackupRunResult
 import com.valhalla.thor.domain.usecase.GetInstalledAppsUseCase
 import com.valhalla.thor.domain.usecase.ManageAppUseCase
 import com.valhalla.thor.domain.usecase.ShareAppUseCase
+import com.valhalla.thor.domain.repository.AppDetailsLookup
 import com.valhalla.thor.domain.repository.PreferenceRepository
 import com.valhalla.thor.domain.repository.FreezerRepository
 import com.valhalla.thor.domain.repository.LaunchActivityChecker
@@ -1502,6 +1503,7 @@ class MainViewModel(
     }
 
     private class LaunchRecoveryRejected(val uiText: UiText) : Exception()
+    private class LaunchRecoveryLookupFailed(val error: Throwable) : Exception()
 
     fun restoreLaunchRestriction() {
         val recovery = _uiState.value.launchFailureRecovery ?: return
@@ -1513,7 +1515,13 @@ class MainViewModel(
                     restoreDisable = recovery.restoreDisable,
                     restoreSuspend = recovery.restoreSuspend,
                 ) {
-                    val currentApp = getInstalledAppsUseCase.getFreshAppDetails(recovery.packageName)
+                    val currentApp = when (val lookup = getInstalledAppsUseCase.lookupFreshAppDetails(recovery.packageName)) {
+                        is AppDetailsLookup.Found -> lookup.app
+                        AppDetailsLookup.NotFound -> null
+                        is AppDetailsLookup.Failed -> return@reapplyLaunchRestrictions Result.failure(
+                            LaunchRecoveryLookupFailed(lookup.error)
+                        )
+                    }
                     val matchesTarget = currentApp != null &&
                         (recovery.targetVersionCode == null || currentApp.versionCode == recovery.targetVersionCode) &&
                         (recovery.targetLastUpdateTime == null || currentApp.lastUpdateTime == recovery.targetLastUpdateTime) &&
@@ -1537,7 +1545,7 @@ class MainViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Keep recovery offered if the fresh package lookup fails transiently so the user can retry.
+                // Inventory lookup failed transiently; keep recovery available so the user can retry.
                 _uiState.update { it.copy(launchFailureRecovery = recovery) }
                 _effect.send(MainSideEffect.Message(e.asUiText()))
                 return@launch
@@ -1553,6 +1561,7 @@ class MainViewModel(
             } else if (failure is LaunchRecoveryRejected) {
                 _effect.send(MainSideEffect.Message(failure.uiText))
             } else {
+                val reported = (failure as? LaunchRecoveryLookupFailed)?.error ?: failure
                 _uiState.update {
                     it.copy(
                         launchFailureRecovery = recovery.copy(
@@ -1561,7 +1570,7 @@ class MainViewModel(
                         )
                     )
                 }
-                _effect.send(MainSideEffect.Message(failure.asUiText()))
+                _effect.send(MainSideEffect.Message(reported.asUiText()))
             }
         }
     }

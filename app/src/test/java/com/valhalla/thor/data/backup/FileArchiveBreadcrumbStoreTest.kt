@@ -198,4 +198,19 @@ class FileArchiveBreadcrumbStoreTest {
         assertNull(seen.first())
         assertEquals("com.example.app", seen.last()!!.packageName)
     }
+
+    @Test
+    fun `includesPrivateData round-trips false and defaults legacy files to true`() = runTest {
+        val dir = temp.newFolder("files")
+        val store = store(dir)
+        assertTrue(store.write("com.example.app", "Example", includesPrivateData = false))
+        assertFalse(store.read()!!.includesPrivateData)
+
+        File(dir, FileArchiveBreadcrumbStore.FILE_NAME).writeText(
+            """{"packageName":"com.legacy.app","appLabel":"Legacy","startedAt":9}""",
+        )
+        val legacy = store.read()!!
+        assertEquals("com.legacy.app", legacy.packageName)
+        assertTrue(legacy.includesPrivateData)
+    }
 }

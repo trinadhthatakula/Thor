@@ -719,6 +719,8 @@ internal class ArchiveRestoreViewModel(
                 packageName = header.packageName,
                 classes = state.selected,
                 restoreObb = state.restoreObb,
+                confirmedBundleSha256 = header.appBundle?.sha256,
+                confirmedObbCount = header.appBundle?.obbCount ?: 0,
             )
             Logger.i("ArchiveRestoreVM", "Starting archive restore")
             val id = launcher.startRestore(request, key, salt, header.kdf.iterations)

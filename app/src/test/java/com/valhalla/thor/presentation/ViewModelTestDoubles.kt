@@ -340,8 +340,19 @@ class FakeAppRepository(initialApps: List<AppInfo> = emptyList()) : AppRepositor
     }
 
     override suspend fun getAppDetails(packageName: String): AppInfo? {
-        appDetailsFailures[packageName]?.let { throw it }
+        if (appDetailsFailures[packageName] != null) return null
         return apps.value.firstOrNull { it.packageName == packageName }
+    }
+
+    override suspend fun lookupAppDetails(
+        packageName: String,
+    ): com.valhalla.thor.domain.repository.AppDetailsLookup {
+        appDetailsFailures[packageName]?.let {
+            return com.valhalla.thor.domain.repository.AppDetailsLookup.Failed(it)
+        }
+        return apps.value.firstOrNull { it.packageName == packageName }
+            ?.let(com.valhalla.thor.domain.repository.AppDetailsLookup::Found)
+            ?: com.valhalla.thor.domain.repository.AppDetailsLookup.NotFound
     }
 
     private val detailFailures = mutableMapOf<String, Throwable>()

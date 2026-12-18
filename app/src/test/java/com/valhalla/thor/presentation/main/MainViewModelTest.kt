@@ -1945,6 +1945,19 @@ class MainViewModelTest {
             advanceUntilIdle()
             assertEquals("com.example.retry", vm.uiState.value.launchFailureRecovery?.packageName)
             assertTrue(system.calls.none { it.startsWith("setAppDisabled") })
+
+            // Production path check: confirmed absence (NotFound while not failing) clears recovery and refuses.
+            val absentApp = userApp("com.example.absent", appName = "Absent", enabled = false)
+            appRepository.apps.value = listOf(absentApp)
+            vm.onAppAction(AppClickAction.Launch(absentApp))
+            advanceUntilIdle()
+            vm.onLaunchFailed("com.example.absent")
+            appRepository.apps.value = emptyList()
+            system.calls.clear()
+            vm.restoreLaunchRestriction()
+            advanceUntilIdle()
+            assertNull(vm.uiState.value.launchFailureRecovery)
+            assertTrue(system.calls.none { it.startsWith("setAppDisabled") })
         }
 
     @Test

@@ -608,7 +608,7 @@ internal class RoomDataSyncCoordinatorRuntime(
         val key = keys.take(task.taskId.toString())
             ?: return PreparedPayload.Refused(archiveKeyUnavailableOutcome())
         val classes = detail.dataClassIds.toDataClasses()
-        if (classes.isEmpty()) {
+        if (detail.dataClassIds.isNotEmpty() && classes.isEmpty()) {
             return PreparedPayload.Refused(
                 DataTaskRunOutcome.TaskFailed(DataTaskResultCode("TASK_REQUEST_INVALID"))
             )
@@ -620,6 +620,8 @@ internal class RoomDataSyncCoordinatorRuntime(
                     packageName = detail.expectedPackageName,
                     classes = classes,
                     restoreObb = detail.restoreObb,
+                    confirmedBundleSha256 = detail.confirmedBundleSha256,
+                    confirmedObbCount = detail.confirmedObbCount,
                 ),
                 key = key,
             )

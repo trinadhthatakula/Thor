@@ -137,6 +137,8 @@ internal suspend fun runArchiveRestoreTask(
                     authenticate = { operations.authenticate(source, payload.key) },
                     readPackageFacts = operations::readPackageFacts,
                     evaluateGate = operations::evaluateGate,
+                    confirmedBundleSha256 = payload.request.confirmedBundleSha256,
+                    confirmedObbCount = payload.request.confirmedObbCount,
                 )
                 val ready = when (preflight) {
                     ArchiveRestorePreflight.AuthenticationRefused,
@@ -144,6 +146,11 @@ internal suspend fun runArchiveRestoreTask(
                         -> return@use archiveTaskFailure(
                         RESTORE_AUTHENTICATION_FAILED,
                         ARCHIVE_AUTH_FAILURE_REASON,
+                    )
+
+                    ArchiveRestorePreflight.ArchiveChanged -> return@use archiveTaskFailure(
+                        RESTORE_REQUEST_MISMATCH,
+                        "the selected archive changed after you confirmed this restore, so Thor stopped before restoring it",
                     )
 
                     is ArchiveRestorePreflight.GateRefused -> return@use archiveTaskFailure(

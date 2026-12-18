@@ -26,6 +26,7 @@ import com.valhalla.thor.domain.model.PermissionDetail
 import com.valhalla.thor.domain.model.ScanVerdict
 import com.valhalla.thor.domain.model.prunableWatchlistRows
 import com.valhalla.thor.domain.model.scanVerdict
+import com.valhalla.thor.domain.repository.AppDetailsLookup
 import com.valhalla.thor.domain.repository.AppRepository
 import com.valhalla.thor.domain.repository.FreezerRepository
 import com.valhalla.thor.domain.repository.InstalledAppsPermissionGate
@@ -555,6 +556,9 @@ class AppRepositoryImpl(
     }.flowOn(ioDispatcher)
 
     override suspend fun getAppDetails(packageName: String): AppInfo? =
+        (lookupAppDetails(packageName) as? AppDetailsLookup.Found)?.app
+
+    override suspend fun lookupAppDetails(packageName: String): AppDetailsLookup =
         withContext(ioDispatcher) {
             try {
                 val flags = (PackageManager.MATCH_UNINSTALLED_PACKAGES).toLong()
@@ -563,15 +567,19 @@ class AppRepositoryImpl(
                 } else {
                     pm.getPackageInfo(packageName, PackageManager.MATCH_UNINSTALLED_PACKAGES)
                 }
-                val appInfo = packInfo.applicationInfo ?: return@withContext null
+                val appInfo = packInfo.applicationInfo ?: return@withContext AppDetailsLookup.NotFound
 
                 val mapped = mapToAppInfo(packInfo, appInfo, pm, isLightweight = false)
                 val bloat = uadHelper.uadMap[packageName]
-                mapped.withUadMetadata(bloat, uadHelper.didLoadFail)
+                AppDetailsLookup.Found(mapped.withUadMetadata(bloat, uadHelper.didLoadFail))
+            } catch (_: PackageManager.NameNotFoundException) {
+                AppDetailsLookup.NotFound
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 if (BuildConfig.DEBUG)
                     e.printStackTrace()
-                null
+                AppDetailsLookup.Failed(e)
             }
         }
 

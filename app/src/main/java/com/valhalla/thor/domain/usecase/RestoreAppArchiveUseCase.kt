@@ -225,24 +225,33 @@ internal class RestoreAppArchiveUseCase(
         var breadcrumbAttempted = false
         var breadcrumbOwned = false
         var priorForeignBreadcrumb: com.valhalla.thor.domain.repository.ArchiveBreadcrumb? = null
+        val includesPrivateData = classes.isNotEmpty()
         suspend fun markRestoreStarted() {
             if (breadcrumbAttempted) return
             breadcrumbAttempted = true
-            val foreign = runCatching { breadcrumbs.read() }
-                .getOrNull()
-                ?.takeIf { it.packageName != pkg }
-            if (installBundleOnly && foreign != null) {
-                // Keep another app's unresolved Settings recovery notice intact on disk when
-                // only installing this bundle; Task Queue holds the durable checkpoint for this job.
+            val existing = runCatching { breadcrumbs.read() }.getOrNull()
+            // Preserve another package's unresolved Settings notice during empty-class installs
+            // (both installFirst and installBundleOnly), and also preserve this package's own
+            // unresolved private-data notice if an installer-only restore won't touch private data.
+            val protectedNotice = existing?.takeIf { crumb ->
+                crumb.packageName != pkg || (!includesPrivateData && crumb.includesPrivateData)
+            }
+            if (!includesPrivateData && protectedNotice != null) {
                 Logger.i(
                     TAG,
-                    "preserving existing restore breadcrumb for ${foreign.packageName} during installer-only install of $pkg",
+                    "preserving unresolved restore breadcrumb for ${protectedNotice.packageName} during installer-only install of $pkg",
                 )
-                warnings += "another app (${foreign.appLabel}) still has an unfinished restore notice " +
-                    "in Settings, so Thor kept it; check Task Queue if this install is interrupted"
+                warnings += if (protectedNotice.packageName == pkg) {
+                    "this app still has an unfinished private-data restore notice in Settings, " +
+                        "so Thor kept it; check Task Queue if this install is interrupted"
+                } else {
+                    "another app (${protectedNotice.appLabel}) still has an unfinished restore " +
+                        "notice in Settings, so Thor kept it; check Task Queue if this install is interrupted"
+                }
                 return
             }
-            if (!breadcrumbs.write(pkg, appLabel)) {
+            val foreign = existing?.takeIf { it.packageName != pkg }
+            if (!breadcrumbs.write(pkg, appLabel, includesPrivateData = includesPrivateData)) {
                 Logger.e(TAG, "the restore breadcrumb could not be written; proceeding without it")
                 warnings += "Thor could not record that this restore started, " +
                     "so it will not be able to report it if the restore is interrupted"
@@ -255,15 +264,18 @@ internal class RestoreAppArchiveUseCase(
         suspend fun clearOwnedBreadcrumb() {
             if (!breadcrumbOwned) return
             val foreign = priorForeignBreadcrumb
-            breadcrumbOwned = false
-            priorForeignBreadcrumb = null
             if (foreign != null) {
-                if (!breadcrumbs.write(foreign.packageName, foreign.appLabel)) {
+                if (!breadcrumbs.write(foreign.packageName, foreign.appLabel, foreign.includesPrivateData)) {
                     Logger.e(TAG, "could not restore prior breadcrumb for ${foreign.packageName}")
+                    warnings += "Thor could not restore the unfinished restore notice for " +
+                        "${foreign.appLabel} in Settings"
+                    return
                 }
+                priorForeignBreadcrumb = null
             } else {
                 breadcrumbs.clear()
             }
+            breadcrumbOwned = false
         }
 
         suspend fun rollbackIfNeeded(): Boolean {

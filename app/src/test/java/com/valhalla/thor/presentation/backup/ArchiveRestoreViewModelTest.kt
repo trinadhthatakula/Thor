@@ -465,9 +465,13 @@ class ArchiveRestoreViewModelTest {
         private val writeSucceeds: Boolean = true,
     ) : ArchiveBreadcrumbStore {
         var cleared = false
-        override suspend fun write(packageName: String, appLabel: String): Boolean {
+        override suspend fun write(
+            packageName: String,
+            appLabel: String,
+            includesPrivateData: Boolean,
+        ): Boolean {
             if (!writeSucceeds) return false
-            current = ArchiveBreadcrumb(packageName, appLabel, startedAt = 1L)
+            current = ArchiveBreadcrumb(packageName, appLabel, startedAt = 1L, includesPrivateData)
             return true
         }
 
