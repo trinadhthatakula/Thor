@@ -3,6 +3,8 @@
 
 package com.valhalla.thor.data.repository
 
+import android.content.pm.ApplicationInfo
+import com.valhalla.thor.domain.model.InstallGroup
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -21,6 +23,9 @@ import com.valhalla.thor.domain.model.PrivilegeExecutionLane
 import com.valhalla.thor.data.kernel.inspectPortableKernel
 import com.valhalla.thor.domain.model.PortablePackage
 import com.valhalla.thor.domain.model.StagedPackage
+import com.valhalla.thor.domain.model.ArchiveHeader
+import com.valhalla.thor.domain.repository.ArchiveFingerprintReader
+import com.valhalla.thor.domain.repository.ArchiveSource
 import com.valhalla.thor.domain.repository.AppAnalyzer
 import com.valhalla.thor.util.getDisplayName
 import kotlinx.coroutines.CancellationException
@@ -33,6 +38,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.UUID
+import java.util.zip.ZipFile
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -47,30 +53,51 @@ import com.valhalla.thor.domain.repository.SystemRepository
 
 private const val INSTALL_STAGING_DIR_NAME = "staged_installs"
 
-@Single(binds = [AppAnalyzer::class])
-class AppAnalyzerImpl(
+@Single(binds = [AppAnalyzer::class, ArchiveFingerprintReader::class])
+internal class AppAnalyzerImpl(
     private val context: Context,
     private val systemRepository: SystemRepository,
     @Named("io") private val ioDispatcher: CoroutineDispatcher
-) : AppAnalyzer {
+) : AppAnalyzer, ArchiveFingerprintReader {
+
+    override suspend fun read(source: ArchiveSource, header: ArchiveHeader): String? = withContext(ioDispatcher) {
+        if (header.appBundle == null) return@withContext null
+        val dir = stagingDirectory()
+        source.backupBaseApkSha256(header, dir, ::parseArchiveSafely)
+    }
 
     override suspend fun analyze(uri: Uri): Result<AnalyzedPackage> =
         stageAndAnalyze(uri, allowKernel = false).map { (it as PortablePackage.App).analysis }
 
+    override suspend fun analyzeSelection(uris: List<Uri>): List<InstallGroup> {
+        var owned = emptyList<InstallGroup>()
+        try {
+            return withContext(ioDispatcher) {
+                analyzeLooseApks(context, uris, stagingDirectory()) { info, base ->
+                    metadataFrom(info, base, iconBytes = null)
+                }.also { owned = it }
+            }
+        } catch (cancel: CancellationException) {
+            owned.forEach { discard(it.analysis) }
+            throw cancel
+        }
+    }
+
     override suspend fun analyzePortable(uri: Uri): Result<PortablePackage> =
         stageAndAnalyze(uri, allowKernel = true)
+
+    private fun stagingDirectory(): File =
+        File(context.cacheDir, INSTALL_STAGING_DIR_NAME).apply {
+            mkdirs()
+            sweepStaleStagedPackages(this, System.currentTimeMillis())
+        }
 
     private suspend fun stageAndAnalyze(uri: Uri, allowKernel: Boolean): Result<PortablePackage> = withContext(ioDispatcher) {
         val displayName = uri.getDisplayName(context)
         // Random, unpredictable temp names (CWE-377): avoids collisions between
         // concurrent analyses and predictable cache paths.
         val token = UUID.randomUUID()
-        val stagingDir = File(context.cacheDir, INSTALL_STAGING_DIR_NAME).apply { mkdirs() }
-        // The staged file outlives analyze() now, so a process death between the analysis and
-        // the install (or the dismissal) would strand a full copy of the input — hundreds of MB
-        // for an XAPK. Nothing else ever revisits this directory, so the sweep happens on the
-        // way in.
-        sweepStaleStagedPackages(stagingDir, System.currentTimeMillis())
+        val stagingDir = stagingDirectory()
         // The whole input is copied to disk once so it can be read with ZipFile
         // (random access via the central directory). ZipInputStream cannot handle
         // APKPure's STORED-with-data-descriptor entries (zero-size local headers) and
@@ -159,7 +186,7 @@ class AppAnalyzerImpl(
         analyzed
     }
 
-    private fun readPortableMetadata(
+    private suspend fun readPortableMetadata(
         file: File, scratch: File, displayName: String?, allowKernel: Boolean,
     ): Result<PortablePackage> {
         if (allowKernel) inspectPortableKernel(file)?.let { inspection ->
@@ -179,7 +206,7 @@ class AppAnalyzerImpl(
      * Identify the already-staged [bundleFile], using [apkFile] as scratch space for a base APK
      * extracted out of a bundle. Reads no URI: everything here is the one staged copy.
      */
-    private fun readMetadata(
+    private suspend fun readMetadata(
         bundleFile: File,
         apkFile: File,
         displayName: String?
@@ -223,7 +250,14 @@ class AppAnalyzerImpl(
                 ?: return Result.failure(
                     Exception("Failed to parse APK manifest. The file might be corrupted or encrypted.")
                 )
-            return Result.success(metadataFrom(archiveInfo, bundleFile, iconBytes = null))
+            return Result.success(
+                metadataFrom(
+                    archiveInfo = archiveInfo,
+                    tempFile = bundleFile,
+                    iconBytes = null,
+                    monolithic = true,
+                )
+            )
         }
 
         // Phase 3: Sidecar-metadata hint. The XAPK manifest.json / APKMirror
@@ -255,13 +289,16 @@ class AppAnalyzerImpl(
         // then generic candidates (config/splits last), all of them inside the install
         // set. Extract each from the bundle and return the first that parses as a real,
         // non-split base APK.
-        for (candidate in plan.identityCandidates) {
-            val base = candidate.substringAfterLast('/')
-            if (!BundleZip.extractEntryTo(bundleFile, base, apkFile)) continue
-            val archiveInfo = parseArchiveSafely(apkFile)
-            if (archiveInfo != null && archiveInfo.applicationInfo != null) {
-                return Result.success(metadataFrom(archiveInfo, apkFile, iconBytes))
-            }
+        extractParsedBase(bundleFile, apkFile, plan, ::parseArchiveSafely)?.let { archiveInfo ->
+            val installSetDigests = computeBundleInstallSetSha256s(bundleFile, plan.installSet)
+            return Result.success(
+                metadataFrom(
+                    archiveInfo = archiveInfo,
+                    tempFile = apkFile,
+                    iconBytes = iconBytes,
+                    installSetSha256s = installSetDigests,
+                )
+            )
         }
 
         // Phase 5: parse the whole file as a monolithic APK — but ONLY when the installer would
@@ -277,7 +314,14 @@ class AppAnalyzerImpl(
         // from the other side.
         if (plan.installSet.isEmpty()) {
             parseArchiveSafely(bundleFile)?.let {
-                return Result.success(metadataFrom(it, bundleFile, iconBytes = null))
+                return Result.success(
+                    metadataFrom(
+                        archiveInfo = it,
+                        tempFile = bundleFile,
+                        iconBytes = null,
+                        monolithic = true,
+                    )
+                )
             }
         }
 
@@ -371,10 +415,12 @@ class AppAnalyzerImpl(
     }
 
     /** Build [AppMetadata] from a parsed [PackageInfo], preferring the XAPK icon. */
-    private fun metadataFrom(
+    private suspend fun metadataFrom(
         archiveInfo: PackageInfo,
         tempFile: File,
-        iconBytes: ByteArray?
+        iconBytes: ByteArray?,
+        installSetSha256s: List<String>? = null,
+        monolithic: Boolean = false,
     ): AppMetadata {
         // Defensive validation (hardens GH#207): never build metadata with a
         // null/blank package identity or a null applicationInfo — a garbage identity
@@ -396,6 +442,7 @@ class AppAnalyzerImpl(
             else -> archiveInfo.applicationInfo?.loadIcon(pm)?.toBitmap()
         }
 
+        val baseSha = baseApkSha256(tempFile.path)
         return AppMetadata(
             label = archiveInfo.applicationInfo?.loadLabel(pm)?.toString() ?: "Unknown",
             packageName = archiveInfo.packageName,
@@ -407,7 +454,27 @@ class AppAnalyzerImpl(
             // selected identity candidate extracted from that same staged bundle. Never source
             // this security-sensitive policy input from manifest.json/info.json sidecars.
             targetSdk = parsedArchiveTargetSdk(archiveInfo),
+            baseApkSha256 = baseSha,
+            installSetSha256s = installSetSha256s ?: if (monolithic) listOfNotNull(baseSha) else null,
+            testOnly = (requireNotNull(archiveInfo.applicationInfo).flags and ApplicationInfo.FLAG_TEST_ONLY) != 0,
         )
+    }
+
+    private suspend fun computeBundleInstallSetSha256s(
+        bundleFile: File,
+        installSet: List<String>,
+    ): List<String>? {
+        if (installSet.isEmpty()) return null
+        return runCatching {
+            ZipFile(bundleFile).use { zip ->
+                val digests = ArrayList<String>(installSet.size)
+                for (entryName in installSet) {
+                    val entry = zip.getEntry(entryName) ?: return null
+                    digests += zip.getInputStream(entry).use { it.sha256Hex() }
+                }
+                digests
+            }
+        }.getOrNull()
     }
 
     /**
@@ -490,7 +557,13 @@ internal fun sweepStaleStagedPackages(
     now: Long,
     ttlMillis: Long = STAGED_PACKAGE_TTL_MILLIS
 ): Int = (dir.listFiles() ?: emptyArray())
-    .count { it.isFile && now - it.lastModified() > ttlMillis && it.delete() }
+    .count { item ->
+        now - item.lastModified() > ttlMillis && when {
+            item.isFile -> item.delete()
+            item.isDirectory && item.name.startsWith("batch-") -> item.deleteRecursively()
+            else -> false
+        }
+    }
 
 /**
  * Cache-file key for an icon belonging to [packageName] at [versionCode].

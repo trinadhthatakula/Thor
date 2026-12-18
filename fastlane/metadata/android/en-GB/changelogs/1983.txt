@@ -1,0 +1,5 @@
+• 📦 Choose a preferred installer for Root, Shizuku, and Wanda installs, and pick which store Auto Reinstall Apps preserves (Play Store by default), while Reinstall All always uses Play Store.
+
+• 💬 See clear feedback when Android cannot open an app, settings, share chooser, uninstall screen, or Home community link, while later launches continue working.
+
+• ⚡ Smoother app-list loading along with updated Material 3 and billing components for improved stability.

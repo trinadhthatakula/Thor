@@ -39,6 +39,7 @@ internal fun InstallerPreferencesContent(
         darkTheme = darkTheme,
         dynamicColor = preferences?.useDynamicColor ?: false,
         amoledMode = preferences?.useAmoled ?: false,
+        showAppFingerprints = preferences?.showAppFingerprints ?: true,
         fontPreset = preferences?.fontPreset ?: FontPreset.ASGARD,
     ) {
         if (preferences == null) {

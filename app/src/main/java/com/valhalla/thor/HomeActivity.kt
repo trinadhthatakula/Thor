@@ -21,11 +21,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.valhalla.thor.domain.model.ThemeMode
+import com.valhalla.thor.data.wanda.WandaConnection
 import com.valhalla.thor.data.manager.PrivilegeManager
 import com.valhalla.thor.data.security.promptAuthenticators
 import com.valhalla.thor.domain.repository.PreferenceRepository
@@ -52,10 +55,31 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 class HomeActivity : ComponentActivity() {
 
     private val privilegeManager: PrivilegeManager by inject()
+    private val wandaConnection: WandaConnection by inject()
     private val homeViewModel: HomeViewModel by viewModel()
     private val securityViewModel: SecurityViewModel by viewModel()
     private val preferenceRepository: PreferenceRepository by inject()
     private val billingProcessor: BillingProcessor by inject()
+
+    private var openWadb by mutableStateOf(false)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == ACTION_OPEN_WADB) openWadb = true
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(ACTION_OPEN_WADB, openWadb)
+    }
+
+    companion object {
+        private const val ACTION_OPEN_WADB = "com.valhalla.thor.action.OPEN_WADB"
+
+        internal fun wandaSettingsIntent(context: Context): Intent =
+            Intent(context, HomeActivity::class.java).setAction(ACTION_OPEN_WADB)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    }
 
     private val requestCode = 1001
     private var hasRequestedShizuku = false
@@ -108,6 +132,7 @@ class HomeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openWadb = savedInstanceState?.getBoolean(ACTION_OPEN_WADB) ?: (intent.action == ACTION_OPEN_WADB)
         val splashScreen = installSplashScreen()
         // Start one subscription before composition. The first snapshot pins the start tab;
         // subsequent snapshots update appearance without moving the user's current screen.
@@ -168,6 +193,7 @@ class HomeActivity : ComponentActivity() {
                 dynamicColor = prefs.useDynamicColor,
                 amoledMode = prefs.useAmoled,
                 fontPreset = prefs.fontPreset,
+                showAppFingerprints = prefs.showAppFingerprints,
             ) {
                 when (authState) {
                     AuthState.Loading -> {
@@ -187,9 +213,12 @@ class HomeActivity : ComponentActivity() {
 
                     AuthState.NotRequired,
                     AuthState.Unlocked -> {
+                        LaunchedEffect(Unit) { wandaConnection.onAppOpened(privilegeManager.state) }
                         MainScreen(
                             startDestination = readyPreferences.initialDefaultTab.toDestination(),
                             pendingRestoreUri = pendingRestoreUri,
+                            openWadb = openWadb,
+                            onWadbOpened = { openWadb = false },
                             homeViewModel = homeViewModel,
                             onExit = { finish() }
                         )
@@ -262,10 +291,8 @@ class HomeActivity : ComponentActivity() {
      * bimodality the #22 measurement found — a root probe taking 62-85ms in four cold starts out of
      * ten and 627-789ms in the other six, with nothing in between.
      *
-     * Waiting on `isReady` costs nothing extra: the probe was already running, this is the same
-     * result the rest of the app is waiting for, and `hasRequestedShizuku` still latches so the
-     * request fires once per activity. The early return keeps repeated `onResume` calls from
-     * stacking collectors on `lifecycleScope`, which outlives each pause.
+     * A connected, preferred Wanda can make the UI ready before root answers. Wait for the
+     * existing root probe as well before deciding whether to request Shizuku.
      */
     override fun onResume() {
         super.onResume()
@@ -282,20 +309,14 @@ class HomeActivity : ComponentActivity() {
         // Re-probe privileges (e.g. user went to KernelSU/Magisk/APatch manager to grant root,
         // or authorized Shizuku/Dhizuku externally).
         //
-        // Gated on isReady, which is the difference between "probe again" and "probe twice".
-        // PrivilegeManager starts its first probe from its own init, i.e. from
-        // ThorApplication.onCreate, so on a cold start that probe is still in flight when the
-        // first onResume lands — refreshing here would bump the trigger and buy a second full
-        // root/Shizuku/Dhizuku sweep for an answer already on its way. That is the duplicate
-        // c86aa565 ("perf(privilege): one root probe per cold start") removed. isReady latches
-        // true on the first emission and never goes back, so every *later* resume — the ones
-        // where the user actually did go and grant something — still re-probes.
-        if (privilegeManager.state.value.isReady) {
+        // Avoid scheduling a second probe while the initial root observation is in flight.
+        val current = privilegeManager.state.value
+        if (current.isReady && current.rootAvailability.hasCompletedRefresh) {
             privilegeManager.refresh()
         }
         if (hasRequestedShizuku) return
         lifecycleScope.launch {
-            val privileges = privilegeManager.state.first { it.isReady }
+            val privileges = privilegeManager.state.first { it.isReady && it.rootAvailability.hasCompletedRefresh }
             if (!privileges.root && !hasRequestedShizuku) {
                 hasRequestedShizuku = true
                 shizukuHandler.checkAndRequestPermission(requestCode)

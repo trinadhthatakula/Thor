@@ -31,7 +31,8 @@ object SettingsEditorBridge {
             // A bare app_process has no application binding to prepare its main looper.
             @Suppress("DEPRECATION")
             Looper.prepareMainLooper()
-            val request = JSONObject(String(Base64.decode(args[0], Base64.NO_WRAP), StandardCharsets.UTF_8))
+            val payload = if (args.single() == "-") System.`in`.bufferedReader().use { it.readText() } else args.single()
+            val request = JSONObject(String(Base64.decode(payload, Base64.NO_WRAP), StandardCharsets.UTF_8))
             if (request.getString("operation") == "properties") {
                 emit(JSONObject().put("status", "ok").put("entries", properties()))
                 exitProcess(0)

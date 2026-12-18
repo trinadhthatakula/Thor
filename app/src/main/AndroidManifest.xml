@@ -8,6 +8,7 @@
          dedicated-key-signed extension APKs over HTTPS. Declared here (not in a flavor manifest)
          so the FOSS flavor has internet too. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <uses-permission
         android:name="android.permission.REQUEST_INSTALL_PACKAGES"
@@ -65,6 +66,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Thor.SplashScreen"
         tools:targetApi="33">
+
+        <service android:name=".data.wanda.WandaRecovery"
+            android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service android:name=".data.wanda.WandaPairingService"
+            android:exported="false" android:foregroundServiceType="shortService" />
 
         <service
             android:name=".data.kernel.KernelFlashService"
@@ -152,7 +158,14 @@
             android:name=".presentation.installer.PortableInstallerActivity"
             android:exported="true"
             android:label="@string/title_thor_installer"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            android:theme="@style/Theme.Thor.Installer">
+
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.android.package-archive" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
 
             <!-- Shared documents are classified from private staged bytes, never their MIME alone. -->
             <intent-filter>

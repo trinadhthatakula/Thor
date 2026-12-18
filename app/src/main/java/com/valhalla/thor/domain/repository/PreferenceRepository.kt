@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.domain.repository
 
+import com.valhalla.thor.domain.model.InstallerSource
 import com.valhalla.thor.domain.model.AnimationIntensity
 import com.valhalla.thor.domain.model.AppGridDensity
 import com.valhalla.thor.domain.model.AppInfoActionId
@@ -71,6 +72,7 @@ interface PreferenceRepository {
     // --- App List ---
     /** Enables combined source selection without replacing any saved filter profile. */
     suspend fun setCombinedAppListsEnabled(enabled: Boolean)
+    suspend fun setShowAppFingerprints(enabled: Boolean)
     suspend fun updateAppSort(sortBy: SortBy)
     suspend fun updateAppSortOrder(sortOrder: SortOrder)
     suspend fun updateAppFilter(
@@ -130,6 +132,7 @@ interface PreferenceRepository {
     suspend fun setExportDirUri(uri: String?): Boolean
 
     // --- Auto Freeze ---
+    suspend fun setBulkFreezerBothAppTypes(enabled: Boolean)
     suspend fun setAutoFreezeEnabled(enabled: Boolean)
     suspend fun setDisableShortcuts(disabled: Boolean)
     suspend fun setFreezerMode(mode: FreezerMode)
@@ -158,7 +161,10 @@ interface PreferenceRepository {
     suspend fun setExtensionConsentAccepted(accepted: Boolean)
 
     // --- Auto Reinstall ---
+    suspend fun setPreferredInstallerPackage(packageName: String?)
+
     suspend fun setAutoReinstallEnabled(enabled: Boolean)
+    suspend fun setAutoReinstallInstallerPackage(packageName: String?)
     suspend fun getInstallerArg(): String
 
     // --- Installing ---
@@ -203,3 +209,6 @@ interface PreferenceRepository {
     )
     suspend fun resetMultiAppActionsCustomization(layout: MultiAppActionLayout)
 }
+
+internal suspend fun PreferenceRepository.getInstallerArg(installer: InstallerSource?): String =
+    installer?.let { " -i ${it.packageName}" } ?: getInstallerArg()

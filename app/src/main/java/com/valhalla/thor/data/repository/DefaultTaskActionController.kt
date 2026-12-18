@@ -40,6 +40,7 @@ import com.valhalla.thor.domain.repository.PrivilegeSweepBlockReason
 import com.valhalla.thor.domain.repository.PrivilegeSweepStore
 import com.valhalla.thor.domain.repository.PrivilegeSweepTargetState
 import com.valhalla.thor.domain.repository.StoredPrivilegeSweep
+import com.valhalla.thor.domain.repository.canRunWith
 import com.valhalla.thor.domain.repository.TaskActionController
 import com.valhalla.thor.domain.repository.TaskActionDispatch
 import com.valhalla.thor.domain.repository.TaskActionRejection
@@ -229,7 +230,7 @@ internal interface SweepTaskActionPort {
     suspend fun load(taskId: UUID): StoredPrivilegeSweep?
     suspend fun cancel(taskId: UUID)
     suspend fun acknowledge(taskId: UUID): Boolean
-    suspend fun refreshPrivilegeAndRead(): Boolean
+    suspend fun refreshPrivilegeAndRead(task: StoredPrivilegeSweep): Boolean
     suspend fun resumeBlocked(taskId: UUID, expectedReason: PrivilegeSweepBlockReason): Boolean
     suspend fun authorizeTargetRetry(taskId: UUID, ordinal: Int): Boolean
     fun notificationState(): ForegroundNotificationState
@@ -255,8 +256,8 @@ internal class RoomSweepTaskActionPort(
     override suspend fun acknowledge(taskId: UUID): Boolean =
         store.acknowledgeTerminalRequest(taskId, clock.nowMs()) != null
 
-    override suspend fun refreshPrivilegeAndRead(): Boolean =
-        privilegeManager.refreshAndAwait().hasAnyPrivilege
+    override suspend fun refreshPrivilegeAndRead(task: StoredPrivilegeSweep): Boolean =
+        task.canRunWith(privilegeManager.refreshAndAwait().active)
 
     override suspend fun resumeBlocked(
         taskId: UUID,
@@ -373,7 +374,7 @@ class DefaultTaskActionController internal constructor(
         if (subject.snapshot.blockReason != PrivilegeSweepBlockReason.PRIVILEGE_AUTHORIZATION_REQUIRED) {
             return rejected(TaskActionRejection.INVALID_STATE)
         }
-        if (!sweeps.refreshPrivilegeAndRead()) {
+        if (!sweeps.refreshPrivilegeAndRead(subject.snapshot)) {
             return rejected(TaskActionRejection.AUTHORIZATION_NOT_GRANTED)
         }
         return transitionAndWake(
@@ -503,7 +504,7 @@ class DefaultTaskActionController internal constructor(
                 ) {
                     rejected(TaskActionRejection.START_REJECTED)
                 } else if (reason == PrivilegeSweepBlockReason.START_BLOCKED_NOTIFICATION &&
-                    !sweeps.refreshPrivilegeAndRead()
+                    !sweeps.refreshPrivilegeAndRead(task)
                 ) {
                     rejected(TaskActionRejection.AUTHORIZATION_NOT_GRANTED)
                 } else {

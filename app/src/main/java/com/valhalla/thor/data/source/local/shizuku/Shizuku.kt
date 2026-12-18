@@ -276,6 +276,15 @@ internal fun orderRungs(
     EnableRungOrder.REFLECTION_FIRST -> listOf(reflection, shell, unprivileged)
 }
 
+internal data class ShizukuCommandResult(
+    val exitCode: Int,
+    val stdout: String,
+    val stderr: String,
+    val timedOut: Boolean = false,
+) {
+    val output: String get() = stdout.ifBlank { stderr }
+}
+
 object Shizuku {
 
     /**
@@ -315,6 +324,33 @@ object Shizuku {
 
     private fun asInterface(className: String, serviceName: String): Any =
         asInterface(className, SystemServiceHelper.getSystemService(serviceName))
+
+    internal fun listFreezerUsers() = com.valhalla.thor.data.source.local.freezerPlatformUsers(
+        asInterface("android.os.IUserManager", "user"), thorUserId,
+    )
+
+    internal fun getFreezerApplicationInfo(packageName: String, userId: Int) =
+        com.valhalla.thor.data.source.local.freezerApplicationInfo(
+            asInterface("android.content.pm.IPackageManager", "package"), packageName, userId,
+        )
+
+    internal fun getFreezerEnabledSetting(packageName: String, userId: Int) =
+        com.valhalla.thor.data.source.local.freezerEnabledSetting(
+            asInterface("android.content.pm.IPackageManager", "package"), packageName, userId,
+        )
+
+    internal fun freezerSuspensionMarker(packageName: String, userId: Int): String? =
+        com.valhalla.thor.data.source.local.freezerPlatformMarker(
+            asInterface("android.content.pm.ILauncherApps", "launcherapps"), packageName, userId,
+        )
+
+    internal fun setFreezerSuspension(
+        context: Context, packageName: String, targetUser: Int, actor: SuspensionOwner, suspended: Boolean,
+    ) {
+        val extras = if (suspended && actor.packageName == SHELL_SUSPENDER_IDENTITY)
+            SuspensionMarkers(context).extras(packageName, targetUser) else null
+        setPackagesSuspendedViaBypass(context, packageName, suspended, actor.packageName, targetUser, extras, actor.userId)
+    }
 
     val lockScreen
         get() = runCatching {
@@ -654,6 +690,7 @@ object Shizuku {
         caller: String,
         userId: Int,
         appExtras: android.os.PersistableBundle? = null,
+        suspendingUserId: Int = userId,
     ) {
         val pm = asInterface("android.content.pm.IPackageManager", "package")
         val dialogInfoClass = Class.forName("android.content.pm.SuspendDialogInfo")
@@ -675,7 +712,7 @@ object Shizuku {
         val signatures = listOf(
             arrayOf(stringArrayType, boolType, bundleType, bundleType, dialogInfoClass,
                 intType, stringType, intType, intType) to
-                arrayOf(targets, suspended, null, appExtras, dialogInfo, 0, caller, userId, userId),
+                arrayOf(targets, suspended, null, appExtras, dialogInfo, 0, caller, suspendingUserId, userId),
             arrayOf(stringArrayType, boolType, bundleType, bundleType, dialogInfoClass,
                 intType, stringType, intType) to
                 arrayOf(targets, suspended, null, appExtras, dialogInfo, 0, caller, userId),
@@ -1168,11 +1205,11 @@ object Shizuku {
      * function returns the echo and drops the reason.
      */
     fun execute(command: String): Pair<Int, String?> =
-        executeStreams(command).let { (code, out, err) -> code to out.ifBlank { err } }
+        executeStreams(command).let { it.exitCode to it.output }
 
     /** Settings payloads contain private values, so never include the command in failure logs. */
     fun executePrivate(command: String): Pair<Int, String?> =
-        executeStreams(command, logCommand = false).let { (code, out, err) -> code to out.ifBlank { err } }
+        executeStreams(command, logCommand = false).let { it.exitCode to it.output }
 
     /**
      * The exit code and **both** streams, stdout first, blank ones dropped.
@@ -1190,11 +1227,11 @@ object Shizuku {
      * Run [command] in a privileged process and return its exit code with the two streams kept
      * apart, so that each public entry point above can decide what to do with them.
      */
-    private fun executeStreams(
+    internal fun executeStreams(
         command: String,
         logCommand: Boolean = true,
-    ): Triple<Int, String, String> = runCatching {
-        val binder = Shizuku.getBinder() ?: return Triple(-1, "", "Shizuku binder is null")
+    ): ShizukuCommandResult = runCatching {
+        val binder = Shizuku.getBinder() ?: return ShizukuCommandResult(-1, "", "Shizuku binder is null")
         IShizukuService.Stub.asInterface(binder)
             // The child already inherits the Shizuku server's uid (shell or root).
             // A nested su is unnecessary and fails when the root manager hides that binary.
@@ -1254,7 +1291,7 @@ object Shizuku {
                         // Give the readers a bounded window to drain, then stop waiting on them.
                         outThread.join(READER_JOIN_TIMEOUT_MS)
                         errThread.join(READER_JOIN_TIMEOUT_MS)
-                        Triple(exitCode, output.get(), error.get())
+                        ShizukuCommandResult(exitCode, output.get(), error.get())
                     } else {
                         timedOut = true
                         Logger.e(
@@ -1281,7 +1318,7 @@ object Shizuku {
                         val partialErr = error.get()
                         // The timeout sentence only stands in when the child said nothing at all;
                         // whatever it did manage to write is more useful than "it timed out".
-                        Triple(
+                        ShizukuCommandResult(
                             -1,
                             partialOut,
                             if (partialOut.isBlank() && partialErr.isBlank()) {
@@ -1289,6 +1326,7 @@ object Shizuku {
                             } else {
                                 partialErr
                             },
+                            timedOut = true,
                         )
                     }
                 } finally {
@@ -1303,7 +1341,7 @@ object Shizuku {
             }
     }.getOrElse { err ->
         Logger.e("Shizuku", if (logCommand) "Command execution failed: $command" else "Private command execution failed", err)
-        Triple(-1, "", err.stackTraceToString())
+        ShizukuCommandResult(-1, "", err.stackTraceToString())
     }
 
     private val ParcelFileDescriptor.text

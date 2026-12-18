@@ -3,6 +3,10 @@
 
 package com.valhalla.thor.domain
 
+import kotlin.coroutines.coroutineContext
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.AbstractCoroutineContextElement
+import com.valhalla.thor.util.UiText
 import java.util.UUID
 import com.valhalla.thor.domain.repository.RetainedOperationLease
 import com.valhalla.thor.domain.repository.retainOperationLeases
@@ -62,7 +66,25 @@ class InstallerEventBus {
      */
     val latest: InstallState? get() = events.replayCache.lastOrNull()
 
+    // The receiver can publish results for another session on the shared bus. A batch row only
+    // takes errors from its own coroutine or its own matched session completion.
+    private class CallErrors : AbstractCoroutineContextElement(Key) {
+        companion object Key : CoroutineContext.Key<CallErrors>
+        var message: UiText? = null
+    }
+
+    internal suspend fun captureInstallError(block: suspend () -> Unit): UiText? {
+        val errors = CallErrors()
+        withContext(errors) { block() }
+        return errors.message
+    }
+
+    internal suspend fun recordInstallResult(state: InstallState) {
+        if (state is InstallState.Error) coroutineContext[CallErrors]?.message = state.message
+    }
+
     suspend fun emit(state: InstallState) {
+        recordInstallResult(state)
         events.emit(state)
     }
 

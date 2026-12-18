@@ -17,8 +17,8 @@
     divisões (de APK) → splits de APK      "uma shell" → "um shell" (masculine in BR)
 -->
 <resources>
-    <string name="fix_store_requires_privilege">Corrigir loja requer Root ou Shizuku. Nenhum aplicativo foi alterado.</string>
-    <string name="fix_store_unsupported_dhizuku">Corrigir loja requer Root ou Shizuku. O Android não permite que o Dhizuku registre o Google Play como instalador de um aplicativo. Nenhum aplicativo foi alterado.</string>
+    <string name="fix_store_requires_privilege">Corrigir loja requer Wanda, Root ou Shizuku. Nenhum aplicativo foi alterado.</string>
+    <string name="fix_store_unsupported_dhizuku">Corrigir loja requer Wanda, Root ou Shizuku. O Android não permite que o Dhizuku registre o Google Play como instalador de um aplicativo. Nenhum aplicativo foi alterado.</string>
 
     <!-- Navigation -->
     <string name="apps">Lista de aplicativos</string>
@@ -37,9 +37,9 @@
     <string name="show_extensions_tile">Mostrar o bloco de extensões</string>
     <string name="show_extensions_tile_desc">Mostrar Extensões na tela inicial</string>
     <string name="auto_reinstall">Reinstalar aplicativos automaticamente</string>
-    <string name="auto_reinstall_desc">Preservar automaticamente a Google Play Store como instalador registrado, para permitir atualizações em segundo plano</string>
+    <string name="auto_reinstall_desc">Preservar automaticamente o instalador selecionado como instalador registrado (Google Play Store por padrão), para permitir atualizações em segundo plano</string>
     <string name="grant_all_permissions">Conceder todas as permissões ao instalar</string>
-    <string name="grant_all_permissions_desc">Conceder as permissões de execução solicitadas durante a instalação com Root ou Shizuku. Desativado por padrão; você pode alterar isso para uma única instalação. As atualizações mantêm as permissões já concedidas.</string>
+    <string name="grant_all_permissions_desc">Conceder as permissões de execução solicitadas durante a instalação com Root, Wanda ou Shizuku. Desativado por padrão; você pode alterar isso para uma única instalação. As atualizações mantêm as permissões já concedidas.</string>
     <string name="grant_all_permissions_install">Conceder todas as permissões solicitadas</string>
     <string name="default_tab">Aba padrão</string>
     <string name="default_tab_desc">A tela que o Thor abre ao iniciar</string>
@@ -182,7 +182,7 @@
 
     <!-- Permission Manager -->
     <string name="permissions_read_only_title">Modo somente leitura</string>
-    <string name="permissions_read_only_desc">É necessário acesso elevado (Root, Shizuku ou Dhizuku) para alternar permissões. No momento você está vendo as permissões em modo somente leitura.</string>
+    <string name="permissions_read_only_desc">É necessário acesso elevado (Wanda, Root, Shizuku ou Dhizuku) para alternar permissões. No momento você está vendo as permissões em modo somente leitura.</string>
     <string name="permissions_no_found">Este aplicativo não pede nenhuma permissão</string>
     <string name="permission_state_denied">Negada</string>
 
@@ -224,6 +224,19 @@
     <string name="disable_shortcuts">Desativar atalhos</string>
     <string name="disable_shortcuts_desc">Desativa os atalhos do Congelador, inclusive os fixados na tela inicial</string>
     <string name="shortcuts_disabled_message">Os atalhos estão desativados no Thor</string>
+    <string name="profile_icon">Ícone do perfil</string>
+    <string name="profile_update_shortcut">Atualizar atalho</string>
+    <string name="profile_update_icon_hint">Isso atualiza o ícone do atalho existente e do perfil.</string>
+    <string name="profile_pin_icon_hint">Ao adicionar o atalho, este ícone também é salvo no perfil.</string>
+    <string name="profile_icon_games">Jogos</string>
+    <string name="profile_icon_office">Escritório</string>
+    <string name="profile_icon_entertainment">Entretenimento</string>
+    <string name="profile_icon_kids">Crianças</string>
+    <string name="profile_icon_social">Redes sociais</string>
+    <string name="profile_icon_communication">Comunicação</string>
+    <string name="profile_icon_music">Música</string>
+    <string name="shortcut_freeze_profile">Congelar %1$s</string>
+    <string name="profile_no_apps_to_freeze">Este perfil não tem aplicativos para congelar</string>
     <string name="add_to_home_screen">Adicionar à tela inicial</string>
     <string name="shortcut_add_all">Adicionar todos os aplicativos</string>
     <string name="shortcut_added_named">%1$s adicionado à tela inicial</string>
@@ -318,7 +331,7 @@
     <string name="legacy_install_confirm_title">Permitir instalação de aplicativo antigo?</string>
     <string name="legacy_install_confirm_message">%1$s (%2$s) tem como destino o SDK %3$d, abaixo do mínimo de instalação do SDK %4$d. Ignorar este bloqueio de segurança pode colocar seu dispositivo e seus dados em risco. Aplicativos antigos podem receber permissões no momento da instalação segundo seu modelo de permissões antigo. Continue apenas se confiar neste APK. Isso se aplica somente a esta instalação; a assinatura, a compatibilidade do dispositivo e outras verificações do Android continuam valendo.</string>
     <string name="legacy_install_allow_once">Instalar desta vez</string>
-    <string name="legacy_install_unsupported">A instalação de aplicativos antigos requer Android 14 ou mais recente e Root ou Shizuku. Os modos normal, Dhizuku e externo não podem aplicar esta substituição.</string>
+    <string name="legacy_install_unsupported">A instalação de aplicativos antigos requer Android 14 ou mais recente e Root, Wanda ou Shizuku. Os modos normal, Dhizuku e externo não podem aplicar esta substituição.</string>
     <string name="install_downgrade_warning">Isso vai reverter o aplicativo para uma versão anterior.</string>
     <string name="install_downgrade_code_explainer">O código de versão %1$s é inferior ao %2$s instalado. O Android ordena as atualizações pelo código de versão, não pelo nome da versão — um aplicativo pode parecer mais recente e ainda assim ser uma reversão.</string>
     <string name="install_update_warning">Isso vai atualizar o aplicativo existente.</string>
@@ -439,7 +452,7 @@
     <string name="export_list_share">Compartilhar lista</string>
     <string name="export_list_empty">Não há aplicativos nesta lista para exportar</string>
     <string name="export_list_failed">Não foi possível salvar a lista</string>
-    <string name="clear_all_caches_requires_usage_access">O Shizuku não consegue limpar o cache de todos os aplicativos sem acesso ao uso. É preciso informar ao Android quantos bytes ele deve liberar, e só essa permissão consegue medir quanto cache existe. Conceda acesso ao uso ao Thor nas Configurações e tente novamente.</string>
+    <string name="clear_all_caches_requires_usage_access">Conceda ao Thor acesso aos dados de uso nas configurações para medir a quantidade de cache que o Android deve liberar.</string>
 
     <!-- ============ strings_settings.xml ============ -->
 
@@ -458,7 +471,9 @@
     <string name="settings_summary_restore_interrupted">Uma restauração não terminou</string>
     <string name="settings_summary_backup">Restaurar um arquivo ou alterar a senha</string>
     <string name="settings_summary_unprivileged">Requer root, Shizuku ou Dhizuku</string>
-    <string name="settings_summary_customization">Fontes, navegação e disposição das ações</string>
+    <string name="bulk_freezer_both_app_types">Incluir os dois tipos de app nas ações em lote</string>
+    <string name="bulk_freezer_both_app_types_desc">Congele ou descongele juntos os apps de usuário e do sistema na lista de monitoramento. A pesquisa continua filtrando os apps.</string>
+    <string name="settings_summary_customization">Navegação e disposição das ações</string>
 
     <string name="settings_category_customization">Personalização</string>
     <string name="customization_fonts">Fontes</string>
@@ -531,7 +546,7 @@
     <string name="backup_use_different_passphrase">Usar outra senha</string>
     <string name="backup_start">Criar backup</string>
     <string name="backup_overwrite_notice">O Thor dá ao backup o nome do aplicativo e da versão dele, então fazer backup deste aplicativo de novo na mesma versão reutiliza esse nome. O Thor mantém os dois, numerando o mais recente, embora uma pasta que você tenha escolhido possa substituir o arquivo mais antigo.</string>
-    <string name="backup_nothing_selected">Escolha pelo menos um item para incluir no backup. O instalador, sozinho, não pode ser restaurado.</string>
+    <string name="backup_nothing_selected">Escolha pelo menos um item para incluir no backup.</string>
     <string name="backup_done">Backup salvo.</string>
     <string name="backup_failed">O backup falhou: %1$s</string>
     <string name="backup_failed_unknown">parou sem dizer por quê</string>
@@ -568,6 +583,7 @@
     <string name="restore_cancelled">O Thor não executou esta restauração — a tarefa que estava à frente na fila falhou, então ela foi cancelada antes de começar. Nada foi alterado. Tente novamente.</string>
     <string name="restore_cancelled_after_start">Esta restauração foi cancelada depois de já ter começado.</string>
     <string name="restore_interrupted">A restauração de %1$s não terminou. Os dados desse aplicativo podem estar incompletos — restaurar novamente é a solução.</string>
+    <string name="restore_interrupted_install_only">A instalação de %1$s não terminou. O pacote ainda pode ter sido instalado — verifique o aplicativo antes de tentar novamente.</string>
     <string name="restore_refused_signer_mismatch">Este backup foi feito a partir de um aplicativo assinado por outro desenvolvedor. Restaurá-lo entregaria a um aplicativo os dados de outro, por isso o Thor não faz isso.</string>
     <string name="restore_refused_signer_unverifiable">O Thor não conseguiu ler a assinatura do aplicativo instalado, por isso não pode verificar se este backup pertence a ele.</string>
     <string name="restore_refused_app_absent">Este aplicativo não está instalado e este backup não contém nenhum instalador com o qual adicioná-lo.</string>
@@ -600,7 +616,7 @@
       Backup &amp; Restore Hub UI
 
       Absent on purpose: backup_hub_filter_all, backup_hub_filter_bundles,
-      backup_hub_hero_restore_desc, backup_hub_no_archives and restore_archive_version read the
+      backup_hub_hero_restore_desc, backup_hub_no_archives and restore_archive_version_name read the
       same in both variants, so values-pt already says it right.
     -->
     <string name="home_backup_restore_subtitle">Gerenciar backups e restaurar dados</string>
@@ -818,9 +834,9 @@
     <string name="task_log_item_busy">%1$s foi ignorado porque está sendo usado por outra operação.</string>
     <string name="task_log_item_unknown">Não foi possível verificar o estado final de %1$s.</string>
 
-    <string name="setting_requires_root_or_shizuku">Inativo no modo atual. Requer Root ou Shizuku.</string>
-    <string name="clear_all_caches_unsupported_dhizuku">O Dhizuku não pode limpar caches. O processo do proprietário do dispositivo não tem a permissão necessária do Android, e a API de proprietário do dispositivo não oferece uma alternativa. Mude para Root ou Shizuku.</string>
-    <string name="force_stop_unsupported_dhizuku">O Dhizuku não pode forçar a parada de aplicativos. Mude para Root ou Shizuku.</string>
+    <string name="setting_requires_root_or_shizuku">Inativo no modo atual. Requer Wanda, Root ou Shizuku.</string>
+    <string name="clear_all_caches_unsupported_dhizuku">O Dhizuku não pode limpar caches. O processo do proprietário do dispositivo não tem a permissão necessária do Android, e a API de proprietário do dispositivo não oferece uma alternativa. Mude para Wanda, Root ou Shizuku.</string>
+    <string name="force_stop_unsupported_dhizuku">O Dhizuku não pode forçar a parada de aplicativos. Mude para Wanda, Root ou Shizuku.</string>
     <string name="dhizuku_clear_data_failed">Não foi possível limpar os dados deste aplicativo com o Dhizuku.</string>
     <string name="dhizuku_uninstall_failed">Não foi possível desinstalar este aplicativo com o Dhizuku.</string>
     <string name="profile_assignment_also_freezer">Adicionar também ao Congelador</string>
@@ -898,4 +914,54 @@
     <string name="navigation_dp">%1$d dp</string>
     <string name="combined_app_lists">Listas de apps combinadas</string>
     <string name="combined_app_lists_desc">Permitir selecionar Usuário e Sistema ao mesmo tempo em Apps e Congelador</string>
+    <string name="freezer_current_user">Usuário atual</string>
+    <string name="freezer_secondary_user">Usuário secundário</string>
+    <string name="freezer_work_profile">Perfil de trabalho</string>
+    <string name="freezer_user_number">Usuário %1$d</string>
+    <string name="freezer_user_confirmation">Aplicar esta ação a %1$s em %2$s?</string>
+    <string name="freezer_user_unavailable">O usuário selecionado não está disponível. Voltamos ao usuário atual.</string>
+    <string name="freezer_user_action_failed">O Congelador não conseguiu concluir a ação para este usuário.</string>
+    <string name="show_app_fingerprints">Mostrar impressões digitais dos apps</string>
+    <string name="show_app_fingerprints_desc">Mostrar a impressão digital SHA-256 do APK base separadamente da versão.</string>
+    <string name="install_allow_test_only">Permitir APK de teste</string>
+    <string name="install_test_only_route">Este APK é destinado a testes. Selecione Root, Shizuku ou Wanda para instalá-lo.</string>
+    <string name="install_missing_base">APK base ausente</string>
+    <string name="install_version_apk_count">%1$s · APK × %2$d</string>
+    <string name="install_conflicting_files">Estes APKs não formam um conjunto de instalação assinado compatível.</string>
+    <string name="install_method_field">Instalar com</string>
+    <string name="install_preferred_source">Instalador preferido</string>
+    <string name="install_preferred_source_desc">Usado em instalações com Root, Shizuku ou Wanda. Se o instalador escolhido não estiver disponível ou for rejeitado, o Thor será usado.</string>
+    <string name="install_advanced_options">Opções avançadas</string>
+    <string name="install_target_field">Instalar para</string>
+    <string name="install_reason_field">Motivo da instalação</string>
+    <string name="install_attribution_field">Atribuição do instalador</string>
+    <string name="install_android_default">Padrão do Android</string>
+    <string name="install_device_restore">Restauração do dispositivo</string>
+    <string name="install_saved_preference">Usar padrão</string>
+    <string name="install_profile_hint">Só aparecem perfis disponíveis. Os arquivos com dados de jogos são instalados para o usuário atual.</string>
+    <string name="install_target_lost">O perfil selecionado está indisponível para este APK. Confira o destino.</string>
+    <string name="install_readback_failed">O Android informou sucesso, mas o Thor não conseguiu verificar a versão do pacote no perfil selecionado.</string>
+    <string name="auto_reinstall_target_label">Instalador preservado</string>
+    <string name="auto_reinstall_target_title">Instalador da reinstalação automática</string>
+    <string name="auto_reinstall_target_desc">Escolha qual instalador a reinstalação automática preserva. A Google Play Store atualiza a atribuição diretamente com Root ou Shizuku; outras lojas reinstalam os aplicativos atualizados em segundo plano.</string>
+    <string name="auto_reinstall_play_store">Google Play Store</string>
+    <string name="launch_recovery_state_enabled_and_unsuspended">Não foi possível iniciar %1$s, mesmo após o Thor tê-lo reativado e removido a suspensão. Restaurar o estado anterior de desativado e suspenso?</string>
+    <string name="launch_recovery_state_enabled">Não foi possível iniciar %1$s, mesmo após o Thor tê-lo ativado. Congelar novamente?</string>
+    <string name="launch_recovery_state_unsuspended">Não foi possível iniciar %1$s, mesmo após o Thor ter removido a suspensão. Suspender novamente?</string>
+    <string name="launch_recovery_restore_action">Restaurar restrição</string>
+    <string name="launch_recovery_keep_active">Manter ativado</string>
+    <string name="launch_recovery_target_changed">%1$s mudou ou foi removido após iniciar, portanto o Thor o manteve intacto.</string>
+    <string name="suspend_system_app_title">Suspender aplicativo do sistema?</string>
+    <string name="suspend_system_app_desc">Suspender um aplicativo do sistema restringe sua atividade em segundo plano e impede sua inicialização. Continuar?</string>
+    <string name="suspend_blocked">Suspensão bloqueada</string>
+    <string name="suspend_expert_warning">Aviso: Suspensão para especialistas</string>
+    <string name="uad_load_failed_suspend_desc">Falha ao carregar os metadados de segurança UAD. A suspensão de aplicativos do sistema está bloqueada para evitar falhas em serviços críticos.</string>
+    <string name="suspend_unsafe_desc">Este aplicativo do sistema é classificado como UNSAFE. Suspendê-lo pode quebrar funções críticas do dispositivo, portanto a suspensão está bloqueada.</string>
+    <string name="suspend_expert_desc">Este aplicativo do sistema é classificado como EXPERT. Suspendê-lo pode afetar recursos importantes. Tem certeza de que deseja continuar?</string>
+    <string name="suspend_anyway">Suspender mesmo assim</string>
+    <string name="install_action_reinstall">Reinstalar</string>
+    <string name="install_word_reinstall">reinstalar</string>
+    <string name="install_reinstall_warning">Esta versão exata já está instalada. Continuar irá reinstalá-la.</string>
+    <string name="installed_via_mode">Instalado via %1$s</string>
+    <string name="install_recorded_installer">Instalador registrado: %1$s</string>
 </resources>

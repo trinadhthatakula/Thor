@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.domain.repository
 
+import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.FreezerMode
 import com.valhalla.thor.domain.model.PrivilegeSweepOperation
 import com.valhalla.thor.domain.model.PrivilegeSweepSource
@@ -67,6 +68,8 @@ data class NewPrivilegeSweepSnapshot(
     val targets: List<String>,
     val sourceAssociations: Set<String> = setOf(source.name),
     val addToFreezer: Boolean = false,
+    val targetUserSerial: Int? = null,
+    val targetUserName: String? = null,
 ) {
     @Suppress("DEPRECATION")
     val executionId: UUID
@@ -132,7 +135,21 @@ data class StoredPrivilegeSweep(
     val claimToken: String? = null,
     val claimLeaseExpiresAtEpochMs: Long? = null,
     val addToFreezer: Boolean = false,
+    val targetUserSerial: Int? = null,
+    val targetUserName: String? = null,
 )
+
+internal fun StoredPrivilegeSweep.canRunWith(mode: PrivilegeMode): Boolean = when (mode) {
+    PrivilegeMode.NONE -> false
+    PrivilegeMode.DHIZUKU -> targetUserSerial == null
+    PrivilegeMode.WANDA -> when (operation) {
+        PrivilegeSweepOperation.FREEZE, PrivilegeSweepOperation.UNFREEZE,
+        PrivilegeSweepOperation.SUSPEND, PrivilegeSweepOperation.UNSUSPEND -> true
+        PrivilegeSweepOperation.REINSTALL -> targetUserSerial == null
+        PrivilegeSweepOperation.CLEAR_CACHE -> false
+    }
+    PrivilegeMode.ROOT, PrivilegeMode.SHIZUKU -> true
+}
 
 data class ClaimedPrivilegeSweepRequest(
     val requestId: UUID,

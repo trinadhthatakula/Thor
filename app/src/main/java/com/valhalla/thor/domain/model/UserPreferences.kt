@@ -10,6 +10,7 @@ data class UserPreferences(
     val userAppFilter: AppFilterPreferences = AppFilterPreferences(),
     val systemAppFilter: AppFilterPreferences = AppFilterPreferences(),
     val combinedAppListsEnabled: Boolean = false,
+    val showAppFingerprints: Boolean = true,
     val combinedAppFilter: AppFilterPreferences = AppFilterPreferences(),
 
     // Navigation — the tab Thor opens on at launch
@@ -46,6 +47,7 @@ data class UserPreferences(
     val language: String? = null, // null means System Default
 
     // Auto Freeze
+    val bulkFreezerBothAppTypes: Boolean = false,
     val autoFreezeEnabled: Boolean = false,
 
     // Freezer action mode: FREEZE = pm disable, SUSPEND = pm suspend
@@ -85,6 +87,8 @@ data class UserPreferences(
 
     // Auto Reinstall Config
     val autoReinstallEnabled: Boolean = false,
+    val autoReinstallInstallerPackage: String? = null,
+    val preferredInstallerPackage: String? = null,
 
     /**
      * Whether a privileged install hands the package every runtime permission it declares, without

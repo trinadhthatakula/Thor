@@ -54,7 +54,7 @@ sealed interface BackupFinish {
      */
     val workerRan: Boolean
 
-    data object Succeeded : BackupFinish {
+    data class Succeeded(val warnings: List<String> = emptyList()) : BackupFinish {
         // SUCCEEDED is `Result.success()`, which only `doWork` returns.
         override val workerRan: Boolean get() = true
     }
@@ -488,8 +488,10 @@ class AppBackupViewModel(
                     }
 
                     is ThorJobStatus.Succeeded -> {
-                        _uiState.update { it.copy(canOfferSupport = newlyStarted || seenLive) }
-                        finish(BackupFinish.Succeeded)
+                        _uiState.update {
+                            it.copy(canOfferSupport = (newlyStarted || seenLive) && status.warnings.isEmpty())
+                        }
+                        finish(BackupFinish.Succeeded(status.warnings))
                     }
                     // `workerRan = true` unconditionally rather than from `seenRunning`: every FAILED
                     // Thor produces is `doWork` returning `Result.failure()`, and a watcher that

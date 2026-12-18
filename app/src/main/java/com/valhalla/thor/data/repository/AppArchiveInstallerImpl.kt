@@ -102,6 +102,7 @@ class AppArchiveInstallerImpl(
             PrivilegeMode.ROOT -> InstallMode.ROOT
             PrivilegeMode.SHIZUKU -> InstallMode.SHIZUKU
             PrivilegeMode.DHIZUKU -> InstallMode.DHIZUKU
+            PrivilegeMode.WANDA -> InstallMode.WANDA
             PrivilegeMode.NONE -> null
         }
 

@@ -1,6 +1,6 @@
 <resources>
-    <string name="fix_store_requires_privilege">修复商店需要 Root 或 Shizuku。未更改任何应用。</string>
-    <string name="fix_store_unsupported_dhizuku">修复商店需要 Root 或 Shizuku。Android 不允许 Dhizuku 将 Google Play 设为应用的安装来源。未更改任何应用。</string>
+    <string name="fix_store_requires_privilege">修复商店需要 Wanda、Root 或 Shizuku。未更改任何应用。</string>
+    <string name="fix_store_unsupported_dhizuku">修复商店需要 Wanda、Root 或 Shizuku。Android 不允许 Dhizuku 将 Google Play 设为应用的安装来源。未更改任何应用。</string>
     <!-- Navigation -->
     <string name="home">主页</string>
     <string name="home_desc">主页</string>
@@ -210,7 +210,7 @@
     <string name="action_permissions">权限管理</string>
     <string name="permissions_search">搜索权限&#8230;</string>
     <string name="permissions_read_only_title">只读模式</string>
-    <string name="permissions_read_only_desc">切换权限需要高级访问权限（Root、Shizuku 或 Dhizuku）。您当前正在以只读模式查看权限。</string>
+    <string name="permissions_read_only_desc">切换权限需要高级访问权限（Wanda、Root、Shizuku 或 Dhizuku）。您当前正在以只读模式查看权限。</string>
     <string name="permissions_sensitive_category">敏感和运行时</string>
     <string name="permissions_normal_category">标准和普通</string>
     <string name="permissions_signature_category">系统和签名</string>
@@ -227,7 +227,7 @@
     <plurals name="tile_unfreeze_subtitle_format">
         <item quantity="other">%1$d 个应用 · 点击解冻</item>
     </plurals>
-    <string name="tile_grant_privilege_toast">请先授予 Root / Shizuku / Dhizuku 权限</string>
+    <string name="tile_grant_privilege_toast">请先授予 Wanda / Root / Shizuku / Dhizuku 权限</string>
     <string name="tile_no_apps_toast">应用冻结中无应用</string>
     <string name="tile_checking">正在检查…</string>
     <string name="tile_freezing">正在冻结…</string>
@@ -240,7 +240,7 @@
     <string name="unfreeze_all_apps">解冻冻结列表中的全部应用</string>
     <string name="auto_freeze">自动冻结</string>
     <string name="auto_freeze_desc">屏幕锁定后自动冻结应用</string>
-    <string name="privilege_required_warning">需要权限（Root、Shizuku 或 Dhizuku）</string>
+    <string name="privilege_required_warning">需要权限（Wanda、Root、Shizuku 或 Dhizuku）</string>
     <string name="unfreeze_all_confirmation_title">解冻冻结列表中的应用？</string>
     <string name="unfreeze_all_confirmation_desc">这将解冻冻结列表中的应用，不包括仅通过配置管理的应用。</string>
     <plurals name="bulk_freeze_confirm_desc">
@@ -335,6 +335,7 @@
     <string name="info_obb_none">无游戏数据</string>
     <string name="info_obb_unknown">暂时无法检查</string>
     <string name="info_shared_data_dir">共享数据目录</string>
+    <string name="info_base_apk_sha256">基础 APK 的 SHA-256</string>
     <string name="info_signature_sha256">SHA-256 签名指纹</string>
     <string name="info_bloat_description">被标记的原因</string>
     <string name="no_permissions_found">未找到权限</string>
@@ -365,7 +366,7 @@
     <string name="legacy_install_confirm_title">允许安装旧版应用吗？</string>
     <string name="legacy_install_confirm_message">%1$s（%2$s）的目标 SDK 为 %3$d，低于 SDK %4$d 的安装最低要求。绕过此安全限制可能会使你的设备和数据面临风险。旧版应用可能会根据其旧版权限模型在安装时获得权限。仅当你信任此 APK 时才继续。此设置仅适用于本次安装；签名、设备兼容性及其他 Android 检查仍然适用。</string>
     <string name="legacy_install_allow_once">仅此次安装</string>
-    <string name="legacy_install_unsupported">安装旧版应用需要 Android 14 或更高版本，以及 Root 或 Shizuku。普通、Dhizuku 和外部模式无法应用此覆盖设置。</string>
+    <string name="legacy_install_unsupported">安装旧版应用需要 Android 14 或更高版本，以及 Root、Wanda 或 Shizuku。普通、Dhizuku 和外部模式无法应用此覆盖设置。</string>
     <string name="install_downgrade_warning">这将降级该应用。</string>
     <string name="install_downgrade_code_explainer">版本号 %1$s 低于已安装的 %2$s。Android 按版本号（versionCode）而非版本名称排序更新，因此应用看起来较新仍可能是降级。</string>
     <string name="install_update_warning">这将更新现有应用。</string>
@@ -430,7 +431,7 @@
     <string name="error_unsafe_skipped">已跳过：系统应用不安全 / 安全检查失败</string>
     <string name="error_self_skipped">已跳过：Thor 无法对自身执行此操作</string>
     <string name="error_parse_package">解析包失败。</string>
-    <string name="error_downgrade_privilege">降级仅支持特权访问（Root、Shizuku 或 Dhizuku）。</string>
+    <string name="error_downgrade_privilege">降级仅支持特权访问（Root、Wanda、Shizuku 或 Dhizuku）。</string>
 
     <!-- Support Developer -->
     <string name="support_thor">支持 Thor</string>
@@ -500,9 +501,9 @@
     <string name="freeze_system_app_disable_refused">无法冻结 %1$s。本设备拒绝停用它，因此 Thor 未对该应用做任何改动——改为移除它可能会让你退出它所管理的账号。</string>
     <string name="freeze_system_app_disable_failed">无法冻结 %1$s。本设备并未拒绝该请求，所以这更可能是 Thor 的缺陷，而不是系统限制。该应用仍保持安装且未做改动——请反馈此问题。</string>
     <string name="auto_reinstall">自动重新安装应用</string>
-    <string name="auto_reinstall_desc">自动保留 Google Play 商店作为主安装程序，以启用后台更新</string>
+    <string name="auto_reinstall_desc">自动保留所选安装程序作为主安装程序（默认为 Google Play 商店），以启用后台更新</string>
     <string name="grant_all_permissions">安装时授予全部权限</string>
-    <string name="grant_all_permissions_desc">通过 Root 或 Shizuku 安装时授予应用请求的运行时权限。默认关闭，可为单次安装更改此选项。更新会保留已授予的权限。</string>
+    <string name="grant_all_permissions_desc">通过 Root、Wanda 或 Shizuku 安装时授予应用请求的运行时权限。默认关闭，可为单次安装更改此选项。更新会保留已授予的权限。</string>
     <string name="grant_all_permissions_install">授予其请求的全部权限</string>
     <string name="legacy_extension_title">检测到旧版扩展</string>
     <string name="legacy_extension_desc">已安装旧版 Stormbringer 扩展（拼写错误为 \"Strombringer\"）。请将其卸载以避免冲突，并安装更新的 Stormbringer 扩展。</string>
@@ -573,6 +574,19 @@
     <string name="disable_shortcuts">停用快捷方式</string>
     <string name="disable_shortcuts_desc">停用冻结室快捷方式，包括已固定到主屏幕的快捷方式</string>
     <string name="shortcuts_disabled_message">Thor 中的快捷方式已停用</string>
+    <string name="profile_icon">配置图标</string>
+    <string name="profile_update_shortcut">更新快捷方式</string>
+    <string name="profile_update_icon_hint">这将更新现有快捷方式和配置的图标。</string>
+    <string name="profile_pin_icon_hint">添加快捷方式时，此图标也会保存到配置中。</string>
+    <string name="profile_icon_games">游戏</string>
+    <string name="profile_icon_office">办公</string>
+    <string name="profile_icon_entertainment">娱乐</string>
+    <string name="profile_icon_kids">儿童</string>
+    <string name="profile_icon_social">社交</string>
+    <string name="profile_icon_communication">通信</string>
+    <string name="profile_icon_music">音乐</string>
+    <string name="shortcut_freeze_profile">冻结%1$s</string>
+    <string name="profile_no_apps_to_freeze">此配置中没有可冻结的应用</string>
     <string name="add_to_home_screen">添加到主屏幕</string>
     <string name="freeze_all_apps">冻结列表中的全部应用</string>
     <string name="shortcuts">快捷方式</string>
@@ -670,8 +684,8 @@
     <string name="export_list_share">分享列表</string>
     <string name="export_list_empty">此列表中没有可导出的应用</string>
     <string name="export_list_failed">无法保存列表</string>
-    <string name="clear_all_caches_requires_usage_access">没有“使用情况访问权限”，Shizuku 无法清除所有应用的缓存。必须告诉 Android 需要释放多少字节，而只有该权限才能测量缓存的大小。请在系统设置中授予 Thor 使用情况访问权限后重试。</string>
-    <string name="clear_all_caches_unsupported_dhizuku">Dhizuku 无法清除缓存。其设备所有者进程没有 Android 清除缓存所需的权限，设备所有者 API 也没有对应接口。请切换到 Root 或 Shizuku 模式。</string>
+    <string name="clear_all_caches_requires_usage_access">请在设置中授予 Thor 使用情况访问权限，以便测量 Android 应清理的缓存大小。</string>
+    <string name="clear_all_caches_unsupported_dhizuku">Dhizuku 无法清除缓存。其设备所有者进程没有 Android 清除缓存所需的权限，设备所有者 API 也没有对应接口。请切换到 Wanda、Root 或 Shizuku 模式。</string>
 
     <!-- 分类式设置页面 — 参见 values/strings_settings.xml -->
     <string name="settings_category_appearance">外观</string>
@@ -701,7 +715,9 @@
     <string name="settings_summary_restore_interrupted">有一次恢复未完成</string>
     <string name="settings_summary_backup">恢复存档，或更改密码短语</string>
     <string name="settings_summary_unprivileged">需要 Root、Shizuku 或 Dhizuku</string>
-    <string name="settings_summary_customization">字体、导航和操作布局</string>
+    <string name="bulk_freezer_both_app_types">批量操作包含两类应用</string>
+    <string name="bulk_freezer_both_app_types_desc">同时冻结或解冻监控列表中的用户应用和系统应用。搜索仍可缩小操作范围。</string>
+    <string name="settings_summary_customization">导航和操作布局</string>
 
     <string name="settings_category_customization">自定义</string>
     <string name="customization_fonts">字体</string>
@@ -942,8 +958,8 @@
     <string name="task_log_item_busy">已跳过 %1$s，因为另一个操作正在使用它。</string>
     <string name="task_log_item_unknown">无法验证 %1$s 的最终状态。</string>
 
-    <string name="setting_requires_root_or_shizuku">当前模式下不可用。需要 Root 或 Shizuku。</string>
-    <string name="force_stop_unsupported_dhizuku">Dhizuku 无法强行停止应用。请切换到 Root 或 Shizuku。</string>
+    <string name="setting_requires_root_or_shizuku">当前模式下不可用。需要 Wanda、Root 或 Shizuku。</string>
+    <string name="force_stop_unsupported_dhizuku">Dhizuku 无法强行停止应用。请切换到 Wanda、Root 或 Shizuku。</string>
     <string name="dhizuku_clear_data_failed">无法通过 Dhizuku 清除此应用的数据。</string>
     <string name="dhizuku_uninstall_failed">无法通过 Dhizuku 卸载此应用。</string>
     <string name="profile_assignment_also_freezer">同时添加到冻结列表</string>
@@ -1013,4 +1029,54 @@
     <string name="navigation_dp">%1$d dp</string>
     <string name="combined_app_lists">合并应用列表</string>
     <string name="combined_app_lists_desc">允许在应用和冻结器中同时选择用户应用和系统应用</string>
+    <string name="freezer_current_user">当前用户</string>
+    <string name="freezer_secondary_user">次要用户</string>
+    <string name="freezer_work_profile">工作资料</string>
+    <string name="freezer_user_number">用户 %1$d</string>
+    <string name="freezer_user_confirmation">要对 %2$s 中的 %1$s 执行此操作吗？</string>
+    <string name="freezer_user_unavailable">所选用户不可用，已返回当前用户。</string>
+    <string name="freezer_user_action_failed">冻结器未能为此用户完成操作。</string>
+    <string name="show_app_fingerprints">显示应用指纹</string>
+    <string name="show_app_fingerprints_desc">将基础 APK 的 SHA-256 指纹与版本分开显示。</string>
+    <string name="install_allow_test_only">允许安装仅供测试的 APK</string>
+    <string name="install_test_only_route">此 APK 仅供测试。请选择 Root、Shizuku 或 Wanda 进行安装。</string>
+    <string name="install_missing_base">缺少基础 APK</string>
+    <string name="install_version_apk_count">%1$s · APK × %2$d</string>
+    <string name="install_conflicting_files">这些 APK 无法组成匹配的已签名安装包。</string>
+    <string name="install_method_field">安装方式</string>
+    <string name="install_preferred_source">首选安装程序</string>
+    <string name="install_preferred_source_desc">用于 Root、Shizuku 或 Wanda 安装。如果所选安装程序不可用或被拒绝，将使用 Thor。</string>
+    <string name="install_advanced_options">高级选项</string>
+    <string name="install_target_field">安装到</string>
+    <string name="install_reason_field">安装原因</string>
+    <string name="install_attribution_field">安装来源归属</string>
+    <string name="install_android_default">Android 默认设置</string>
+    <string name="install_device_restore">设备恢复</string>
+    <string name="install_saved_preference">使用默认值</string>
+    <string name="install_profile_hint">仅显示可用的个人资料。含有游戏数据的压缩包只能为当前用户安装。</string>
+    <string name="install_target_lost">所选个人资料不适用于此 APK。请重新检查安装目标。</string>
+    <string name="install_readback_failed">Android 报告安装成功，但 Thor 无法验证所选个人资料中的软件包版本。</string>
+    <string name="auto_reinstall_target_label">保留的安装程序</string>
+    <string name="auto_reinstall_target_title">自动重新安装的目标安装程序</string>
+    <string name="auto_reinstall_target_desc">选择“自动重新安装应用”保留的安装程序。Google Play 商店在 Root 或 Shizuku 下直接更新来源记录；其他商店会在后台重新安装已更新的应用。</string>
+    <string name="auto_reinstall_play_store">Google Play 商店</string>
+    <string name="launch_recovery_state_enabled_and_unsuspended">尽管 Thor 已启用并取消暂停 %1$s，仍无法启动。是否恢复之前的停用与暂停状态？</string>
+    <string name="launch_recovery_state_enabled">尽管 Thor 已启用 %1$s，仍无法启动。是否重新冻结？</string>
+    <string name="launch_recovery_state_unsuspended">尽管 Thor 已取消暂停 %1$s，仍无法启动。是否重新暂停？</string>
+    <string name="launch_recovery_restore_action">恢复限制</string>
+    <string name="launch_recovery_keep_active">保持启用</string>
+    <string name="launch_recovery_target_changed">启动后 %1$s 已被更改或移除，Thor 未作修改。</string>
+    <string name="suspend_system_app_title">暂停系统应用？</string>
+    <string name="suspend_system_app_desc">暂停系统应用会限制其后台活动并阻止启动。是否继续？</string>
+    <string name="suspend_blocked">已阻止暂停</string>
+    <string name="suspend_expert_warning">警告：专家级暂停</string>
+    <string name="uad_load_failed_suspend_desc">无法加载 UAD 安全元数据。为防止干扰关键设备服务，已阻止暂停系统应用。</string>
+    <string name="suspend_unsafe_desc">此系统应用被标记为 UNSAFE。暂停它可能破坏设备关键功能，因此已被阻止。</string>
+    <string name="suspend_expert_desc">此系统应用被标记为 EXPERT。暂停它可能影响重要功能。确定要继续吗？</string>
+    <string name="suspend_anyway">仍然暂停</string>
+    <string name="install_action_reinstall">重新安装</string>
+    <string name="install_word_reinstall">重新安装</string>
+    <string name="install_reinstall_warning">此完全相同的版本已安装。继续将重新安装该应用。</string>
+    <string name="installed_via_mode">通过 %1$s 安装</string>
+    <string name="install_recorded_installer">记录的安装程序：%1$s</string>
 </resources>

@@ -17,6 +17,7 @@ class ForceStopCapabilityTest {
         assertFalse(canForceStopApps(state))
         assertTrue(canForceStopApps(state.copy(active = PrivilegeMode.ROOT)))
         assertTrue(canForceStopApps(state.copy(active = PrivilegeMode.SHIZUKU)))
+        assertTrue(canForceStopApps(state.copy(active = PrivilegeMode.WANDA, wanda = true)))
         assertFalse(canForceStopApps(state.copy(active = PrivilegeMode.NONE)))
     }
 

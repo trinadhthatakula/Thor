@@ -87,6 +87,8 @@ internal class DataTaskStore(
                 source = StoredRestoreSource.AwaitingTransientGrant,
                 mutationBreadcrumb = null,
                 deterministicStagingIdentity = taskId.stagingIdentity(),
+                confirmedBundleSha256 = request.confirmedBundleSha256,
+                confirmedObbCount = request.confirmedObbCount,
             ),
             items = listOf(request.packageName.toItem(taskId, displayLabel = null)),
             createdAtEpochMs = nowMs,

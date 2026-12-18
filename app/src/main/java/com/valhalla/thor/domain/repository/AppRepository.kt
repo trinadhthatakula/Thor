@@ -8,6 +8,13 @@ import com.valhalla.thor.domain.model.ComponentSnapshot
 import com.valhalla.thor.domain.model.DetailedAppInfo
 import kotlinx.coroutines.flow.Flow
 
+/** Outcome of querying live package state that distinguishes confirmed absence from failure. */
+sealed interface AppDetailsLookup {
+    data class Found(val app: AppInfo) : AppDetailsLookup
+    data object NotFound : AppDetailsLookup
+    data class Failed(val error: Throwable) : AppDetailsLookup
+}
+
 interface AppRepository {
     /**
      * Fetches all installed applications.
@@ -22,6 +29,16 @@ interface AppRepository {
      * so we don't slow down the main list.
      */
     suspend fun getAppDetails(packageName: String): AppInfo?
+
+    /**
+     * Queries live package state plus UAD metadata, distinguishing confirmed package absence
+     * ([AppDetailsLookup.NotFound]) from unexpected lookup failures ([AppDetailsLookup.Failed]).
+     */
+    suspend fun lookupAppDetails(packageName: String): AppDetailsLookup =
+        when (val app = getAppDetails(packageName)) {
+            null -> AppDetailsLookup.NotFound
+            else -> AppDetailsLookup.Found(app)
+        }
 
     /**
      * Fetches heavy details (activities, permissions, services, etc.) dynamically.

@@ -11,9 +11,20 @@ export const SITE = {
   origin: 'https://thor.trinadhthatakula.com',
   name: 'Thor',
   /** Used as the default <title> suffix and in the OG card. */
-  tagline: 'Turn off the apps your phone will not let you uninstall.',
+  tagline: 'Open-source Android app manager and freezer.',
   repo: 'https://github.com/trinadhthatakula/Thor',
 } as const
+
+/** Acquisition links use Play's encoded install referrer. Identity links keep the canonical store URL. */
+export function playListingReferral(campaign: 'download' | 'faq'): string {
+  const listing = new URL('https://play.google.com/store/apps/details?id=com.valhalla.thor')
+  listing.searchParams.set('referrer', new URLSearchParams({
+    utm_source: 'thor_website',
+    utm_medium: 'referral',
+    utm_campaign: campaign,
+  }).toString())
+  return listing.href
+}
 
 export interface NavLink {
   href: string
@@ -34,6 +45,9 @@ export const ROUTES: NavLink[] = [
   { href: '/features', label: 'Features' },
   { href: '/download', label: 'Download' },
   { href: '/faq', label: 'FAQ' },
+  { href: '/guides/freeze-android-apps', label: 'Freezer guide', footerOnly: true },
+  { href: '/guides/root-shizuku-dhizuku', label: 'Access modes', footerOnly: true },
+  { href: '/guides/android-app-backup', label: 'Backup and restore', footerOnly: true },
   { href: '/privacy', label: 'Privacy', footerOnly: true },
   { href: '/terms', label: 'Terms of Service', footerOnly: true },
   { href: '/extensions-policy', label: 'Extensions policy', footerOnly: true },

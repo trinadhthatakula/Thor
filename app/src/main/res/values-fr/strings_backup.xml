@@ -87,7 +87,7 @@
       refuses an empty selection before it looks at the installer, so an installer-only archive is a
       file Thor can write and can never read back. The sheet used to offer exactly that.
     -->
-    <string name="backup_nothing_selected">Choisissez au moins un élément à sauvegarder. L\'installateur seul ne peut pas être restauré.</string>
+    <string name="backup_nothing_selected">Choisissez au moins un élément à sauvegarder.</string>
     <string name="backup_done">Sauvegarde enregistrée.</string>
     <string name="backup_failed">Échec de la sauvegarde : %1$s</string>
     <string name="backup_failed_unknown">elle s\'est arrêtée sans dire pourquoi</string>
@@ -131,11 +131,9 @@
     <string name="restore_pick_prompt">Choisissez un fichier de sauvegarde Thor (.thorbak) pour voir ce qu\'il contient.</string>
     <string name="restore_pick_file">Choisir un fichier</string>
     <string name="restore_pick_another">Choisir un autre fichier</string>
-    <!--
-      PluralsCandidate fires on the %2$d. It is a version code — an identifier the app displays
-      alongside the version name — so there is no quantity to agree with and no plural form to pick.
-    -->
-    <string name="restore_archive_version">Version %1$s (%2$d)</string>
+    <string name="restore_archive_version_name">Version %1$s</string>
+    <!-- The numeric placeholder is a version code, so it has no plural form. -->
+    <string name="restore_archive_version_code">(%1$d)</string>
     <string name="restore_archive_created">Sauvegardée le %1$s</string>
     <string name="restore_will_install_first">Cette application n\'est pas installée. Thor l\'installera d\'abord depuis la sauvegarde.</string>
     <plurals name="restore_include_obb">
@@ -225,6 +223,7 @@
     -->
     <string name="restore_cancelled_after_start">Cette restauration a été annulée alors qu\'elle avait déjà commencé.</string>
     <string name="restore_interrupted">La restauration de %1$s ne s\'est pas terminée. Les données de cette application peuvent être incomplètes — la solution est de la restaurer de nouveau.</string>
+    <string name="restore_interrupted_install_only">L\'installation de %1$s ne s\'est pas terminée. Le paquet a peut-être tout de même été installé — vérifiez l\'application avant de réessayer.</string>
     <string name="restore_interrupted_dismiss">Compris</string>
     <!--
       The outcome card's dismiss, split out from restore_interrupted_dismiss above. That one belongs to
@@ -288,7 +287,7 @@
       string renders one number and only ever that number, and no plural form can vary. It is NOT
       kept on the grounds that "characters" is uncounted: lint names that noun and it is right to,
       and values-ar (on the translation list, where 8 takes a different form from 1 and 2) would
-      otherwise be a real problem. Do not lean on restore_archive_version's precedent here; that one
+      otherwise be a real problem. Do not lean on restore_archive_version_code's precedent here; that one
       is exempt because a version code is not a count at all, which is a different argument.
 
       If MIN_PASSPHRASE_LENGTH ever becomes user-configurable or varies by build, this reasoning
@@ -321,4 +320,24 @@
     <string name="backup_hub_badge_app_bundle">Pack appli</string>
     <string name="backup_hub_action_delete">Supprimer</string>
     <string name="backup_hub_action_share">Partager</string>
+    <string name="backup_hub_badge_installer_only">Installateur uniquement</string>
+    <string name="restore_installer_only_absent">Cette application n\'est pas installée et cette archive contient uniquement un paquet APK (aucune donnée sauvegardée). Continuer installera l\'application.</string>
+    <plurals name="restore_installer_only_absent_with_obb">
+        <item quantity="one">Cette application n\'est pas installée et cette archive contient un paquet APK et %1$d fichier de données de jeu (OBB) (aucune donnée privée sauvegardée). Continuer installera l\'application et placera ses données de jeu.</item>
+        <item quantity="other">Cette application n\'est pas installée et cette archive contient un paquet APK et %1$d fichiers de données de jeu (OBB) (aucune donnée privée sauvegardée). Continuer installera l\'application et placera ses données de jeu.</item>
+    </plurals>
+    <string name="restore_installer_only_present">Cette archive contient uniquement un paquet APK — aucune donnée n\'a été sauvegardée. Continuer installera l\'APK inclus sans toucher aux données existantes.</string>
+    <string name="restore_installer_only_notice">Cette archive contient uniquement un paquet APK sans aucune donnée d\'application sauvegardée.</string>
+    <plurals name="restore_installer_only_notice_with_obb">
+        <item quantity="one">Cette archive contient un paquet APK et %1$d fichier de données de jeu (OBB) sans aucune donnée privée sauvegardée.</item>
+        <item quantity="other">Cette archive contient un paquet APK et %1$d fichiers de données de jeu (OBB) sans aucune donnée privée sauvegardée.</item>
+    </plurals>
+    <plurals name="restore_installer_only_present_with_obb">
+        <item quantity="one">Cette archive contient un paquet APK et %1$d fichier de données de jeu (OBB) — aucune donnée privée n\'a été sauvegardée. Continuer installera l\'APK et placera ses données de jeu sans toucher aux données privées.</item>
+        <item quantity="other">Cette archive contient un paquet APK et %1$d fichiers de données de jeu (OBB) — aucune donnée privée n\'a été sauvegardée. Continuer installera l\'APK et placera ses données de jeu sans toucher aux données privées.</item>
+    </plurals>
+    <string name="restore_confirm_install_only">Je comprends que cela installe l\'APK inclus dans cette archive.</string>
+    <string name="restore_confirm_install_only_with_obb">Je comprends que cela installe l\'APK inclus et place ses données de jeu (OBB), en remplaçant les fichiers OBB existants.</string>
+    <string name="backup_done_warnings">Enregistrée avec des avertissements :</string>
+    <string name="restore_unlocked_manual">Phrase secrète vérifiée.</string>
 </resources>

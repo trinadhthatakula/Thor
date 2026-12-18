@@ -45,16 +45,17 @@ interface Props {
   title: string
   description: string
   /** Set on `/` so the title is the tagline rather than "Home — Thor". */
+  socialImage?: string
   bareTitle?: boolean
   /** Keeps /styleguide and /404 out of search results without a robots.txt entry per page. */
   noindex?: boolean
 }
 
-const { title, description, bareTitle = false, noindex = false } = Astro.props
+const { title, description, bareTitle = false, noindex = false, socialImage = "/og-image.png" } = Astro.props
 
 const pageTitle = bareTitle ? title : `${title} — ${SITE.name}`
 const url = canonical(Astro.url.pathname)
-const ogImage = new URL('/og-image.png', SITE.origin).href
+const ogImage = new URL(socialImage, SITE.origin).href
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -70,7 +71,9 @@ const jsonLd = {
     {
       '@type': 'SoftwareApplication',
       '@id': `${SITE.origin}/#software`,
-      name: 'Thor',
+      name: 'Thor App Manager',
+      alternateName: 'Thor',
+      identifier: 'com.valhalla.thor',
       operatingSystem: `${repoFacts.minSdkAndroidName}+`,
       applicationCategory: 'UtilitiesApplication',
       offers: {
@@ -89,6 +92,7 @@ const jsonLd = {
         'Debloat system apps with Universal Android Debloater guidance',
         'Uninstall system apps for the current Android user',
         'Install APK, APKM, APKS and XAPK bundles',
+        'Back up and restore encrypted archives with root for private app data',
       ],
       downloadUrl: 'https://github.com/trinadhthatakula/Thor/releases/latest',
       license: 'https://www.gnu.org/licenses/gpl-3.0.html',

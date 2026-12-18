@@ -7,7 +7,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
@@ -41,6 +40,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import com.valhalla.thor.presentation.settings.VisionTab
 import com.valhalla.thor.R
 import com.valhalla.thor.domain.model.AppListType
 import com.valhalla.thor.domain.model.PrivilegeMode
@@ -54,14 +55,10 @@ import com.valhalla.asgard.components.ConnectedButtonGroupItem
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardHeader(
-    isRoot: Boolean,
-    isShizuku: Boolean,
-    isDhizuku: Boolean,
     activeMode: PrivilegeMode?,
     isPrivilegeReady: Boolean,
     selectedType: AppListType,
     onTypeChanged: (AppListType) -> Unit,
-    onPrivilegeChanged: (PrivilegeMode) -> Unit,
     onRestrictedStatusClick: () -> Unit,
     onNavigateToQueue: () -> Unit,
     modifier: Modifier = Modifier,
@@ -91,12 +88,8 @@ fun DashboardHeader(
         ) {
             // Work Mode Icon/Selector
             StatusIcon(
-                isRoot = isRoot,
-                isShizuku = isShizuku,
-                isDhizuku = isDhizuku,
                 activeMode = activeMode,
                 isReady = isPrivilegeReady,
-                onModeSelected = onPrivilegeChanged,
                 onClick = onRestrictedStatusClick
             )
 
@@ -257,21 +250,12 @@ private fun easterEggText(tapCount: Int, title: String): String = when {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun StatusIcon(
-    isRoot: Boolean,
-    isShizuku: Boolean,
-    isDhizuku: Boolean,
     activeMode: PrivilegeMode?,
     isReady: Boolean,
-    onModeSelected: (PrivilegeMode) -> Unit,
     onClick: () -> Unit
 ) {
-    val availableModes = buildList {
-        if (isRoot) add(PrivilegeMode.ROOT)
-        if (isShizuku) add(PrivilegeMode.SHIZUKU)
-        if (isDhizuku) add(PrivilegeMode.DHIZUKU)
-    }
-
     val (icon, color) = when (activeMode) {
+        PrivilegeMode.WANDA -> VisionTab.WADB.icon to Color.Unspecified
         PrivilegeMode.ROOT -> R.drawable.magisk_icon to MaterialTheme.colorScheme.primary
         PrivilegeMode.SHIZUKU -> R.drawable.shizuku to MaterialTheme.colorScheme.primary
         PrivilegeMode.DHIZUKU -> R.drawable.dhizuku to MaterialTheme.colorScheme.primary
@@ -289,19 +273,7 @@ private fun StatusIcon(
             .size(40.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            .combinedClickable(
-                onClick = {
-                    if (availableModes.size > 1) {
-                        // Cycle through available modes
-                        val currentIndex = availableModes.indexOf(activeMode)
-                        val nextIndex = (currentIndex + 1) % availableModes.size
-                        onModeSelected(availableModes[nextIndex])
-                    } else {
-                        onClick()
-                    }
-                },
-                onLongClick = { onClick() }
-            ),
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(

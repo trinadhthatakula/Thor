@@ -3,6 +3,8 @@
 
 package com.valhalla.thor.data.manager
 
+import com.valhalla.thor.domain.model.PrivilegeMode
+import com.valhalla.thor.data.wanda.WandaConnection
 import com.valhalla.thor.BuildConfig
 import com.valhalla.thor.domain.model.PrivilegeState
 import com.valhalla.thor.domain.model.RootAvailabilityState
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
@@ -62,6 +65,7 @@ class PrivilegeManager(
     @Named("io") private val ioDispatcher: CoroutineDispatcher,
     private val rootRefresh: RootRefreshController,
     private val rootLanes: RootLaneStatusSource,
+    wanda: WandaConnection,
 ) : PrivilegeStateProvider {
     private val scope = CoroutineScope(SupervisorJob() + defaultDispatcher)
 
@@ -99,7 +103,7 @@ class PrivilegeManager(
             // carries isReady = true, so the first one has to be latched; a collector-local flag
             // rather than re-reading _state, which would race a concurrent refresh() emission.
             var firstReadyLogged = false
-            combine(availabilityFlow(), preferenceRepository.userPreferences, rootRefresh.state) { avail, prefs, root ->
+            combine(availabilityFlow(), preferenceRepository.userPreferences, rootRefresh.state, wanda.state) { avail, prefs, root, wireless ->
                 Triple(
                     avail.generation,
                     avail.rootRevision,
@@ -107,13 +111,16 @@ class PrivilegeManager(
                         root = root.isConfirmedRoot,
                         shizuku = avail.shizuku,
                         dhizuku = avail.dhizuku,
+                        wanda = wireless.connected,
                         active = resolvePrivilegeMode(
                             prefs.preferredPrivilegeMode,
                             root,
                             avail.shizuku,
-                            avail.dhizuku
+                            avail.dhizuku,
+                            wireless.connected,
                         ),
-                        isReady = root.hasCompletedRefresh,
+                        isReady = avail.generation >= 0 && root.hasCompletedRefresh ||
+                            wireless.connected && prefs.preferredPrivilegeMode == PrivilegeMode.WANDA,
                         rootAvailability = root,
                     ),
                 )
@@ -204,6 +211,7 @@ class PrivilegeManager(
                 }
             }
             .flowOn(ioDispatcher)
+            .onStart { emit(Availability(generation = -1, root = false, rootRevision = -1, shizuku = false, dhizuku = false)) }
 
     private suspend fun safeProbe(block: suspend () -> Boolean): Boolean = try {
         block()

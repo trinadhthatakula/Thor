@@ -3,6 +3,17 @@
 
 package com.valhalla.thor.presentation.installer
 
+import com.trinadhthatakula.wadb.Wadb
+import com.valhalla.thor.presentation.settings.VisionSettingsScreen
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.valhalla.thor.presentation.settings.VisionTab
+import com.valhalla.thor.domain.repository.InstallerLabelResolver
+import com.valhalla.thor.presentation.utils.AppIconModel
+import com.valhalla.thor.presentation.utils.ApkFingerprint
+import com.valhalla.thor.presentation.utils.ApkVersionText
+import com.valhalla.thor.presentation.utils.apkVersionCode
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -22,11 +33,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -35,6 +50,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -46,6 +62,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -68,8 +85,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
@@ -77,6 +96,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,12 +111,15 @@ import com.valhalla.thor.domain.model.supportsInstallTimePermissionGrants
 import com.valhalla.thor.data.manager.PendingInstallIntent
 import com.valhalla.thor.domain.InstallState
 import com.valhalla.thor.util.UiText
+import com.valhalla.thor.domain.repository.supportsReviewedShellOptions
 import com.valhalla.thor.domain.repository.InstallMode
 import com.valhalla.thor.domain.model.minimumInstallTargetSdk
 import com.valhalla.thor.domain.model.requiresLowTargetSdkBypass
 import com.valhalla.thor.domain.model.supportsLowTargetSdkBypass
 import com.valhalla.thor.presentation.settings.SupportDeveloperHelper
 import com.valhalla.thor.presentation.settings.SupportPromptCoordinator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -182,6 +207,93 @@ internal fun LegacyInstallConfirmationDialog(
     )
 }
 
+@Composable
+internal fun InstallerVersions(state: InstallState.ReadyToInstall) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (state.isUpdate) {
+                InstallerVersion(
+                    label = stringResource(R.string.installed_label),
+                    version = state.oldVersion ?: "—",
+                    code = state.oldVersionCode,
+                    incoming = false,
+                )
+            }
+            InstallerVersion(
+                label = stringResource(if (state.isUpdate) R.string.new_version_label else R.string.version_prefix).trim(),
+                version = state.meta.version,
+                code = state.meta.versionCode,
+                incoming = true,
+            )
+        }
+        if (state.isUpdate) {
+            ApkFingerprint(state.oldBaseApkSha256, stringResource(R.string.installed_label) + " · SHA-256")
+            ApkFingerprint(state.meta.baseApkSha256, stringResource(R.string.new_version_label) + " · SHA-256")
+        } else {
+            ApkFingerprint(state.meta.baseApkSha256)
+        }
+    }
+}
+
+@Composable
+private fun InstallerVersion(label: String, version: String, code: Long?, incoming: Boolean) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ApkVersionText(
+            version = version,
+            versionCode = apkVersionCode(code),
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = if (incoming) FontWeight.Bold else FontWeight.Medium,
+            ),
+            color = if (incoming) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            centered = true,
+        )
+    }
+}
+
+private val decimalCode = Regex("[0-9]+")
+
+@Composable
+internal fun DowngradeExplanation(newCode: Long, installedCode: Long) {
+    val explanation = stringResource(
+        R.string.install_downgrade_code_explainer,
+        newCode.toString(),
+        installedCode.toString(),
+    )
+    val style = MaterialTheme.typography.bodySmall
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints {
+        val width = constraints.maxWidth
+        val text = remember(explanation, style, measurer, density, width) {
+            buildAnnotatedString {
+                append(explanation)
+                for (match in decimalCode.findAll(explanation)) {
+                    // Include room for the sentence punctuation immediately following a translated placeholder.
+                    val tokenWidth = measurer.measure("(${match.value})", style).size.width
+                    if (tokenWidth > width && width > 0) {
+                        val size = with(density) { (style.fontSize.toPx() * width / tokenWidth).toSp() }
+                        addStyle(SpanStyle(fontSize = size), match.range.first, match.range.last + 1)
+                    }
+                }
+            }
+        }
+        Text(text, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PortableInstaller(
@@ -202,12 +314,29 @@ fun PortableInstaller(
     )
     val state = observation.state
     val isInstallCallActive by viewModel.isInstallCallActive.collectAsStateWithLifecycle()
+    val batch by viewModel.batch.collectAsStateWithLifecycle()
     val canPickDocument by viewModel.canPickDocument.collectAsStateWithLifecycle()
-    val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
-        viewModel.receivePickedDocument(it)
+    val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
+        viewModel.receivePickedDocuments(it)
     }
     val availableModes by viewModel.availableModes.collectAsStateWithLifecycle()
     val installerMode by viewModel.installMode.collectAsStateWithLifecycle()
+    val options by viewModel.options.collectAsStateWithLifecycle()
+    val installedRecord by viewModel.installedRecord.collectAsStateWithLifecycle()
+    val allowTestOnly by viewModel.allowTestOnly.collectAsStateWithLifecycle()
+    var showWirelessSetup by rememberSaveable { mutableStateOf(false) }
+    if (showWirelessSetup) {
+        val returnToReview = {
+            showWirelessSetup = false
+            if (InstallMode.WANDA in viewModel.availableModes.value) viewModel.setInstallMode(InstallMode.WANDA)
+        }
+        Dialog(
+            onDismissRequest = returnToReview,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            VisionSettingsScreen(openWadb = true, onWadbOpened = {}, onBack = returnToReview)
+        }
+    }
     val grantAllPermissions by viewModel.grantAllPermissions.collectAsStateWithLifecycle()
     val allowLegacyApkInstall by viewModel.allowLegacyApkInstall.collectAsStateWithLifecycle()
     val legacyInstallConfirmation by viewModel.legacyInstallConfirmation.collectAsStateWithLifecycle()
@@ -232,6 +361,7 @@ fun PortableInstaller(
 
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
+        confirmValueChange = { it != SheetValue.Hidden || batch.isEmpty() || !isInstallCallActive },
         enabledValues = setOf(
             SheetValue.Expanded, SheetValue.Hidden
         )
@@ -317,13 +447,32 @@ fun PortableInstaller(
     // Reset the sheet's scroll position whenever the install state changes, so a scrolled
     // ReadyToInstall view doesn't carry over into Installing / Success / Error.
     val scrollState = rememberScrollState()
-    LaunchedEffect(state) { scrollState.scrollTo(0) }
+    LaunchedEffect(state) { if (batch.isEmpty()) scrollState.scrollTo(0) }
+
+    val review = state as? InstallState.ReadyToInstall
+    var advancedOpen by rememberSaveable(review?.meta, installerMode) { mutableStateOf(false) }
+    if (advancedOpen && review != null && batch.isEmpty() && installerMode.supportsReviewedShellOptions) {
+        AdvancedInstallOptions(
+            appLabel = review.meta.label,
+            options = options,
+            loadTargets = viewModel::installTargets,
+            loadSources = viewModel::installerSources,
+            onChange = viewModel::setOptions,
+            installLabel = if (options.target == null) review.getActionButtonText().asString() else stringResource(R.string.install_action_install),
+            installEnabled = !isInstallCallActive && (!review.meta.testOnly || allowTestOnly),
+            onInstall = { advancedOpen = false; viewModel.startInstallation() },
+            onBack = { advancedOpen = false },
+        )
+        return
+    }
 
     // The Bottom Sheet
     ModalBottomSheet(
         onDismissRequest = {
-            viewModel.resetState()
-            onDismiss()
+            if (batch.isEmpty() || !isInstallCallActive) {
+                viewModel.resetState()
+                onDismiss()
+            }
         },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -352,10 +501,26 @@ fun PortableInstaller(
                     letterSpacing = 2.sp
                 )
 
-                // Optional Close Button
-                // IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, null) }
+                if (review != null && batch.isEmpty() && installerMode.supportsReviewedShellOptions) {
+                    IconButton(onClick = { advancedOpen = true }, enabled = !isInstallCallActive) {
+                        Icon(
+                            painterResource(R.drawable.settings_outline),
+                            contentDescription = stringResource(R.string.install_advanced_options),
+                            modifier = Modifier.size(20.dp),
+                            tint = if (options.customized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
 
+            if (batch.isNotEmpty()) {
+                if (!isInstallCallActive) {
+                    InstallerRoutes(availableModes, installerMode, viewModel::setInstallMode) { showWirelessSetup = true }
+                }
+                BatchInstallReview(batch, installerMode, isInstallCallActive, viewModel::allowGroupTest,
+                    viewModel::installBatch, onDismiss)
+                return@Column
+            }
             // Content
             when (val s = state) {
                 is InstallState.Idle, is InstallState.Parsing -> {
@@ -408,146 +573,51 @@ fun PortableInstaller(
                         }
                     }
 
-                    if (s.isUpdate) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceAround
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = stringResource(R.string.installed_label),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = s.oldVersion ?: "—",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                // The version CODE is what the update/downgrade verdict is made
-                                // on; names routinely disagree with it. Without this on screen a
-                                // correct downgrade call is indistinguishable from a bug.
-                                s.oldVersionCode?.let { code ->
-                                    Text(
-                                        text = "($code)",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            Icon(
-                                painter = painterResource(R.drawable.open_in_new),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = stringResource(R.string.new_version_label),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = meta.version,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                // Null means the analyzer could not read a version code out of the
-                                // file (see isVersionDowngrade) — there is no number to show. A
-                                // real code of 0 is NOT that case and is shown like any other.
-                                meta.versionCode?.let { code ->
-                                    Text(
-                                        text = "($code)",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.version_prefix),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = meta.versionCode
-                                    ?.let { "${meta.version} ($it)" }
-                                    ?: meta.version,
-                                // Appending the code made this line ~10 characters longer. Both
-                                // children of this Row are unweighted, so at a large font scale on
-                                // a narrow screen it would wrap mid-token beside a centred prefix.
-                                // fill = false keeps the Row centred while bounding this child.
-                                modifier = Modifier.weight(1f, fill = false),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
+                    InstallerVersions(
+                        if (options.target == null) s else s.copy(isUpdate = false, isReinstall = false)
+                    )
 
-                    if (s.isDowngrade) {
-                        Row(
+                    if (options.target == null && s.isDowngrade) {
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f))
                                 .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
                                 .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(
-                                painter = painterResource(R.drawable.danger),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.danger),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
                                 Text(
                                     text = stringResource(R.string.install_downgrade_warning),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                // A version NAME can move forward while the version CODE moves
-                                // back: an app only has to hand-maintain its code and slip (Omni
-                                // Browser shipped name 1.2.4.7 as code 27, then name 1.2.5.1 as
-                                // code 25). Android sequences updates by code alone, so spell the
-                                // two numbers out; otherwise a correct verdict reads as a Thor
-                                // bug — which is exactly how this got reported. Passed as strings
-                                // on purpose: see the comment on install_downgrade_code_explainer.
-                                // Both codes are non-null whenever isDowngrade is true; the checks
-                                // are here so the branch can never render the word "null".
-                                val newCode = meta.versionCode
-                                val installedCode = s.oldVersionCode
-                                if (newCode != null && installedCode != null) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.install_downgrade_code_explainer,
-                                            newCode.toString(),
-                                            installedCode.toString()
-                                        ),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                            }
+                            // A version NAME can move forward while the version CODE moves
+                            // back: an app only has to hand-maintain its code and slip (Omni
+                            // Browser shipped name 1.2.4.7 as code 27, then name 1.2.5.1 as
+                            // code 25). Android sequences updates by code alone, so spell the
+                            // two numbers out; otherwise a correct verdict reads as a Thor
+                            // bug — which is exactly how this got reported. Passed as strings
+                            // on purpose: see the comment on install_downgrade_code_explainer.
+                            // Both codes are non-null whenever isDowngrade is true; the checks
+                            // are here so the branch can never render the word "null".
+                            val newCode = meta.versionCode
+                            val installedCode = s.oldVersionCode
+                            if (newCode != null && installedCode != null) {
+                                DowngradeExplanation(newCode, installedCode)
                             }
                         }
-                    } else if (s.isUpdate) {
+                    } else if (options.target == null && s.isUpdate) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -564,7 +634,10 @@ fun PortableInstaller(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = stringResource(R.string.install_update_warning),
+                                text = stringResource(
+                                    if (s.isReinstall) R.string.install_reinstall_warning
+                                    else R.string.install_update_warning
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -602,73 +675,14 @@ fun PortableInstaller(
                         }
                     }
 
-                    if (availableModes.size > 1) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.configuration),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                availableModes.forEach { mode ->
-                                    val selected = mode == installerMode
-                                    val icon = when (mode) {
-                                        InstallMode.ROOT -> R.drawable.magisk_icon
-                                        InstallMode.SHIZUKU -> R.drawable.shizuku
-                                        InstallMode.DHIZUKU -> R.drawable.dhizuku
-                                        InstallMode.NORMAL -> R.drawable.android
-                                        InstallMode.EXTERNAL -> R.drawable.open_in
-                                    }
-                                    val label = when (mode) {
-                                        InstallMode.NORMAL -> stringResource(R.string.install_mode_normal)
-                                        InstallMode.SHIZUKU -> stringResource(R.string.install_mode_shizuku)
-                                        InstallMode.DHIZUKU -> stringResource(R.string.install_mode_dhizuku)
-                                        InstallMode.ROOT -> stringResource(R.string.install_mode_root)
-                                        InstallMode.EXTERNAL -> stringResource(R.string.install_mode_external_short)
-                                    }
-                                    
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(
-                                                if (selected) MaterialTheme.colorScheme.primary
-                                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                                            )
-                                            .clickable { viewModel.setInstallMode(mode) }
-                                            .padding(horizontal = 12.dp, vertical = 8.dp)
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(icon),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp),
-                                                tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Text(
-                                                text = label,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                    InstallerRoutes(availableModes, installerMode, viewModel::setInstallMode) { showWirelessSetup = true }
+                    if (meta.testOnly) {
+                        if (installerMode.supportsReviewedShellOptions) {
+                            TestOnlyConsent(allowTestOnly, viewModel::setAllowTestOnly)
+                        } else {
+                            Text(stringResource(R.string.install_test_only_route), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-
                     LegacyInstallOptions(
                         meta = s.meta,
                         mode = installerMode,
@@ -719,11 +733,12 @@ fun PortableInstaller(
                         }
                     }
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedButton(
                             onClick = {
@@ -737,9 +752,10 @@ fun PortableInstaller(
 
                         Button(
                             onClick = { viewModel.startInstallation() },
+                            enabled = !meta.testOnly || (installerMode.supportsReviewedShellOptions && allowTestOnly),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(s.getActionButtonText().asString())
+                            Text(if (options.target == null) s.getActionButtonText().asString() else stringResource(R.string.install_action_install))
                         }
                     }
                 }
@@ -961,6 +977,12 @@ fun PortableInstaller(
                             }
                         }
 
+                        installedRecord?.let { receipt ->
+                            InstalledSummary(
+                                mode = receipt.mode,
+                                recordedInstallerPackage = receipt.record.installer,
+                            )
+                        }
                         if (observation.completedWhileObserved && !isInstallCallActive && supportState.canInvite) {
                             OutlinedButton(onClick = {
                                 if (supportCoordinator.state.value.canInvite &&
@@ -988,7 +1010,7 @@ fun PortableInstaller(
                                 Text(stringResource(R.string.done))
                             }
 
-                            if (launchIntent != null) {
+                            if (launchIntent != null && installedRecord?.options?.target == null && !isInstallCallActive) {
                                 Button(
                                     onClick = {
                                         launchIntent?.let {
@@ -1085,5 +1107,126 @@ fun PortableInstaller(
                 }
             }
         }
+    }
+}
+
+
+@Composable
+internal fun InstalledSummary(
+    mode: InstallMode,
+    recordedInstallerPackage: String?,
+    labelResolver: InstallerLabelResolver? = null,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.installed_via_mode, stringResource(mode.labelRes)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        recordedInstallerPackage?.let { packageName ->
+            val resolver = labelResolver ?: koinInject<InstallerLabelResolver>()
+            var label by remember(packageName) { mutableStateOf<String?>(null) }
+            LaunchedEffect(packageName, resolver) {
+                label = withContext(Dispatchers.IO) {
+                    try {
+                        resolver.labelFor(packageName)
+                    } catch (_: SecurityException) {
+                        null // The installer can belong to another profile.
+                    }
+                } ?: packageName
+            }
+            label?.let { name ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(model = AppIconModel(packageName), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text(
+                        stringResource(R.string.install_recorded_installer, name),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val InstallMode.labelRes get() = when (this) {
+    InstallMode.WANDA -> R.string.wanda_name
+    InstallMode.NORMAL -> R.string.install_mode_normal
+    InstallMode.SHIZUKU -> R.string.install_mode_shizuku
+    InstallMode.DHIZUKU -> R.string.install_mode_dhizuku
+    InstallMode.ROOT -> R.string.install_mode_root
+    InstallMode.EXTERNAL -> R.string.install_mode_external_short
+}
+
+@Composable
+private fun InstallerRoutes(
+    availableModes: List<InstallMode>, installerMode: InstallMode,
+    onMode: (InstallMode) -> Unit, onWirelessSetup: () -> Unit,
+) {
+    val canSetUpWanda = Wadb.isSupported() && InstallMode.WANDA !in availableModes
+    if (availableModes.size < 2 && !canSetUpWanda) return
+    Column(Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.install_method_field), style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val modes = if (canSetUpWanda) availableModes + InstallMode.WANDA else availableModes
+            modes.forEach { mode ->
+                val selected = mode == installerMode
+                val setup = mode == InstallMode.WANDA && canSetUpWanda
+                val colors = MaterialTheme.colorScheme
+                val fill = if (selected) colors.primary else colors.surfaceContainerHigh
+                val icon = when (mode) {
+                    InstallMode.WANDA -> VisionTab.WADB.iconOn(fill.luminance() < 0.35f)
+                    InstallMode.ROOT -> R.drawable.magisk_icon
+                    InstallMode.SHIZUKU -> R.drawable.shizuku
+                    InstallMode.DHIZUKU -> R.drawable.dhizuku
+                    InstallMode.NORMAL -> R.drawable.android
+                    InstallMode.EXTERNAL -> R.drawable.open_in
+                }
+                val requester = remember(mode) { BringIntoViewRequester() }
+                LaunchedEffect(selected) { if (selected) requester.bringIntoView() }
+                Surface(
+                    selected = selected,
+                    onClick = { if (setup) onWirelessSetup() else onMode(mode) },
+                    modifier = Modifier.bringIntoViewRequester(requester),
+                    shape = MaterialTheme.shapes.medium, color = fill,
+                    contentColor = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                ) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(icon), null, Modifier.size(16.dp),
+                            tint = if (mode == InstallMode.WANDA) Color.Unspecified else androidx.compose.material3.LocalContentColor.current)
+                        Text(stringResource(mode.labelRes), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                        if (setup) Icon(painterResource(R.drawable.chevron_right),
+                            stringResource(R.string.vision_work_mode), Modifier.size(14.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun TestOnlyConsent(allowTestOnly: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+            .toggleable(allowTestOnly, role = Role.Checkbox, onValueChange = onChange)
+            .defaultMinSize(minHeight = 48.dp).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(allowTestOnly, onCheckedChange = null)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.install_allow_test_only))
     }
 }

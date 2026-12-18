@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.data.repository
 
+import com.valhalla.thor.domain.model.StagedPackage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -34,6 +35,21 @@ class ObbExpansionZipTest {
             }
         }
         return file
+    }
+
+    @Test
+    fun `profile restriction follows external expansion destinations`() {
+        val payload = "assets/payload.obb" to byteArrayOf(1)
+        val app = zipOf("AndroidManifest.xml" to byteArrayOf(1), payload)
+        assertFalse(hasExternalExpansions(StagedPackage(app, "app.apk")))
+        val embedded = zipOf("base.apk" to byteArrayOf(2), payload)
+        assertFalse(hasExternalExpansions(StagedPackage(embedded, "game.apks")))
+        val external = "Android/obb/com.example.game/main.obb"
+        val canonical = zipOf("base.apk" to byteArrayOf(2), external to byteArrayOf(1))
+        assertTrue(hasExternalExpansions(StagedPackage(canonical, "game.xapk")))
+        val manifest = """{"package_name":"com.example.game","expansions":[{"file":"data.bin","install_path":"$external"}]}"""
+        val declared = zipOf("manifest.json" to manifest.toByteArray(), "data.bin" to byteArrayOf(1))
+        assertTrue(hasExternalExpansions(StagedPackage(declared, "game.xapk")))
     }
 
     @Test

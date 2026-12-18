@@ -30,18 +30,8 @@ class ArchiveBundleVerifierImpl(
     ): ArchiveBundleVerification = withContext(ioDispatcher) {
         val scratch = File(context.cacheDir, "archive-verify-${UUID.randomUUID()}")
         try {
-            val contents = BundleZip.read(bundle, setOf("manifest.json", "info.json"))
-            val manifest = contents.bytes["manifest.json"]?.let { parseXapkManifest(String(it)) }
-            val apkm = contents.bytes["info.json"]?.let { parseApkmInfo(String(it)) }
-            val packageHint = manifest?.packageName?.takeIf { it.isNotBlank() }
-                ?: apkm?.packageName?.takeIf { it.isNotBlank() }
-            val plan = resolveBundlePlan(
-                contents.entryNames,
-                manifest?.splitApkFiles(),
-                manifest?.baseApkFile(),
-                packageHint,
-                requireCompleteManifest = manifest != null,
-            )
+            val inspection = inspectArchiveBundle(bundle, header.packageName)
+            val plan = inspection.plan
             if (plan.installSet.isEmpty()) return@withContext ArchiveBundleVerification.Refused
 
             scratch.mkdirs()
@@ -51,11 +41,8 @@ class ArchiveBundleVerifierImpl(
                 scratch,
             )
 
-            // Parsing the directory invokes PackageManager's APK-cluster parser. Unlike parsing each
-            // file as a monolithic APK (which necessarily rejects a split), the cluster parser reads
-            // every selected member and proves one base, package/version consistency, unique splits,
-            // and exact signer equality across the complete set.
-            val info = context.packageManager.readArchivePackageInfo(
+            // Verify the certificate of each selected split before trusting this archive.
+            val info = context.packageManager.verifiedCluster(
                 scratch,
                 PackageManager.GET_SIGNING_CERTIFICATES,
             ) ?: return@withContext ArchiveBundleVerification.Refused
@@ -65,7 +52,12 @@ class ArchiveBundleVerifierImpl(
                 signerSha256 = info.currentSignerSha256(),
                 apkCount = 1 + info.splitNames.orEmpty().size,
             )
-            validateParsedArchiveBundle(header, plan.installSet, parsed)
+            validateParsedArchiveBundle(
+                header = header,
+                installSet = plan.installSet,
+                parsed = parsed,
+                resolvedObbCount = inspection.resolvedObbCount,
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -76,3 +68,39 @@ class ArchiveBundleVerifierImpl(
         }
     }
 }
+
+internal data class ArchiveBundleInspection(
+    val plan: BundleInstallPlan,
+    val resolvedObbCount: Int,
+)
+
+private fun readArchiveBundle(bundle: File, packageName: String?): ArchiveBundleInspection {
+    val contents = BundleZip.read(bundle, setOf("manifest.json", "info.json"))
+    val manifest = contents.bytes["manifest.json"]?.let { parseXapkManifest(String(it)) }
+    val apkm = contents.bytes["info.json"]?.let { parseApkmInfo(String(it)) }
+    val packageHint = manifest?.packageName?.takeIf { it.isNotBlank() }
+        ?: apkm?.packageName?.takeIf { it.isNotBlank() }
+    val plan = resolveBundlePlan(
+        contents.entryNames,
+        manifest?.splitApkFiles(),
+        manifest?.baseApkFile(),
+        packageHint,
+        requireCompleteManifest = manifest != null,
+    )
+    val obbCount = if (packageName != null) {
+        resolveExpansions(
+            packageName = packageName,
+            declared = manifest?.expansions.orEmpty(),
+            entryNames = contents.entryNames,
+        ).size
+    } else {
+        0
+    }
+    return ArchiveBundleInspection(plan = plan, resolvedObbCount = obbCount)
+}
+
+internal fun inspectArchiveBundle(bundle: File, packageName: String): ArchiveBundleInspection =
+    readArchiveBundle(bundle, packageName)
+
+internal fun archiveBundlePlan(bundle: File): BundleInstallPlan =
+    readArchiveBundle(bundle, packageName = null).plan

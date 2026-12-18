@@ -157,6 +157,7 @@ class InstallerPackageLeaseTest {
                     }
                 }
             },
+            com.valhalla.thor.data.wanda.WandaConnection(context),
         )
     }
 

@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.presentation.appList
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import android.content.Context
 import android.icu.text.DateFormat
 import android.text.format.Formatter
@@ -12,10 +13,10 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,6 +72,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,6 +87,7 @@ import com.valhalla.thor.presentation.widgets.FreezerPromptSnackbar
 import com.valhalla.thor.presentation.widgets.StatusChip
 import com.valhalla.thor.presentation.widgets.appHeaderIconGlowInset
 import com.valhalla.thor.R
+import com.valhalla.thor.presentation.utils.ApkFingerprint
 import com.valhalla.thor.presentation.common.OperationFeedbackHost
 import com.valhalla.thor.presentation.common.rememberOperationFeedback
 import com.valhalla.thor.domain.model.AppClickAction
@@ -98,7 +101,12 @@ import com.valhalla.thor.domain.model.PermissionDetail
 import com.valhalla.thor.domain.model.freezeNeedsConfirmation
 import com.valhalla.thor.presentation.theme.LocalTechnicalFontFamily
 import com.valhalla.thor.presentation.utils.ObserveAsEvents
+import com.valhalla.thor.presentation.utils.apkVersion
 import com.valhalla.thor.presentation.utils.getBloatRecommendationColors
+import com.valhalla.thor.presentation.utils.rememberBaseApkSha256
+import com.valhalla.thor.presentation.utils.ApkVersionText
+import com.valhalla.thor.presentation.utils.apkVersionCode
+import com.valhalla.thor.presentation.widgets.AppVersionChip
 import com.valhalla.thor.util.AppLocale
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -198,6 +206,7 @@ fun AppInfoDetailsScreen(
 
                 state.detailedInfo?.appInfo?.packageName == packageName -> {
                     val details = state.detailedInfo!!
+                    val sha256 = rememberBaseApkSha256(details.appInfo)
                     Column(
                         modifier = Modifier.fillMaxSize().then(
                             if (showOnlyHeaderAndActions) Modifier.verticalScroll(rememberScrollState())
@@ -207,9 +216,11 @@ fun AppInfoDetailsScreen(
                         if (!showOnlyTabs) {
                             AppInfoHeaderAndActions(
                                 appInfo = details.appInfo,
+                                baseApkSha256 = sha256,
                                 isRoot = state.isRoot,
                                 isShizuku = state.isShizuku,
                                 isDhizuku = state.isDhizuku,
+                                isWanda = state.isWanda,
                                 isInFreezer = state.isInFreezer,
                                 profileMembership = state.profileMembership,
                                 skipRoutineFreezeConfirmation =
@@ -238,7 +249,7 @@ fun AppInfoDetailsScreen(
                         }
 
                         if (!showOnlyHeaderAndActions) {
-                            AppInfoDetailBody(details, state.obbProbe)
+                            AppInfoDetailBody(details, state.obbProbe, sha256)
                         }
                     }
                 }
@@ -279,6 +290,7 @@ fun AppInfoDetailsScreen(
 @Composable
 fun AppInfoHeaderAndActions(
     appInfo: AppInfo,
+    baseApkSha256: String?,
     isRoot: Boolean,
     isShizuku: Boolean,
     isDhizuku: Boolean,
@@ -291,6 +303,7 @@ fun AppInfoHeaderAndActions(
     onManagePermissions: () -> Unit,
     onUninstallTriggered: () -> Unit,
     modifier: Modifier = Modifier,
+    isWanda: Boolean = false,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     profileMembership: AppProfileMembership? = null,
@@ -301,6 +314,7 @@ fun AppInfoHeaderAndActions(
     var showClearDataConfirmation by remember { mutableStateOf(false) }
     var showUninstallConfirmation by remember { mutableStateOf(false) }
     var showFreezeConfirmation by remember { mutableStateOf(false) }
+    var showSuspendConfirmation by remember { mutableStateOf(false) }
     var showReinstallWarning by remember { mutableStateOf(false) }
     var showExportSheet by remember { mutableStateOf(false) }
     var showBackupSheet by remember { mutableStateOf(false) }
@@ -313,6 +327,7 @@ fun AppInfoHeaderAndActions(
     Column(modifier = modifier) {
         AppDetailsHeader(
             appInfo = appInfo,
+            baseApkSha256 = baseApkSha256,
             onOpen = onLaunchApp,
             onOpenSettings = onOpenSystemSettings,
             sharedTransitionScope = sharedTransitionScope,
@@ -324,6 +339,7 @@ fun AppInfoHeaderAndActions(
             isRoot = isRoot,
             isShizuku = isShizuku,
             isDhizuku = isDhizuku,
+            isWanda = isWanda,
             isInFreezer = isInFreezer,
             onLaunch = onLaunchApp,
             onSystemSettings = onOpenSystemSettings,
@@ -342,8 +358,16 @@ fun AppInfoHeaderAndActions(
                 }
             },
             onSuspendToggle = { shouldSuspend ->
-                if (shouldSuspend) onAppAction(AppClickAction.Suspend(appInfo))
-                else onAppAction(AppClickAction.UnSuspend(appInfo))
+                if (shouldSuspend &&
+                    freezeNeedsConfirmation(appInfo, skipRoutineFreezeConfirmation)
+                ) {
+                    showSuspendConfirmation = true
+                } else {
+                    onAppAction(
+                        if (shouldSuspend) AppClickAction.Suspend(appInfo)
+                        else AppClickAction.UnSuspend(appInfo)
+                    )
+                }
             },
             onForceStop = { onAppAction(AppClickAction.Kill(appInfo)) },
             onManagePermissions = onManagePermissions,
@@ -432,6 +456,18 @@ fun AppInfoHeaderAndActions(
         )
     }
 
+    if (showSuspendConfirmation) {
+        AppRiskDialog(
+            app = appInfo,
+            action = AppRiskAction.Suspend,
+            onConfirm = {
+                onAppAction(AppClickAction.Suspend(appInfo))
+                showSuspendConfirmation = false
+            },
+            onDismiss = { showSuspendConfirmation = false }
+        )
+    }
+
     if (showReinstallWarning) {
         // Fix Store re-installs the app declaring Play as its installer. It is a real reinstall:
         // signature mismatches and the loss of a sideloaded version are both on the table, so it
@@ -496,6 +532,7 @@ fun AppInfoHeaderAndActions(
 fun AppInfoDetailBody(
     details: DetailedAppInfo,
     obbProbe: ObbProbe?,
+    baseApkSha256: String?,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
@@ -537,7 +574,7 @@ fun AppInfoDetailBody(
         }
 
         when (selectedTab) {
-            0 -> GeneralTabScreen(details, obbProbe)
+            0 -> GeneralTabScreen(details, obbProbe, baseApkSha256)
             1 -> ComponentsTabScreen(details)
             2 -> LibsAndFeaturesTabScreen(details)
             3 -> PermissionsTabScreen(details.permissions)
@@ -548,6 +585,7 @@ fun AppInfoDetailBody(
 @Composable
 private fun AppDetailsHeader(
     appInfo: AppInfo,
+    baseApkSha256: String?,
     onOpen: () -> Unit,
     onOpenSettings: () -> Unit,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -663,9 +701,9 @@ private fun AppDetailsHeader(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Row(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.horizontalScroll(rememberScrollState())
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (appInfo.isSystem) {
                     StatusChip(
@@ -710,18 +748,15 @@ private fun AppDetailsHeader(
                         textColor = chipTextColor
                     )
                 }
-                StatusChip(
-                    text = stringResource(R.string.version_format, appInfo.versionName ?: ""),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    textColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                AppVersionChip(appInfo)
+                ApkFingerprint(baseApkSha256)
             }
         }
     }
 }
 
 @Composable
-private fun GeneralTabScreen(details: DetailedAppInfo, obbProbe: ObbProbe?) {
+private fun GeneralTabScreen(details: DetailedAppInfo, obbProbe: ObbProbe?, baseApkSha256: String?) {
     val appInfo = details.appInfo
     val context = LocalContext.current
     val installTime = remember(appInfo.firstInstallTime, context) { formatTime(appInfo.firstInstallTime, context) }
@@ -732,6 +767,7 @@ private fun GeneralTabScreen(details: DetailedAppInfo, obbProbe: ObbProbe?) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        item { WandaPackageCheck(appInfo.packageName) }
         appInfo.bloatRecommendation?.let { recommendation ->
             item {
                 InfoCard(
@@ -764,8 +800,15 @@ private fun GeneralTabScreen(details: DetailedAppInfo, obbProbe: ObbProbe?) {
         item {
             InfoCard(
                 title = stringResource(R.string.info_app_version),
-                value = "${appInfo.versionName} (${appInfo.versionCode})"
-            )
+                value = apkVersion(appInfo.versionName, appInfo.versionCode),
+            ) {
+                ApkVersionText(
+                    version = appInfo.versionName,
+                    versionCode = apkVersionCode(appInfo.versionCode),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = LocalTechnicalFontFamily.current),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
         item {
             InfoCard(
@@ -861,6 +904,18 @@ private fun GeneralTabScreen(details: DetailedAppInfo, obbProbe: ObbProbe?) {
                 )
             }
         }
+        baseApkSha256?.let { digest ->
+            item {
+                InfoCard(stringResource(R.string.info_base_apk_sha256), digest) {
+                    Text(
+                        text = digest.chunked(8).joinToString(" "),
+                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr),
+                        fontFamily = LocalTechnicalFontFamily.current,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
         details.signatureSha256?.let { sha256 ->
             item {
                 InfoCard(title = stringResource(R.string.info_signature_sha256), value = sha256)
@@ -872,9 +927,11 @@ private fun GeneralTabScreen(details: DetailedAppInfo, obbProbe: ObbProbe?) {
 @Composable
 private fun PermissionsTabScreen(permissions: List<PermissionDetail>) {
     // rememberSaveable so the search query survives rotation / config change.
-    var searchQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    val search = rememberTextFieldState()
+    val searchQuery = search.text.toString().trim()
     val filteredPermissions = remember(searchQuery, permissions) {
-        permissions.filter {
+        if (searchQuery.isEmpty()) permissions
+        else permissions.filter {
             it.name.contains(searchQuery, ignoreCase = true) ||
                     (it.label?.contains(searchQuery, ignoreCase = true) ?: false)
         }
@@ -882,8 +939,7 @@ private fun PermissionsTabScreen(permissions: List<PermissionDetail>) {
 
     Column(modifier = Modifier.fillMaxSize()) {
         OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
+            state = search,
             placeholder = { Text(stringResource(R.string.permissions_search)) },
             leadingIcon = {
                 Icon(
@@ -1002,13 +1058,13 @@ private fun ComponentsTabScreen(details: DetailedAppInfo) {
     }
 
     // rememberSaveable so the search query survives rotation / config change.
-    var searchQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    val search = rememberTextFieldState()
+    val searchQuery = search.text.toString()
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
+                state = search,
                 placeholder = { Text(stringResource(R.string.search_components_placeholder)) },
                 leadingIcon = {
                     Icon(
@@ -1029,9 +1085,10 @@ private fun ComponentsTabScreen(details: DetailedAppInfo) {
             )
 
             val filtered = remember(searchQuery, state.snapshot) {
+                val trimmedQuery = searchQuery.trim()
                 val filter = { items: List<ComponentDetail> ->
-                    if (searchQuery.isEmpty()) items
-                    else items.filter { it.className.contains(searchQuery, ignoreCase = true) }
+                    if (trimmedQuery.isEmpty()) items
+                    else items.filter { it.className.contains(trimmedQuery, ignoreCase = true) }
                 }
                 ComponentLists(
                     activities = filter(state.snapshot.activities),
@@ -1677,7 +1734,15 @@ private fun LibsAndFeaturesTabScreen(details: DetailedAppInfo) {
 private fun InfoCard(
     title: String,
     value: String,
-    monospace: Boolean = value.contains("/") || value.contains(".")
+    monospace: Boolean = value.contains("/") || value.contains("."),
+    content: @Composable () -> Unit = {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontFamily = if (monospace) LocalTechnicalFontFamily.current else null,
+        )
+    },
 ) {
     val clipboard = LocalClipboard.current
     val coroutineScope = rememberCoroutineScope()
@@ -1719,12 +1784,7 @@ private fun InfoCard(
             color = MaterialTheme.colorScheme.primary
         )
         Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontFamily = if (monospace) LocalTechnicalFontFamily.current else null
-        )
+        content()
     }
 }
 

@@ -96,6 +96,7 @@ private fun resolveVersionName(code: Int): String {
 
 android {
     namespace = "com.valhalla.thor"
+    ndkVersion = "31.0.16996043" // llvm-strip for native libraries shipped by AndroidX.
     compileSdk {
         version = release(libs.versions.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
@@ -439,6 +440,7 @@ dependencies {
     implementation(project(":bypass"))
     implementation(libs.thor.extension.api)
     implementation(libs.asgard)
+    implementation(libs.wadb)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.splashscreen)
     implementation(libs.androidx.core.ktx)

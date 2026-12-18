@@ -3,6 +3,7 @@
 
 package com.valhalla.thor.presentation.tile
 
+import com.valhalla.thor.data.wanda.WandaConnection
 import android.app.Application
 import android.content.Intent
 import android.os.Looper
@@ -88,7 +89,7 @@ class FreezerTileCompletionTest {
             RootAvailabilityProbe { RootProbeResult(RootProbeOutcome.ROOT) }, main.dispatcher,
         )
         val manager = PrivilegeManager(
-            FakeSystemRepository(), prefs, main.dispatcher, main.dispatcher, root, DefaultRootLaneStatusSource(),
+            FakeSystemRepository(), prefs, main.dispatcher, main.dispatcher, root, DefaultRootLaneStatusSource(), WandaConnection(org.robolectric.RuntimeEnvironment.getApplication()),
         )
         startKoin { modules(module {
             single { resolver }

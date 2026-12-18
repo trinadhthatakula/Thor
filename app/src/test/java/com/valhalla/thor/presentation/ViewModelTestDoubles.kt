@@ -16,6 +16,7 @@ import com.valhalla.thor.domain.model.AppInfoActionId
 import com.valhalla.thor.domain.model.AppPermission
 import com.valhalla.thor.domain.model.BulkOp
 import com.valhalla.thor.domain.model.BundleFormat
+import com.valhalla.thor.domain.model.ExportPublicationReceipt
 import com.valhalla.thor.domain.model.FreezeCandidate
 import com.valhalla.thor.domain.model.FreezeState
 import com.valhalla.thor.domain.model.ComponentSnapshot
@@ -24,6 +25,7 @@ import com.valhalla.thor.domain.model.DetailedAppInfo
 import com.valhalla.thor.domain.model.FilterType
 import com.valhalla.thor.domain.model.FontPreset
 import com.valhalla.thor.domain.model.FreezeProfile
+import com.valhalla.thor.domain.model.FreezeProfileIcon
 import com.valhalla.thor.domain.model.FreezerMode
 import com.valhalla.thor.domain.model.InstalledAppsPermission
 import com.valhalla.thor.domain.model.MissingFreezeProfilesException
@@ -47,6 +49,10 @@ import com.valhalla.thor.domain.model.UserPreferences
 import com.valhalla.thor.domain.model.isUsablePackageName
 import com.valhalla.thor.domain.repository.AppBundleBuilder
 import com.valhalla.thor.domain.repository.AppBundleFileStore
+import com.valhalla.thor.domain.model.ExportTargetChoice
+import com.valhalla.thor.domain.repository.VerifiedProgress
+import com.valhalla.thor.domain.repository.AppExportPublicationIdentity
+import com.valhalla.thor.domain.repository.AppExportPublication
 import com.valhalla.thor.domain.repository.AppRepository
 import com.valhalla.thor.domain.repository.AppShortcutController
 import com.valhalla.thor.domain.repository.AuthCapability
@@ -327,8 +333,27 @@ class FakeAppRepository(initialApps: List<AppInfo> = emptyList()) : AppRepositor
 
     override fun getAllApps(): Flow<List<AppInfo>> = appFlowOverride ?: apps
 
-    override suspend fun getAppDetails(packageName: String): AppInfo? =
-        apps.value.firstOrNull { it.packageName == packageName }
+    private val appDetailsFailures = mutableMapOf<String, Throwable>()
+
+    fun failAppDetailsWith(packageName: String, error: Throwable) {
+        appDetailsFailures[packageName] = error
+    }
+
+    override suspend fun getAppDetails(packageName: String): AppInfo? {
+        if (appDetailsFailures[packageName] != null) return null
+        return apps.value.firstOrNull { it.packageName == packageName }
+    }
+
+    override suspend fun lookupAppDetails(
+        packageName: String,
+    ): com.valhalla.thor.domain.repository.AppDetailsLookup {
+        appDetailsFailures[packageName]?.let {
+            return com.valhalla.thor.domain.repository.AppDetailsLookup.Failed(it)
+        }
+        return apps.value.firstOrNull { it.packageName == packageName }
+            ?.let(com.valhalla.thor.domain.repository.AppDetailsLookup::Found)
+            ?: com.valhalla.thor.domain.repository.AppDetailsLookup.NotFound
+    }
 
     private val detailFailures = mutableMapOf<String, Throwable>()
 
@@ -496,18 +521,24 @@ class FakeFreezeProfileRepository(initial: List<FreezeProfile> = emptyList()) :
     override suspend fun allProfilePackageNames(): Set<String> =
         profiles.value.flatMap { it.packageNames }.toSet()
 
-    override suspend fun create(name: String, packageNames: List<String>): Long {
+    override suspend fun create(name: String, packageNames: List<String>, icon: FreezeProfileIcon): Long {
         writeFailure?.let { throw it }
         val id = nextId++
-        profiles.update { it + FreezeProfile(id, name, packageNames) }
+        profiles.update { it + FreezeProfile(id, name, packageNames, icon) }
         return id
     }
 
-    override suspend fun update(profileId: Long, name: String, packageNames: List<String>) {
+    override suspend fun update(profileId: Long, name: String, packageNames: List<String>, icon: FreezeProfileIcon?) {
         writeFailure?.let { throw it }
         profiles.update { list ->
-            list.map { if (it.id == profileId) FreezeProfile(profileId, name, packageNames) else it }
+            list.map { if (it.id == profileId) it.copy(name = name, packageNames = packageNames, icon = icon ?: it.icon) else it }
         }
+    }
+
+    override suspend fun changeIconIfCurrent(profileId: Long, expected: FreezeProfileIcon, icon: FreezeProfileIcon): Boolean {
+        if (profiles.value.none { it.id == profileId && it.icon == expected }) return false
+        profiles.update { rows -> rows.map { if (it.id == profileId) it.copy(icon = icon) else it } }
+        return true
     }
 
     override suspend fun delete(profileId: Long) {
@@ -705,6 +736,10 @@ class FakePreferenceRepository(
     }
 
     /** Models opt-in persistence through the same failure simulation as other preference writes. */
+    override suspend fun setShowAppFingerprints(enabled: Boolean) {
+        write { it.copy(showAppFingerprints = enabled) }
+    }
+
     override suspend fun setCombinedAppListsEnabled(enabled: Boolean) {
         write { it.copy(combinedAppListsEnabled = enabled) }
     }
@@ -761,6 +796,10 @@ class FakePreferenceRepository(
 
     override suspend fun setExportDirUri(uri: String?): Boolean =
         write { it.copy(exportDirUri = uri) }
+
+    override suspend fun setBulkFreezerBothAppTypes(enabled: Boolean) {
+        write { it.copy(bulkFreezerBothAppTypes = enabled) }
+    }
 
     override suspend fun setAutoFreezeEnabled(enabled: Boolean) {
         write { it.copy(autoFreezeEnabled = enabled) }
@@ -826,8 +865,16 @@ class FakePreferenceRepository(
         write { it.copy(extensionConsentAccepted = accepted) }
     }
 
+    override suspend fun setPreferredInstallerPackage(packageName: String?) {
+        write { it.copy(preferredInstallerPackage = packageName) }
+    }
+
     override suspend fun setAutoReinstallEnabled(enabled: Boolean) {
         write { it.copy(autoReinstallEnabled = enabled) }
+    }
+
+    override suspend fun setAutoReinstallInstallerPackage(packageName: String?) {
+        write { it.copy(autoReinstallInstallerPackage = packageName?.takeUnless { pkg -> pkg == com.valhalla.thor.domain.model.Installers.PLAY_STORE }) }
     }
 
     override suspend fun getInstallerArg(): String = ""
@@ -947,6 +994,18 @@ class FakeAppBundleBuilder(
     }
 }
 
+interface TestAppBundleFileStore : AppBundleFileStore {
+    override suspend fun publishPublicExport(
+        file: File,
+        target: ExportTargetChoice,
+        mime: String,
+        identity: AppExportPublicationIdentity,
+        progress: VerifiedProgress,
+        requestedName: String,
+        beforePublish: suspend (ExportPublicationReceipt) -> Unit,
+    ): AppExportPublication = error("Unused durable export")
+}
+
 /**
  * A file store backed by a real temp directory.
  *
@@ -955,7 +1014,7 @@ class FakeAppBundleBuilder(
  * would put the app-list export beyond unit test for no reason. The bundle half still never runs
  * here; [FakeAppBundleBuilder] fails before a bundle can reach a write.
  */
-class FakeAppBundleFileStore : AppBundleFileStore {
+class FakeAppBundleFileStore : TestAppBundleFileStore {
 
     /** Created on first use, so a test that never exports leaves no temp directory behind. */
     private val stagingDir: File by lazy {
@@ -1151,6 +1210,7 @@ class FakeAppShortcutController(
     val disabled = mutableListOf<String>()
     val refreshed = mutableListOf<String>()
     val pinned = mutableListOf<String>()
+    val pinnedProfiles = mutableListOf<Pair<FreezeProfile, FreezeProfileIcon>>()
     val pinnedBulkActions = mutableListOf<String>()
     val shortcutSyncs = mutableListOf<Boolean>()
 
@@ -1246,6 +1306,14 @@ class FakeAppShortcutController(
     override suspend fun pinAppShortcutSuspend(packageName: String, label: String) {
         pinFailures[packageName]?.let { throw it }
         pinned += packageName
+    }
+
+    override fun syncProfileShortcuts() = Unit
+
+    override fun isProfileShortcutPinned(profileId: Long) = pinnedProfiles.any { it.first.id == profileId }
+
+    override fun pinProfileShortcut(profile: FreezeProfile, icon: FreezeProfileIcon) {
+        pinnedProfiles += profile to icon
     }
 
     override fun pinBulkShortcut(action: String) {

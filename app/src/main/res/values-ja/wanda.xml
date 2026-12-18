@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wanda_title">Vision 動作モード · Wanda</string>
+    <string name="vision_work_mode">Vision 動作モード</string>
+    <string name="vadb_coming_soon">近日公開</string>
+    <string name="vision_wireless_debugging">ワイヤレス デバッグ</string>
+    <string name="wanda_unsupported">Thor 内でのペア設定には Android 12 以降が必要です。</string>
+    <string name="wanda_intro">開発者向けオプションでワイヤレス デバッグを開き、ペア設定コードによるペア設定を選択します。Thor の通知に返信するか、分割画面でコードを入力してください。</string>
+    <string name="wanda_developer_options_off">開発者向けオプションがオフです。ワイヤレス デバッグを使用するにはオンにしてください。</string>
+    <string name="wanda_check_developer_options">接続するには、開発者向けオプションを確認し、ワイヤレス デバッグをオンにしてください。</string>
+    <string name="wanda_supported_features">対応機能</string>
+    <string name="wanda_freeze_actions">アプリの凍結と凍結解除</string>
+    <string name="wanda_suspend_actions">アプリの一時停止と再開</string>
+    <string name="wanda_user_profiles">他のユーザーや仕事用プロファイルのアプリの凍結</string>
+    <string name="wanda_pairing">ペア設定中…</string>
+    <string name="wanda_pair">Thor でペア設定</string>
+    <string name="wanda_search">Android のペア設定画面を待っています…</string>
+    <string name="wanda_code">6 桁のペア設定コード</string>
+    <string name="wanda_pair_failed">ペア設定に失敗しました。ペア設定画面を開き直して再試行してください。</string>
+    <string name="wanda_paired">ペア設定済み · 接続できます</string>
+    <string name="wanda_connect">接続</string>
+    <string name="wanda_verifying">シェルを確認しています…</string>
+    <string name="wanda_verified">接続済み · シェル確認済み</string>
+    <string name="wanda_attention">Wi-Fi とワイヤレス デバッグを確認してください。再検索するか、ワイヤレス デバッグのメイン画面に表示される接続ポートを入力してください。</string>
+    <string name="wanda_port">接続ポート（任意）</string>
+    <string name="wanda_disconnect">切断</string>
+    <string name="wanda_auto_connections">自動接続</string>
+    <string name="wanda_auto_connect">アプリ起動時に自動接続</string>
+    <string name="wanda_auto_connect_desc">ワイヤレス デバッグがオンの場合、Thor を開いたときに再接続します。</string>
+    <string name="wanda_auto_connect_only_without_privilege">他の権限モードが使用できない場合のみ接続する</string>
+    <string name="wanda_recover_desc">端末の再起動後に再接続を試みます。</string>
+    <string name="wanda_recover">再起動後に再接続</string>
+    <string name="wanda_forget">Thor のローカル鍵を削除して復旧を無効にしますか？ Android のペア設定済みデバイスから Thor を削除することもできます。</string>
+    <string name="wanda_permission">アプリ設定でローカル ネットワークを許可</string>
+    <string name="wanda_preference">優先 · %1$s / 使用中 · %2$s</string>
+    <string name="wanda_check">Wanda で確認 · ユーザー %1$d</string>
+    <string name="wanda_installed">%1$s はユーザー %2$d にインストールされています。</string>
+    <string name="wanda_absent">%1$s はユーザー %2$d にインストールされていません。</string>
+    <string name="wanda_unverified">ユーザー %2$d の %1$s を確認できませんでした。</string>
+    <string name="wanda_uninstall_current_user">ユーザー %1$d のアプリをアンインストール</string>
+    <string name="wanda_permissions_ops">ランタイム権限、App Ops、バックグラウンド制限</string>
+    <string name="wanda_shared_files">アクセス可能な共有ストレージのバックアップと OBB ゲームデータ</string>
+</resources>

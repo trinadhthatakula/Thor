@@ -57,6 +57,8 @@ import com.valhalla.thor.domain.model.ArchiveRestoreRefusal
 import com.valhalla.thor.domain.model.ArchiveRestoreWarning
 import com.valhalla.thor.domain.model.DataClassSize
 import com.valhalla.thor.presentation.common.RequestNotificationsWhenJobStarts
+import com.valhalla.thor.presentation.utils.ApkFingerprint
+import com.valhalla.thor.presentation.utils.ApkVersionText
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.delay
@@ -274,8 +276,16 @@ private fun RestoreSheetBody(
             ) {
                 Text(
                     // §8.5, in the words the spec uses: the user is told the data may be incomplete
-                    // rather than discovering it when the app crashes.
-                    text = stringResource(R.string.restore_interrupted, crumb.appLabel),
+                    // rather than discovering it when the app crashes — or, for installer-only
+                    // restores, to verify the installed app rather than re-running a privileged install.
+                    text = stringResource(
+                        if (crumb.includesPrivateData) {
+                            R.string.restore_interrupted
+                        } else {
+                            R.string.restore_interrupted_install_only
+                        },
+                        crumb.appLabel,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
@@ -324,12 +334,9 @@ private fun RestoreSheetBody(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = stringResource(
-                        R.string.restore_archive_version,
-                        header.versionName ?: "?",
-                        header.versionCode
-                    ),
+                ApkVersionText(
+                    version = stringResource(R.string.restore_archive_version_name, header.versionName ?: "?"),
+                    versionCode = stringResource(R.string.restore_archive_version_code, header.versionCode),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -341,6 +348,7 @@ private fun RestoreSheetBody(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                ApkFingerprint(state.baseApkSha256)
                 state.fileName?.let {
                     Text(
                         text = it,
@@ -350,13 +358,54 @@ private fun RestoreSheetBody(
                 }
             }
 
+            val bundleObbCount = header.appBundle?.obbCount ?: 0
             if (state.installFirst) {
                 Text(
                     // §8.1 is explicit that this is not a refusal, so it is stated as a plan rather
                     // than as a problem.
-                    text = stringResource(R.string.restore_will_install_first),
+                    text = if (state.isInstallerOnly) {
+                        if (bundleObbCount > 0) {
+                            pluralStringResource(
+                                R.plurals.restore_installer_only_absent_with_obb,
+                                bundleObbCount,
+                                bundleObbCount,
+                            )
+                        } else {
+                            stringResource(R.string.restore_installer_only_absent)
+                        }
+                    } else {
+                        stringResource(R.string.restore_will_install_first)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary
+                )
+            } else if (state.installBundleOnly) {
+                Text(
+                    text = if (bundleObbCount > 0) {
+                        pluralStringResource(
+                            R.plurals.restore_installer_only_present_with_obb,
+                            bundleObbCount,
+                            bundleObbCount,
+                        )
+                    } else {
+                        stringResource(R.string.restore_installer_only_present)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            } else if (state.isInstallerOnly && !state.unlocked) {
+                Text(
+                    text = if (bundleObbCount > 0) {
+                        pluralStringResource(
+                            R.plurals.restore_installer_only_notice_with_obb,
+                            bundleObbCount,
+                            bundleObbCount,
+                        )
+                    } else {
+                        stringResource(R.string.restore_installer_only_notice)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -451,7 +500,10 @@ private fun RestoreSheetBody(
                 } else if (state.unlocked) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = stringResource(R.string.restore_unlocked),
+                            text = stringResource(
+                                if (state.unlockedWithSavedPassphrase) R.string.restore_unlocked
+                                else R.string.restore_unlocked_manual
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f)
@@ -465,9 +517,16 @@ private fun RestoreSheetBody(
                 CheckRow(
                     checked = state.confirmed,
                     enabled = true, // the enclosing `if` is the guard
-                    // "Replaces", not "restores". A merge is what a user assumes, and it is not what
-                    // happens: whatever the app holds now for a selected class is deleted.
-                    label = stringResource(R.string.restore_confirm_replace),
+                    // "Replaces", not "restores", when data classes are selected. When only the
+                    // installer is being applied, no data class is deleted or overwritten.
+                    label = stringResource(
+                        when {
+                            state.selected.isEmpty() && bundleObbCount > 0 ->
+                                R.string.restore_confirm_install_only_with_obb
+                            state.selected.isEmpty() -> R.string.restore_confirm_install_only
+                            else -> R.string.restore_confirm_replace
+                        }
+                    ),
                     detail = null,
                     onCheckedChange = viewModel::setConfirmed
                 )
@@ -477,7 +536,12 @@ private fun RestoreSheetBody(
                     enabled = state.canStart,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(stringResource(R.string.restore_start))
+                    Text(
+                        stringResource(
+                            if (state.selected.isEmpty()) R.string.install_action_install
+                            else R.string.restore_start
+                        )
+                    )
                 }
             }
 

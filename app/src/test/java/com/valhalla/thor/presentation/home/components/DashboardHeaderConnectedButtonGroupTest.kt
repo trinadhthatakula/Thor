@@ -39,9 +39,6 @@ class DashboardHeaderConnectedButtonGroupTest {
         rule.setContent {
             MaterialTheme {
                 DashboardHeader(
-                    isRoot = false,
-                    isShizuku = false,
-                    isDhizuku = false,
                     activeMode = null,
                     isPrivilegeReady = true,
                     selectedType = selectedType.value,
@@ -49,7 +46,6 @@ class DashboardHeaderConnectedButtonGroupTest {
                         selections += it
                         selectedType.value = it
                     },
-                    onPrivilegeChanged = {},
                     onRestrictedStatusClick = {},
                     onNavigateToQueue = {},
                 )

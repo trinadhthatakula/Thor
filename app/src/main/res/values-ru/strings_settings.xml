@@ -6,7 +6,7 @@
     <string name="settings_category_security">Безопасность</string>
     <string name="settings_category_about">О приложении и поддержка</string>
     <string name="allow_legacy_apk_install">Разрешить установку устаревших APK без запроса</string>
-    <string name="allow_legacy_apk_install_desc">Автоматически разрешать установку APK для старых версий Android в установщике Thor. Только для Root или Shizuku. Обходит блокировку безопасности Android; старые приложения могут подвергнуть риску устройство и данные. Если выключено, запрашивать подтверждение перед каждой установкой.</string>
+    <string name="allow_legacy_apk_install_desc">Автоматически разрешать установку APK для старых версий Android в установщике Thor. Только для Root, Wanda или Shizuku. Обходит блокировку безопасности Android; старые приложения могут подвергнуть риску устройство и данные. Если выключено, запрашивать подтверждение перед каждой установкой.</string>
     <string name="legacy_install_allowed_by_setting">Разрешено настройкой установщика. Дополнительное подтверждение отключено.</string>
     <string name="settings_search_hint">Поиск настроек…</string>
     <string name="settings_search_no_results">В настройках ничего не найдено по запросу «%1$s».</string>
@@ -30,7 +30,9 @@
     <string name="settings_summary_restore_interrupted">Восстановление не было завершено</string>
     <string name="settings_summary_backup">Восстановление архива или изменение кодовой фразы</string>
     <string name="settings_summary_unprivileged">Требуется Root, Shizuku или Dhizuku</string>
-    <string name="settings_summary_customization">Шрифты, навигация и расположение действий</string>
+    <string name="bulk_freezer_both_app_types">Включать оба типа приложений в групповые действия</string>
+    <string name="bulk_freezer_both_app_types_desc">Замораживайте и размораживайте вместе пользовательские и системные приложения из списка наблюдения. Поиск по-прежнему ограничивает выбор.</string>
+    <string name="settings_summary_customization">Навигация и расположение действий</string>
     <string name="settings_category_customization">Персонализация</string>
     <string name="customization_fonts">Шрифты</string>
     <string name="customization_fonts_desc">Выберите шрифты Asgard или системные шрифты. Изменения применяются сразу.</string>

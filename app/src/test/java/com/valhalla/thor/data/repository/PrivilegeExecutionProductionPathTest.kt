@@ -3,6 +3,8 @@
 
 package com.valhalla.thor.data.repository
 
+import com.valhalla.thor.domain.model.InstallOptions
+import com.valhalla.thor.data.wanda.WandaConnection
 import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
@@ -23,12 +25,14 @@ import com.valhalla.thor.data.gateway.root.RootCommandResult
 import com.valhalla.thor.data.source.local.dhizuku.DhizukuReflector
 import com.valhalla.thor.data.source.local.shizuku.ShizukuReflector
 import com.valhalla.thor.data.source.local.shizuku.Shizuku as ShizukuHelper
+import com.valhalla.thor.data.source.local.shizuku.ShizukuCommandResult
 import com.valhalla.thor.data.util.ApksMetadataGenerator
 import com.valhalla.thor.domain.InstallState
 import com.valhalla.thor.domain.InstallerEventBus
 import com.valhalla.thor.domain.model.BundleFormat
 import com.valhalla.thor.domain.model.DataClass
 import com.valhalla.thor.domain.model.DataClassSize
+import com.valhalla.thor.domain.model.InstallSessionUnresolved
 import com.valhalla.thor.domain.model.ObbFile
 import com.valhalla.thor.domain.model.ObbProbe
 import com.valhalla.thor.domain.model.PrivilegeCommandClass
@@ -349,9 +353,9 @@ class PrivilegeExecutionProductionPathTest {
         var shellCalls = 0
         val fixture = installerRepository(
             failure = IllegalStateException("root must not run"),
-            executeShizukuShell = {
+            executeShizukuInstall = {
                 shellCalls++
-                1 to rawPmReason
+                ShizukuCommandResult(1, "", rawPmReason)
             },
         )
 
@@ -365,6 +369,34 @@ class PrivilegeExecutionProductionPathTest {
         assertEquals(1, shellCalls)
         assertEquals(0, fixture.executor.installCalls)
         assertEquals(InstallState.Error(UiText.DynamicString(rawPmReason)), fixture.bus.latest)
+    }
+
+    @Test
+    fun `test-only Shizuku timeout with partial output leaves the install unconfirmed`() = runTest {
+        var shellCalls = 0
+        val fixture = installerRepository(
+            failure = IllegalStateException("root must not run"),
+            executeShizukuInstall = { command ->
+                assertTrue(command.contains(" -t"))
+                assertTrue(command.contains("pm install-commit"))
+                shellCalls++
+                ShizukuCommandResult(-1, "Writing APK", "", timedOut = true)
+            },
+        )
+
+        val failure = caught {
+            fixture.repository.installPackage(
+                staged = fixture.staged,
+                uri = Uri.fromFile(fixture.staged.file),
+                mode = InstallMode.SHIZUKU,
+                allowTestOnly = true,
+            )
+        }
+
+        assertTrue(failure is InstallSessionUnresolved)
+        assertEquals(1, shellCalls)
+        assertEquals(0, fixture.executor.installCalls)
+        assertFalse(fixture.bus.latest is InstallState.Error)
     }
 
     @Test
@@ -493,6 +525,8 @@ class PrivilegeExecutionProductionPathTest {
                 onInstallSucceeded: () -> Unit,
                 bypassLowTargetSdkBlock: Boolean,
                 packageLeaseHeldFor: String?,
+                allowTestOnly: Boolean,
+                options: InstallOptions,
             ) {
                 onInvocationStarted()
                 entered.complete(Unit)
@@ -642,6 +676,7 @@ class PrivilegeExecutionProductionPathTest {
             preferenceRepository = preferences,
             storageStats = FakeStorageStatsProvider(),
             rootAvailability = TestRootAdmission(),
+            wanda = WandaConnection(context),
             ioDispatcher = Dispatchers.Unconfined,
         )
     }
@@ -667,8 +702,8 @@ class PrivilegeExecutionProductionPathTest {
 
     private fun installerRepository(
         failure: Throwable,
-        executeShizukuShell: (String) -> Pair<Int, String?> = { command ->
-            ShizukuHelper.execute(command)
+        executeShizukuInstall: (String) -> ShizukuCommandResult = { command ->
+            ShizukuHelper.executeStreams(command)
         },
     ): InstallerFixture {
         val preferences = FakePreferenceRepository()
@@ -689,7 +724,7 @@ class PrivilegeExecutionProductionPathTest {
             ioDispatcher = Dispatchers.Unconfined,
             mainDispatcher = Dispatchers.Unconfined,
         )
-        repository.executeShizukuShell = executeShizukuShell
+        repository.executeShizukuInstall = executeShizukuInstall
         val staged = StagedPackage(
             temporaryFolder.newFile("install-${System.nanoTime()}.apk").apply { writeText("apk") },
             "sample.apk",
@@ -786,6 +821,8 @@ class PrivilegeExecutionProductionPathTest {
             onInstallSucceeded: () -> Unit,
             bypassLowTargetSdkBlock: Boolean,
             packageLeaseHeldFor: String?,
+            allowTestOnly: Boolean,
+            options: InstallOptions,
         ) {
             calls++
             withContext(entryDispatcher) {
@@ -811,6 +848,8 @@ class PrivilegeExecutionProductionPathTest {
             onInstallSucceeded: () -> Unit,
             bypassLowTargetSdkBlock: Boolean,
             packageLeaseHeldFor: String?,
+            allowTestOnly: Boolean,
+            options: InstallOptions,
         ) {
             onInvocationStarted()
             invocationEntered = true
@@ -837,6 +876,8 @@ class PrivilegeExecutionProductionPathTest {
             onInstallSucceeded: () -> Unit,
             bypassLowTargetSdkBlock: Boolean,
             packageLeaseHeldFor: String?,
+            allowTestOnly: Boolean,
+            options: InstallOptions,
         ) {
             onInvocationStarted()
             calls++

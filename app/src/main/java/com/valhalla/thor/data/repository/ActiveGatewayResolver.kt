@@ -19,9 +19,10 @@ internal class ActiveGatewayResolver(
     private val shizukuAvailable: suspend () -> Boolean,
     private val dhizukuAvailable: suspend () -> Boolean,
     private val elapsedRealtimeMs: () -> Long,
+    private val wandaAvailable: () -> Boolean = { false },
     private val cacheTtlMs: Long = ACTIVE_GATEWAY_CACHE_TTL_MS,
 ) {
-    private data class CacheKey(val revision: Long, val preferred: PrivilegeMode?)
+    private data class CacheKey(val revision: Long, val preferred: PrivilegeMode?, val wanda: Boolean)
     private data class CacheEntry(val key: CacheKey, val mode: PrivilegeMode, val expiresAtMs: Long)
 
     private val resolutionMutex = Mutex()
@@ -32,6 +33,7 @@ internal class ActiveGatewayResolver(
 
     /** Root-only actions with unresolved freshness reach admission for a recoverable refusal. */
     suspend fun canSelectRoot(): Boolean {
+        if (wandaAvailable() && resolve().getOrNull() == PrivilegeMode.WANDA) return false
         val observation = rootAvailability.awaitInitialObservation()
         return observation.routesToRoot() || observation.refreshStatus != RootRefreshStatus.IDLE
     }
@@ -41,19 +43,19 @@ internal class ActiveGatewayResolver(
             while (true) {
                 val preferred = preferredMode()
                 // An explicitly selected independent provider must not wait for a root prompt.
-                val observation = if (preferred == PrivilegeMode.SHIZUKU || preferred == PrivilegeMode.DHIZUKU) {
+                val observation = if (preferred == PrivilegeMode.SHIZUKU || preferred == PrivilegeMode.DHIZUKU || preferred == PrivilegeMode.WANDA && wandaAvailable()) {
                     rootAvailability.state.value
                 } else {
                     rootAvailability.awaitInitialObservation()
                 }
-                val key = CacheKey(observation.revision, preferred)
-                if (rootAvailability.state.value.revision != key.revision || preferredMode() != preferred) continue
+                val key = CacheKey(observation.revision, preferred, wandaAvailable())
+                if (rootAvailability.state.value.revision != key.revision || preferredMode() != preferred || wandaAvailable() != key.wanda) continue
                 cached?.takeIf { it.key == key && elapsedRealtimeMs() < it.expiresAtMs }
                     ?.let { return@resultPreservingCancellation Result.success(it.mode) }
 
-                val result = resolveUncached(observation, preferred)
+                val result = resolveUncached(observation, preferred, key.wanda)
                 // A suspended provider probe must not publish or return an older routing decision.
-                if (rootAvailability.state.value.revision != key.revision || preferredMode() != preferred) {
+                if (rootAvailability.state.value.revision != key.revision || preferredMode() != preferred || wandaAvailable() != key.wanda) {
                     continue
                 }
                 result.onSuccess { cached = CacheEntry(key, it, elapsedRealtimeMs() + cacheTtlMs) }
@@ -67,19 +69,22 @@ internal class ActiveGatewayResolver(
     private suspend fun resolveUncached(
         observation: RootAvailabilityState,
         preferred: PrivilegeMode?,
+        wanda: Boolean,
     ): Result<PrivilegeMode> {
         when (preferred) {
             PrivilegeMode.ROOT -> if (observation.routesToRoot()) return Result.success(PrivilegeMode.ROOT)
             PrivilegeMode.SHIZUKU -> if (shizukuAvailable()) return Result.success(PrivilegeMode.SHIZUKU)
             PrivilegeMode.DHIZUKU -> if (dhizukuAvailable()) return Result.success(PrivilegeMode.DHIZUKU)
+            PrivilegeMode.WANDA -> if (wanda) return Result.success(PrivilegeMode.WANDA)
             PrivilegeMode.NONE, null -> Unit
         }
         return when {
             observation.routesToRoot() -> Result.success(PrivilegeMode.ROOT)
             shizukuAvailable() -> Result.success(PrivilegeMode.SHIZUKU)
             dhizukuAvailable() -> Result.success(PrivilegeMode.DHIZUKU)
+            wanda -> Result.success(PrivilegeMode.WANDA)
             else -> Result.failure(IllegalStateException(
-                "No privileged gateway available (Root, Shizuku or Dhizuku required)",
+                "No privileged gateway available",
             ))
         }
     }

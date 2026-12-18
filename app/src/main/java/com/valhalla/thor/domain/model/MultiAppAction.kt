@@ -4,20 +4,22 @@
 package com.valhalla.thor.domain.model
 
 sealed interface MultiAppAction {
-    data class ReInstall(val appList: List<AppInfo>) : MultiAppAction
-    data class Uninstall(val appList: List<AppInfo>) : MultiAppAction
-    data class Freeze(val appList: List<AppInfo>, val useSuspend: Boolean = false) : MultiAppAction
-    data class UnFreeze(val appList: List<AppInfo>) : MultiAppAction
-    data class Share(val appList: List<AppInfo>) : MultiAppAction
+    val appList: List<AppInfo>
+
+    data class ReInstall(override val appList: List<AppInfo>) : MultiAppAction
+    data class Uninstall(override val appList: List<AppInfo>) : MultiAppAction
+    data class Freeze(override val appList: List<AppInfo>, val useSuspend: Boolean = false) : MultiAppAction
+    data class UnFreeze(override val appList: List<AppInfo>) : MultiAppAction
+    data class Share(override val appList: List<AppInfo>) : MultiAppAction
 
     /** Writes one installer bundle per app to the export destination. Sibling of [Share], but the
      *  files land in the user's export folder instead of a one-shot content-provider Uri. */
-    data class Backup(val appList: List<AppInfo>) : MultiAppAction
-    data class Kill(val appList: List<AppInfo>) : MultiAppAction
+    data class Backup(override val appList: List<AppInfo>) : MultiAppAction
+    data class Kill(override val appList: List<AppInfo>) : MultiAppAction
 
-    data class ClearCache(val appList: List<AppInfo>) : MultiAppAction
-    data class Suspend(val appList: List<AppInfo>) : MultiAppAction
-    data class UnSuspend(val appList: List<AppInfo>) : MultiAppAction
+    data class ClearCache(override val appList: List<AppInfo>) : MultiAppAction
+    data class Suspend(override val appList: List<AppInfo>) : MultiAppAction
+    data class UnSuspend(override val appList: List<AppInfo>) : MultiAppAction
 
     // There is deliberately no `ClearData` here. One existed, with a handler in MainViewModel, a
     // "this cannot be undone" confirmation in AffirmationDialog and translated batch copy in five

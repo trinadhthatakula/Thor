@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.valhalla.thor.R
 import com.valhalla.thor.data.freezer.PrivilegeSweepTargetResolver
+import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.APP_LIST_MIME
 import com.valhalla.thor.domain.model.AppGridDensity
 import com.valhalla.thor.domain.model.AppInfo
@@ -29,6 +30,7 @@ import com.valhalla.thor.domain.model.TaskQueueKind
 import com.valhalla.thor.domain.model.SortOrder
 import com.valhalla.thor.domain.model.filterApps
 import com.valhalla.thor.domain.model.freezeTier
+import com.valhalla.thor.domain.model.matchesSearchQuery
 import com.valhalla.thor.domain.model.sortApps
 import com.valhalla.thor.domain.repository.AppRepository
 import com.valhalla.thor.domain.repository.AppShortcutController
@@ -85,6 +87,7 @@ data class AppListUiState(
     val isRoot: Boolean = false,
     val isShizuku: Boolean = false,
     val isDhizuku: Boolean = false,
+    val isWanda: Boolean = false,
     // Raw Data
     val allUserApps: List<AppInfo> = emptyList(),
     val allSystemApps: List<AppInfo> = emptyList(),
@@ -433,6 +436,7 @@ class AppListViewModel(
                 }
                 _events.send(AppListEvent.ShowMessage(UiText.StringResource(R.string.failed_to_load_apps)))
             }.collect { (user, system, priv) ->
+                val useOtherProviders = priv.active != PrivilegeMode.WANDA && priv.active.canManageApps
                 _rawState.update {
                     it.copy(
                         // Hold the loader until the first privilege probe lands
@@ -441,15 +445,16 @@ class AppListViewModel(
                         // await-probe-before-reveal behavior; later Shizuku grants
                         // still update reactively once isReady is true.
                         isLoading = !priv.isReady,
-                        isRoot = priv.root,
-                        isShizuku = priv.shizuku,
-                        isDhizuku = priv.dhizuku,
+                        isRoot = useOtherProviders && priv.root,
+                        isShizuku = useOtherProviders && priv.shizuku,
+                        isWanda = priv.isReady && priv.active == PrivilegeMode.WANDA,
+                        isDhizuku = useOtherProviders && priv.dhizuku,
                         allUserApps = user,
                         allSystemApps = system,
                         uadLoadFailed = false,
                     )
                 }
-                if (priv.hasAnyPrivilege) {
+                if (priv.active.canManageApps) {
                     launch { usageAccess.maybeAutoGrant() }
                 }
             }
@@ -887,10 +892,17 @@ class AppListViewModel(
                     apps = action.appList,
                 )
 
-                is MultiAppAction.Suspend -> launchSelectionSweep(
-                    operation = PrivilegeSweepOperation.SUSPEND,
-                    apps = action.appList,
-                )
+                is MultiAppAction.Suspend -> {
+                    val targets = action.appList.filter { it.freezeTier != FreezeTier.BLOCKED }
+                    if (targets.isEmpty()) {
+                        _events.send(AppListEvent.ShowMessage(UiText.StringResource(R.string.error_unsafe_skipped)))
+                    } else {
+                        launchSelectionSweep(
+                            operation = PrivilegeSweepOperation.SUSPEND,
+                            apps = targets,
+                        )
+                    }
+                }
 
                 is MultiAppAction.UnSuspend -> launchSelectionSweep(
                     operation = PrivilegeSweepOperation.UNSUSPEND,
@@ -971,7 +983,7 @@ class AppListViewModel(
      */
     fun showAppsFromInstaller(type: AppListType, installerPackageName: String) {
         val destination = type.forCombinedLists(_rawState.value.combinedAppListsEnabled)
-        _rawState.update { it.copy(appListType = destination) }
+        _rawState.update { it.copy(appListType = destination, searchQuery = "") }
         viewModelScope.launch {
             preferenceRepository.updateAppFilter(destination, FilterType.Source, installerPackageName)
         }
@@ -1099,10 +1111,7 @@ class AppListViewModel(
         val searched = if (state.searchQuery.isBlank()) {
             rawList
         } else {
-            rawList.filter {
-                it.appName?.contains(state.searchQuery, ignoreCase = true) == true ||
-                        it.packageName.contains(state.searchQuery, ignoreCase = true)
-            }
+            rawList.filter { it.matchesSearchQuery(state.searchQuery) }
         }
 
         // 3. Filter by Source/State/Permission — the rules live in domain so they are testable,
@@ -1120,7 +1129,7 @@ class AppListViewModel(
         // 5. Calculate Installers (Metadata) - OPTIMIZED
         // Only recalculate map if the full list changed (avoid doing this on search)
         val installers =
-            rawList.mapNotNull { it.installerPackageName }.distinct().sorted().toMutableList()
+            rawList.map { Installers.sourceFilter(it.installerPackageName) }.distinct().sorted().toMutableList()
 
         // Emit UiText identifiers instead of resolved strings so the ViewModel needs no Context;
         // AppListScreen resolves them via UiText.asString(context).
@@ -1132,6 +1141,7 @@ class AppListViewModel(
         // this runs on every search keystroke.
         val installerNames: Map<String, UiText> = installers.associateWith { pkg ->
             when (pkg) {
+                Installers.UNKNOWN -> UiText.StringResource(R.string.fix_store_installer_none)
                 Installers.PLAY_STORE -> UiText.StringResource(R.string.installer_play_store)
                 Installers.F_DROID -> UiText.StringResource(R.string.installer_fdroid)
                 // Sideloaded via the system package-installer UI: Google ships

@@ -116,7 +116,7 @@ fun SettingsCategoryScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val prefs = state.prefs
-    val hasPrivilege = state.isRootAvailable || state.isShizukuAvailable || state.isDhizukuAvailable
+    val canUseFreezer = state.isRootAvailable || state.isShizukuAvailable || state.isDhizukuAvailable || state.isWandaAvailable
     val context = LocalContext.current
 
     var showLanguageSheet by remember { mutableStateOf(false) }
@@ -296,6 +296,12 @@ fun SettingsCategoryScreen(
                         highlighted = lit
                     )
 
+                    SettingsRowId.FONTS -> FontPresetPickerRow(
+                        selectedPreset = prefs.fontPreset,
+                        onPresetSelected = viewModel::setFontPreset,
+                        highlighted = lit,
+                    )
+
                     SettingsRowId.GRID_DENSITY -> SettingsPickerRow(
                         icon = R.drawable.grid_view,
                         title = stringResource(R.string.grid_density),
@@ -405,12 +411,6 @@ fun SettingsCategoryScreen(
                     )
 
                     // ── Customization ───────────────────────────────────────────────────────────
-                    SettingsRowId.FONTS -> FontPresetPickerRow(
-                        selectedPreset = prefs.fontPreset,
-                        onPresetSelected = viewModel::setFontPreset,
-                        highlighted = lit,
-                    )
-
                     SettingsRowId.APP_INFO_ACTIONS -> SettingsClickRow(
                         icon = R.drawable.dashboard_customize,
                         title = stringResource(R.string.customization_app_info_actions),
@@ -418,6 +418,15 @@ fun SettingsCategoryScreen(
                         showChevron = true,
                         highlighted = lit,
                         onClick = onNavigateToCustomizeAppInfoActions
+                    )
+
+                    SettingsRowId.APP_FINGERPRINTS -> SettingsSwitchRow(
+                        icon = R.drawable.round_key,
+                        title = stringResource(R.string.show_app_fingerprints),
+                        subtitle = stringResource(R.string.show_app_fingerprints_desc),
+                        checked = prefs.showAppFingerprints,
+                        highlighted = lit,
+                        onCheckedChange = viewModel::setShowAppFingerprints,
                     )
 
                     SettingsRowId.COMBINED_APP_LISTS -> SettingsSwitchRow(
@@ -458,12 +467,21 @@ fun SettingsCategoryScreen(
                     )
 
                     // ── Freezer ─────────────────────────────────────────────────────────────────
+                    SettingsRowId.BULK_FREEZER_BOTH_APP_TYPES -> SettingsSwitchRow(
+                        icon = R.drawable.frozen,
+                        title = stringResource(R.string.bulk_freezer_both_app_types),
+                        subtitle = stringResource(R.string.bulk_freezer_both_app_types_desc),
+                        checked = prefs.bulkFreezerBothAppTypes,
+                        highlighted = lit,
+                        onCheckedChange = viewModel::setBulkFreezerBothAppTypes,
+                    )
+
                     SettingsRowId.AUTO_FREEZE -> SettingsExpandedSwitchRow(
                         icon = R.drawable.frozen,
                         title = stringResource(R.string.auto_freeze),
-                        subtitle = privilegeAwareSubtitle(hasPrivilege, R.string.auto_freeze_desc),
+                        subtitle = privilegeAwareSubtitle(canUseFreezer, R.string.auto_freeze_desc),
                         checked = prefs.autoFreezeEnabled,
-                        enabled = hasPrivilege,
+                        enabled = prefs.autoFreezeEnabled || canUseFreezer,
                         highlighted = lit,
                         onCheckedChange = { viewModel.setAutoFreezeEnabled(it) }
                     )
@@ -472,11 +490,11 @@ fun SettingsCategoryScreen(
                         icon = R.drawable.frozen,
                         title = stringResource(R.string.suspend_instead_of_freeze),
                         subtitle = privilegeAwareSubtitle(
-                            hasPrivilege,
+                            canUseFreezer,
                             R.string.suspend_instead_of_freeze_desc
                         ),
                         checked = prefs.freezerMode == FreezerMode.SUSPEND,
-                        enabled = hasPrivilege,
+                        enabled = canUseFreezer,
                         highlighted = lit,
                         onCheckedChange = {
                             viewModel.setFreezerMode(
@@ -501,11 +519,11 @@ fun SettingsCategoryScreen(
                         icon = R.drawable.danger,
                         title = stringResource(R.string.skip_routine_freeze_confirmation),
                         subtitle = privilegeAwareSubtitle(
-                            hasPrivilege,
+                            canUseFreezer,
                             R.string.skip_routine_freeze_confirmation_desc
                         ),
                         checked = prefs.skipRoutineFreezeConfirmation,
-                        enabled = hasPrivilege,
+                        enabled = canUseFreezer,
                         highlighted = lit,
                         onCheckedChange = { viewModel.setSkipRoutineFreezeConfirmation(it) }
                     )
@@ -526,27 +544,28 @@ fun SettingsCategoryScreen(
                         icon = R.drawable.unfreeze,
                         title = stringResource(R.string.unfreeze_managed_apps),
                         subtitle = privilegeAwareSubtitle(
-                            hasPrivilege,
+                            canUseFreezer,
                             R.string.unfreeze_managed_apps_desc
                         ),
-                        enabled = hasPrivilege,
+                        enabled = canUseFreezer,
                         destructive = true,
                         highlighted = lit,
                         onClick = { showUnfreezeConfirmation = true }
                     )
 
                     // ── Installing & sharing ────────────────────────────────────────────────────
-                    SettingsRowId.AUTO_REINSTALL -> SettingsSwitchRow(
-                        icon = R.drawable.settings_backup_restore,
-                        title = stringResource(R.string.auto_reinstall),
-                        subtitle = stringResource(
-                            if (state.canFixStore) R.string.auto_reinstall_desc
-                            else R.string.setting_requires_root_or_shizuku
-                        ),
+                    SettingsRowId.PREFERRED_INSTALLER -> PreferredInstallerRow(
+                        preferredPackage = prefs.preferredInstallerPackage,
+                        highlighted = lit,
+                        onSelect = viewModel::setPreferredInstallerPackage,
+                    )
+                    SettingsRowId.AUTO_REINSTALL -> AutoReinstallRow(
                         checked = prefs.autoReinstallEnabled,
                         enabled = state.canFixStore,
+                        selectedInstallerPackage = prefs.autoReinstallInstallerPackage,
                         highlighted = lit,
-                        onCheckedChange = { viewModel.setAutoReinstallEnabled(it) }
+                        onCheckedChange = viewModel::setAutoReinstallEnabled,
+                        onSelectInstaller = viewModel::setAutoReinstallInstallerPackage,
                     )
 
                     // Install-time grants need Root or Shizuku. Device-owner policy grants
@@ -697,7 +716,14 @@ fun SettingsCategoryScreen(
                         // can clear it, and a dismiss in two places is two chances to lose the notice.
                         interrupted?.let { crumb ->
                             Text(
-                                text = stringResource(R.string.restore_interrupted, crumb.appLabel),
+                                text = stringResource(
+                                    if (crumb.includesPrivateData) {
+                                        R.string.restore_interrupted
+                                    } else {
+                                        R.string.restore_interrupted_install_only
+                                    },
+                                    crumb.appLabel,
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.padding(horizontal = 8.dp)

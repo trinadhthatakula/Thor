@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="og-title og-desc">
   <title id="og-title">Thor</title>
-  <desc id="og-desc">Turn off the apps your phone won’t let you uninstall. thor.trinadhthatakula.com</desc>
+  <desc id="og-desc">Freeze Android apps. Manage your watchlist. thor.trinadhthatakula.com</desc>
   <!--
     Source of truth for the social preview card. This file is NOT served: it is
     rasterised to web/public/og-image.png, which is what the meta tags point at.
@@ -42,8 +42,8 @@
        registers under that family name because its default instance is wght 300. -->
   <text x="224" y="172" fill="#e5e5e5" font-family="Outfit, sans-serif" font-weight="700" font-size="104" letter-spacing="-2">Thor</text>
 
-  <text x="80" y="336" fill="#e5e5e5" font-family="Outfit, sans-serif" font-weight="400" font-size="58">Turn off the apps your phone</text>
-  <text x="80" y="412" fill="#e5e5e5" font-family="Outfit, sans-serif" font-weight="400" font-size="58">won’t let you uninstall.</text>
+  <text x="80" y="336" fill="#e5e5e5" font-family="Outfit, sans-serif" font-weight="400" font-size="58">Freeze Android apps.</text>
+  <text x="80" y="412" fill="#e5e5e5" font-family="Outfit, sans-serif" font-weight="400" font-size="58">Manage your watchlist.</text>
 
   <line x1="80" y1="502" x2="1120" y2="502" stroke="#484848" stroke-width="2"/>
 

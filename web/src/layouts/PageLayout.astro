@@ -25,6 +25,7 @@ interface Frontmatter {
   /** Rendered as the page's lead paragraph, above the index. */
   lead?: string
   index?: IndexEntry[]
+  socialImage?: string
   noindex?: boolean
 }
 
@@ -33,10 +34,10 @@ interface Props {
 }
 
 const { frontmatter } = Astro.props
-const { title, description, lead, index, noindex } = frontmatter
+const { title, description, lead, index, noindex, socialImage } = frontmatter
 const hasIndex = Array.isArray(index) && index.length > 0
 ---
-<BaseLayout title={title} description={description} noindex={noindex}>
+<BaseLayout title={title} description={description} noindex={noindex} socialImage={socialImage}>
   <article class:list={['page', hasIndex && 'page--indexed']}>
     <header class="page-header">
       <h1>{title}</h1>
@@ -51,6 +52,7 @@ const hasIndex = Array.isArray(index) && index.length > 0
 
 <style>
   .page {
+    overflow-wrap: anywhere;
     max-width: var(--content-max);
     margin-inline: auto;
     padding: var(--space-xl) var(--space-s);
@@ -83,7 +85,7 @@ const hasIndex = Array.isArray(index) && index.length > 0
      answer here is the same: not on a phone. */
   @media (max-width: 60rem) {
     .page--indexed {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       grid-template-areas:
         'header'
         'index'

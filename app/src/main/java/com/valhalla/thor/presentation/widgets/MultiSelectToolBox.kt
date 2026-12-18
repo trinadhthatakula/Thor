@@ -31,6 +31,7 @@ fun MultiSelectToolBox(
     isRoot: Boolean = false,
     isShizuku: Boolean = false,
     isDhizuku: Boolean = false,
+    isWanda: Boolean = false,
     onCancel: () -> Unit = {},
     onMultiAppAction: (MultiAppAction) -> Unit = {},
     canForceStop: Boolean = rememberCanForceStopApps(),
@@ -68,7 +69,7 @@ fun MultiSelectToolBox(
                 modifier = Modifier.testTag("app_list_multi_action_close"),
             )
 
-            val hasPrivilege = isRoot || isShizuku || isDhizuku
+            val hasPrivilege = isRoot || isShizuku || isDhizuku || isWanda
             actionOrder.distinct().filterNot { it in hiddenActions }.forEach { action ->
                 val available = when (action) {
                     MultiAppActionId.REINSTALL -> hasPrivilege

@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.valhalla.thor.R
 import com.valhalla.thor.presentation.common.OperationMessage
+import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.DetailedAppInfo
 import com.valhalla.thor.domain.model.FreezeProfile
 import com.valhalla.thor.domain.model.FreezeTier
@@ -60,6 +61,7 @@ data class AppInfoDetailsUiState(
     val isRoot: Boolean = false,
     val isShizuku: Boolean = false,
     val isDhizuku: Boolean = false,
+    val isWanda: Boolean = false,
     val detailedInfo: DetailedAppInfo? = null,
     val isInFreezer: Boolean = false,
     val profileMembership: AppProfileMembership? = null,
@@ -113,11 +115,13 @@ class AppInfoDetailsViewModel(
         // root-shell lease, and grants made while this sheet is open must update its controls.
         viewModelScope.launch {
             privilegeState.state.collect { privileges ->
+                val useOtherProviders = privileges.isReady && privileges.active != PrivilegeMode.WANDA && privileges.active.canManageApps
                 _uiState.update {
                     it.copy(
-                        isRoot = privileges.isReady && privileges.root,
-                        isShizuku = privileges.isReady && privileges.shizuku,
-                        isDhizuku = privileges.isReady && privileges.dhizuku,
+                        isRoot = useOtherProviders && privileges.root,
+                        isShizuku = useOtherProviders && privileges.shizuku,
+                        isWanda = privileges.isReady && privileges.active == PrivilegeMode.WANDA,
+                        isDhizuku = useOtherProviders && privileges.dhizuku,
                     )
                 }
             }

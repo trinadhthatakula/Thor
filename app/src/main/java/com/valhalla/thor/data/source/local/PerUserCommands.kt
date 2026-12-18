@@ -106,17 +106,9 @@ internal fun clearCachePaths(escapedPackage: String, userId: Int): List<String> 
 internal fun uninstallCommand(escapedPackage: String, userId: Int): String =
     "pm uninstall --user $userId $escapedPackage"
 
-/**
- * `pm disable` / `pm enable` for a **user** app, scoped to [userId].
- *
- * `disable` (COMPONENT_ENABLED_STATE_DISABLED) and not `disable-user`, because the only caller is
- * the root gateway and uid 0 may set the stronger state. The Shizuku and Dhizuku helpers build
- * their own `pm disable-user` line rather than calling this — a shell-uid or device-owner caller is
- * refused the stronger state on every release, which `Shizuku.setAppDisabledDetailed` documents
- * with the measurement behind it.
- */
+/** Root freezes whole packages per user so a shell-backed provider can later enable them. */
 internal fun setAppEnabledCommand(escapedPackage: String, userId: Int, isDisabled: Boolean): String =
-    "pm ${if (isDisabled) "disable" else "enable"} --user $userId $escapedPackage"
+    "pm ${if (isDisabled) "disable-user" else "enable"} --user $userId $escapedPackage"
 
 // `installCommand` used to sit here, emitting `pm install <path>` for one APK and
 // `pm install-multiple <paths>` for a set. Both spellings were wrong, in ways that had nothing to do

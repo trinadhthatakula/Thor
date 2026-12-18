@@ -6,12 +6,12 @@ package com.valhalla.thor.data.repository
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.SystemClock
 import com.valhalla.thor.data.appops.AppOpsCatalog
 import com.valhalla.thor.data.gateway.RootSystemGateway
 import com.valhalla.thor.data.gateway.ShizukuSystemGateway
 import com.valhalla.thor.data.source.local.thorUserId
-import com.valhalla.thor.domain.gateway.SystemGateway
+import com.valhalla.thor.data.wanda.WandaConnection
+import com.valhalla.thor.data.wanda.execute
 import com.valhalla.thor.domain.model.AppOpMode
 import com.valhalla.thor.domain.model.AppOpScope
 import com.valhalla.thor.domain.model.AppOpsSnapshot
@@ -19,8 +19,7 @@ import com.valhalla.thor.domain.model.PrivilegeCommandClass
 import com.valhalla.thor.domain.model.PrivilegeExecutionContext
 import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.repository.AppOpsRepository
-import com.valhalla.thor.domain.repository.RootAvailabilityProvider
-import com.valhalla.thor.domain.repository.PreferenceRepository
+import com.valhalla.thor.domain.repository.PrivilegeStateProvider
 import com.valhalla.thor.util.Logger
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
@@ -30,23 +29,14 @@ import org.koin.core.annotation.Single
 
 @Single(binds = [AppOpsRepository::class])
 class AppOpsRepositoryImpl(
-    context: Context,
+    private val context: Context,
+    private val wanda: WandaConnection,
     private val rootGateway: RootSystemGateway,
     private val shizukuGateway: ShizukuSystemGateway,
-    preferenceRepository: PreferenceRepository,
-    rootAvailability: RootAvailabilityProvider,
+    private val privileges: PrivilegeStateProvider,
     @Named("io") private val ioDispatcher: CoroutineDispatcher,
 ) : AppOpsRepository {
     private val pm = context.packageManager
-    // Device-owner status does not grant arbitrary cross-app App Ops access. Resolve only the
-    // transports that carry root/shell identity, while respecting their saved preference.
-    private val gatewayResolver = ActiveGatewayResolver(
-        preferredMode = { preferenceRepository.userPreferences.first().preferredPrivilegeMode },
-        rootAvailability = rootAvailability,
-        shizukuAvailable = shizukuGateway::isShizukuAvailable,
-        dhizukuAvailable = { false },
-        elapsedRealtimeMs = SystemClock::elapsedRealtime,
-    )
     private val catalog = AppOpsCatalogProvider(
         reflectedPolicy = AppOpsCatalog::reflectedRuntimePermissionMappingEnabled,
         loadDefinitions = { policy -> AppOpsCatalog.load(pm, policy) },
@@ -60,12 +50,12 @@ class AppOpsRepositoryImpl(
                 commandClass = PrivilegeCommandClass("app_ops.manage"),
                 packageName = packageName,
             )
-            val gateway: SystemGateway = when (gatewayResolver.resolve().getOrThrow()) {
-                PrivilegeMode.ROOT -> rootGateway
-                PrivilegeMode.SHIZUKU -> shizukuGateway
-                else -> error("App Ops requires Root or Shizuku. Dhizuku does not provide cross-app App Ops access.")
+            when (privileges.state.first { it.isReady }.active) {
+                PrivilegeMode.ROOT -> AppOpsCommandSession { rootGateway.executeShellCommand(it, execution).getOrThrow() }
+                PrivilegeMode.SHIZUKU -> AppOpsCommandSession { shizukuGateway.executeShellCommand(it, execution).getOrThrow() }
+                PrivilegeMode.WANDA -> AppOpsCommandSession { wanda.execute(context, it, 30_000) }
+                else -> error("App Ops requires Wanda, Root or Shizuku. Dhizuku does not provide cross-app App Ops access.")
             }
-            AppOpsCommandSession { command -> gateway.executeShellCommand(command, execution).getOrThrow() }
         },
     )
 

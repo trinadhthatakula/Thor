@@ -3,9 +3,15 @@
 
 package com.valhalla.thor.presentation.installer
 
+import com.valhalla.thor.domain.model.FreezerUser
+import com.valhalla.thor.domain.model.InstallOptions
+import com.valhalla.thor.domain.model.InstallGroup
 import com.valhalla.thor.domain.model.InstallSessionUnresolved
+import com.valhalla.thor.domain.model.InstalledPackageRecord
+import com.valhalla.thor.domain.model.InstallerSource
 import android.app.Application
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
@@ -65,6 +71,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -806,10 +813,263 @@ class InstallerViewModelTest {
         assertFalse(fixture.repository.calls.single().bypassLowTargetSdkBlock)
     }
 
+    @Test fun `test-only consent belongs to this package and provider`() = runTest {
+        val fixture = fixture(testOnly = true)
+        val vm = fixture.viewModel
+        fixture.parseReadyPackage()
+        vm.startInstallation()
+        runCurrent()
+        assertTrue(fixture.repository.calls.isEmpty())
+        vm.setAllowTestOnly(true)
+        vm.setInstallMode(InstallMode.NORMAL)
+        vm.setInstallMode(InstallMode.ROOT)
+        assertFalse(vm.allowTestOnly.value)
+        vm.setAllowTestOnly(true)
+        vm.startInstallation()
+        runCurrent()
+        assertTrue(fixture.repository.calls.single().allowTestOnly)
+        vm.parsePackage(fixture.uri)
+        runCurrent()
+        assertFalse(vm.allowTestOnly.value)
+    }
+
+    @Test fun `retry only submits failed groups with a known result`() = runTest {
+        val fixture = fixture()
+        val groups = (1..3).map { i ->
+            val meta = fixture.analyzed.metadata.copy(packageName = "com.example.app$i")
+            val staged = StagedPackage(temporaryFolder.newFile("group$i.apk"), "group$i.apk")
+            InstallGroup(meta.packageName, AnalyzedPackage(meta, staged), 1)
+        }
+        fixture.analyzer.groups = groups
+        val vm = fixture.viewModel
+        val second = "content://fixture/split.apk".toUri()
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        vm.receivePortableIntent(createPortableInstallerIntent(context, listOf(fixture.uri, second)))
+        runCurrent()
+        fixture.repository.onInstall = {
+            when (fixture.repository.calls.size) {
+                2 -> throw IOException("fixture failure")
+                3 -> throw InstallSessionUnresolved("fixture session awaiting Android")
+            }
+        }
+        vm.installBatch(false)
+        runCurrent()
+        assertEquals(listOf(GroupStatus.INSTALLED, GroupStatus.FAILED, GroupStatus.UNCONFIRMED), vm.batch.value.map { it.status })
+        vm.installBatch(true)
+        runCurrent()
+        assertEquals(groups[1].analysis!!.staged, fixture.repository.calls.last().staged)
+        assertEquals(4, fixture.repository.calls.size)
+        assertFalse(fixture.repository.calls.any { it.allowTestOnly })
+    }
+
+    private fun Fixture.reviewBatch(vararg metas: AppMetadata) {
+        analyzer.groups = metas.map { meta ->
+            val staged = StagedPackage(temporaryFolder.newFile("${meta.packageName}.apk"), null)
+            InstallGroup(meta.packageName, AnalyzedPackage(meta, staged), 1)
+        }
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val uris = metas.map { "content://fixture/${it.packageName}.apk".toUri() }
+        viewModel.receivePortableIntent(createPortableInstallerIntent(context, uris))
+        mainDispatcherRule.dispatcher.scheduler.runCurrent()
+    }
+
+    @Test fun `batch legacy consent is per row and must be given again on retry`() = runTest {
+        val fixture = fixture()
+        val vm = fixture.viewModel
+        val legacy = fixture.analyzed.metadata.copy(targetSdk = 22)
+        fixture.reviewBatch(legacy, legacy.copy(packageName = "other.legacy"),
+            legacy.copy(packageName = "other.modern", targetSdk = 36))
+        fixture.repository.onInstall = { if (fixture.repository.calls.size == 1) throw IOException("fixture failure") }
+        vm.installBatch(false)
+        runCurrent()
+        val first = requireNotNull(vm.legacyInstallConfirmation.value)
+        assertEquals(legacy.packageName, first.meta.packageName)
+        vm.confirmLegacyInstallation(first.id)
+        runCurrent()
+        val second = requireNotNull(vm.legacyInstallConfirmation.value)
+        assertEquals("other.legacy", second.meta.packageName)
+        vm.confirmLegacyInstallation(first.id)
+        vm.dismissLegacyInstallConfirmation(second.id)
+        runCurrent()
+        assertEquals(listOf(GroupStatus.FAILED, GroupStatus.READY, GroupStatus.INSTALLED), vm.batch.value.map { it.status })
+        assertEquals(listOf(true, false), fixture.repository.calls.map { it.bypassLowTargetSdkBlock })
+
+        vm.installBatch(true)
+        runCurrent()
+        val retry = requireNotNull(vm.legacyInstallConfirmation.value)
+        assertEquals(legacy.packageName, retry.meta.packageName)
+        vm.confirmLegacyInstallation(retry.id)
+        runCurrent()
+        assertEquals(listOf(true, false, true), fixture.repository.calls.map { it.bypassLowTargetSdkBlock })
+        assertSame(fixture.repository.calls.first().staged, fixture.repository.calls.last().staged)
+        assertEquals(0, fixture.preferences.legacyWrites)
+    }
+
+    @Test fun `saved legacy consent applies only to eligible batch packages`() = runTest {
+        val fixture = fixture(allowLegacyApkInstall = true)
+        val meta = fixture.analyzed.metadata
+        fixture.reviewBatch(meta.copy(targetSdk = 22), meta.copy(packageName = "other.current", targetSdk = 36))
+        fixture.viewModel.installBatch(false)
+        runCurrent()
+        assertNull(fixture.viewModel.legacyInstallConfirmation.value)
+        assertEquals(listOf(true, false), fixture.repository.calls.map { it.bypassLowTargetSdkBlock })
+        assertEquals(1, fixture.preferences.legacyReadCalls)
+    }
+
+    @Test fun `losing the batch provider invalidates a waiting legacy decision`() = runTest {
+        val privileges = FakePrivilegeStateProvider(PrivilegeState(root = true, active = PrivilegeMode.ROOT, isReady = true))
+        val fixture = fixture(privileges = privileges)
+        val vm = fixture.viewModel
+        val meta = fixture.analyzed.metadata
+        fixture.reviewBatch(meta.copy(targetSdk = 22), meta.copy(packageName = "other.modern", targetSdk = 36))
+        vm.installBatch(false)
+        runCurrent()
+        val warning = requireNotNull(vm.legacyInstallConfirmation.value)
+        privileges.emit(PrivilegeState(isReady = true))
+        runCurrent()
+        vm.confirmLegacyInstallation(warning.id)
+        runCurrent()
+        assertFalse(vm.isInstallCallActive.value)
+        assertNull(vm.legacyInstallConfirmation.value)
+        assertTrue(fixture.repository.calls.isEmpty())
+    }
+
+    @Test fun `normal batch refuses a downgrade and privileged retry uses this row's installed version`() = runTest {
+        val fixture = fixture()
+        val vm = fixture.viewModel
+        val meta = fixture.analyzed.metadata
+        val pm = ApplicationProvider.getApplicationContext<Application>().packageManager
+        shadowOf(pm).installPackage(PackageInfo().apply {
+            packageName = meta.packageName
+            longVersionCode = 10L
+        })
+        fixture.reviewBatch(meta.copy(versionCode = 2), meta.copy(packageName = "other.new", versionCode = 1))
+        vm.setInstallMode(InstallMode.NORMAL)
+        vm.installBatch(false)
+        runCurrent()
+        assertEquals(UiText.StringResource(R.string.error_downgrade_privilege), vm.batch.value.first().error)
+        assertFalse(fixture.repository.calls.single().canDowngrade)
+        vm.setInstallMode(InstallMode.ROOT)
+        vm.installBatch(true)
+        runCurrent()
+        assertEquals(listOf(false, true), fixture.repository.calls.map { it.canDowngrade })
+        assertTrue(vm.batch.value.all { it.status == GroupStatus.INSTALLED })
+    }
+
+    @Test fun `saved preferred installer populates receipt options and flags readback failure`() = runTest {
+        val preferred = "org.fdroid.fdroid"
+        val successFixture = fixture(
+            preferredInstallerPackage = preferred,
+            installedRecordResult = InstalledPackageRecord(1L, preferred),
+        )
+        successFixture.parseReadyPackage()
+        val firstCompletion = successFixture.startAndObserveCompletion()
+        runCurrent()
+        assertNull(firstCompletion.await())
+        val receipt = requireNotNull(successFixture.viewModel.installedRecord.value)
+        assertEquals(InstallerSource(preferred, preferred), receipt.options.installer)
+        assertEquals(preferred, receipt.record.installer)
+
+        val failedReadbackFixture = fixture(
+            preferredInstallerPackage = preferred,
+            installedRecordResult = null,
+        )
+        failedReadbackFixture.parseReadyPackage()
+        val secondCompletion = failedReadbackFixture.startAndObserveCompletion()
+        runCurrent()
+        assertNull(secondCompletion.await())
+        assertNull(failedReadbackFixture.viewModel.installedRecord.value)
+        assertEquals(
+            InstallState.Error(UiText.StringResource(R.string.install_readback_failed)),
+            failedReadbackFixture.eventBus.latest,
+        )
+    }
+
+    @Test fun `isSameInstallBuild compares versionCode and complete sorted install digests`() {
+        assertTrue(
+            isSameInstallBuild(
+                incomingVersionCode = 42L,
+                installedVersionCode = 42L,
+                incomingInstallSetSha256s = listOf("aaa", "bbb"),
+                installedInstallSetSha256s = listOf("bbb", "aaa"),
+            )
+        )
+        assertFalse(
+            isSameInstallBuild(
+                incomingVersionCode = 42L,
+                installedVersionCode = 42L,
+                incomingInstallSetSha256s = listOf("aaa"),
+                installedInstallSetSha256s = listOf("aaa", "bbb"),
+            )
+        )
+        assertFalse(
+            isSameInstallBuild(
+                incomingVersionCode = 42L,
+                installedVersionCode = 42L,
+                incomingInstallSetSha256s = listOf("aaa"),
+                installedInstallSetSha256s = listOf("ccc"),
+            )
+        )
+        assertFalse(
+            isSameInstallBuild(
+                incomingVersionCode = 43L,
+                installedVersionCode = 42L,
+                incomingInstallSetSha256s = listOf("aaa"),
+                installedInstallSetSha256s = listOf("aaa"),
+            )
+        )
+        assertFalse(
+            isSameInstallBuild(
+                incomingVersionCode = 42L,
+                installedVersionCode = 42L,
+                incomingInstallSetSha256s = null,
+                installedInstallSetSha256s = listOf("aaa"),
+            )
+        )
+    }
+
+    @Test fun `matching installed version and APK digests mark ReadyToInstall as reinstall and capture mode in receipt`() = runTest {
+        val apkFile = temporaryFolder.newFile("installed-base.apk").apply { writeBytes(byteArrayOf(10, 20, 30, 40)) }
+        val sha256 = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(apkFile.readBytes())
+            .joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val installedInfo = PackageInfo().apply {
+            packageName = "com.example.package"
+            versionName = "1.0"
+            longVersionCode = 1L
+            applicationInfo = android.content.pm.ApplicationInfo().apply {
+                packageName = "com.example.package"
+                sourceDir = apkFile.absolutePath
+            }
+        }
+        shadowOf(app.packageManager).installPackage(installedInfo)
+
+        val f = fixture(
+            installSetSha256s = listOf(sha256),
+            installedRecordResult = InstalledPackageRecord(1L, "com.android.vending"),
+        )
+        f.parseReadyPackage()
+        val ready = f.eventBus.latest as InstallState.ReadyToInstall
+        assertTrue(ready.isUpdate)
+        assertTrue(ready.isReinstall)
+        assertEquals(UiText.StringResource(R.string.install_action_reinstall), ready.getActionButtonText())
+
+        val done = f.startAndObserveCompletion()
+        runCurrent()
+        assertNull(done.await())
+        assertEquals(InstallMode.ROOT, f.viewModel.installedRecord.value?.mode)
+    }
+
     private fun fixture(
         failure: Throwable? = null,
         targetSdk: Int? = null,
+        installSetSha256s: List<String>? = null,
+        testOnly: Boolean = false,
         allowLegacyApkInstall: Boolean = false,
+        preferredInstallerPackage: String? = null,
+        installedRecordResult: InstalledPackageRecord? = null,
         legacyReadHook: (suspend () -> Boolean)? = null,
         privileges: FakePrivilegeStateProvider = FakePrivilegeStateProvider(
             PrivilegeState(root = true, active = PrivilegeMode.ROOT, isReady = true),
@@ -829,12 +1089,15 @@ class InstallerViewModelTest {
                 versionCode = 1L,
                 iconPath = null,
                 targetSdk = targetSdk,
+                baseApkSha256 = installSetSha256s?.firstOrNull(),
+                installSetSha256s = installSetSha256s,
+                testOnly = testOnly,
             ),
             staged = staged,
         )
         val analyzer = SuccessfulAnalyzer(analyzed)
-        val repository = FailingInstallerRepository(failure)
-        val preferences = TrackingPreferenceRepository(allowLegacyApkInstall, legacyReadHook)
+        val repository = FailingInstallerRepository(failure, installedRecordResult)
+        val preferences = TrackingPreferenceRepository(allowLegacyApkInstall, preferredInstallerPackage, legacyReadHook)
         val eventBus = InstallerEventBus()
         val application = ApplicationProvider.getApplicationContext<Application>()
         val viewModel = InstallerViewModel(
@@ -897,9 +1160,13 @@ class InstallerViewModelTest {
 
     private class TrackingPreferenceRepository(
         initialAllowLegacyApkInstall: Boolean,
+        initialPreferredInstallerPackage: String? = null,
         private val readHook: (suspend () -> Boolean)? = null,
         private val delegate: FakePreferenceRepository = FakePreferenceRepository(
-            UserPreferences(allowLegacyApkInstall = initialAllowLegacyApkInstall),
+            UserPreferences(
+                allowLegacyApkInstall = initialAllowLegacyApkInstall,
+                preferredInstallerPackage = initialPreferredInstallerPackage,
+            ),
         ),
     ) : PreferenceRepository by delegate {
         var legacyWrites = 0
@@ -937,6 +1204,9 @@ class InstallerViewModelTest {
         var portableKernel: PortablePackage.Kernel? = null
         var portableFailure: Throwable? = null
 
+        var groups = listOf(InstallGroup(analyzed.metadata.packageName, analyzed, 1))
+        override suspend fun analyzeSelection(uris: List<Uri>) = groups
+
         override suspend fun analyzePortable(uri: Uri): Result<PortablePackage> {
             analyzedUris += uri
             portableFailure?.let { return Result.failure(it) }
@@ -953,9 +1223,16 @@ class InstallerViewModelTest {
 
     private class FailingInstallerRepository(
         private val failure: Throwable?,
+        private val installedRecordResult: InstalledPackageRecord? = null,
     ) : InstallerRepository {
         val calls = mutableListOf<InstallCall>()
         var onInstall: suspend () -> Unit = {}
+
+        override suspend fun installedRecord(
+            mode: InstallMode,
+            target: FreezerUser?,
+            pkg: String,
+        ): InstalledPackageRecord? = installedRecordResult
 
         override suspend fun installPackage(
             staged: StagedPackage,
@@ -968,11 +1245,14 @@ class InstallerViewModelTest {
             onInstallSucceeded: () -> Unit,
             bypassLowTargetSdkBlock: Boolean,
             packageLeaseHeldFor: String?,
+            allowTestOnly: Boolean,
+            options: InstallOptions,
         ) {
             onInvocationStarted()
-            calls += InstallCall(staged, uri, mode, canDowngrade, grantAllPermissions, bypassLowTargetSdkBlock)
+            calls += InstallCall(staged, uri, mode, canDowngrade, grantAllPermissions, bypassLowTargetSdkBlock, allowTestOnly)
             if (failure != null) throw failure
             onInstall()
+            onInstallSucceeded()
         }
     }
 
@@ -983,5 +1263,6 @@ class InstallerViewModelTest {
         val canDowngrade: Boolean,
         val grantAllPermissions: Boolean?,
         val bypassLowTargetSdkBlock: Boolean,
+        val allowTestOnly: Boolean,
     )
 }

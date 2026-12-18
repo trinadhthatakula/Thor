@@ -40,6 +40,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,6 +58,7 @@ import com.valhalla.thor.R
 import com.valhalla.thor.domain.model.AppInfo
 import com.valhalla.thor.domain.model.BulkOp
 import com.valhalla.thor.domain.model.FreezeProfile
+import com.valhalla.thor.domain.model.FreezeProfileIcon
 import com.valhalla.thor.domain.model.FreezerMode
 import com.valhalla.thor.presentation.widgets.rememberCanForceStopApps
 import com.valhalla.thor.domain.model.PrivilegeSweepPhase
@@ -96,17 +99,27 @@ fun FreezeProfilesSheet(
     hasPrivilege: Boolean,
     onRun: (profileId: Long, op: BulkOp, mode: FreezerMode?) -> Unit,
     onKill: (List<AppInfo>) -> Unit,
+    onPin: ((FreezeProfile, FreezeProfileIcon) -> Unit)?,
+    isProfilePinned: suspend (Long) -> Boolean?,
     onCreate: () -> Unit,
     onEdit: (FreezeProfile) -> Unit,
     onDelete: (profileId: Long) -> Unit,
     onDismiss: () -> Unit,
     canForceStop: Boolean = rememberCanForceStopApps(),
     isWorking: Boolean = false,
+    scopeLabel: String? = null,
 ) {
     // Deletion is the one irreversible action here — a profile carries a name and a hand-picked
     // list that nothing else in the app can reconstruct. Plain remember: a confirmation that
     // survived process death would outlive the row it was raised from.
     var pendingDelete by remember { mutableStateOf<FreezeProfile?>(null) }
+    var pinProfileId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var pinExists by remember(pinProfileId) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(pinProfileId) {
+        val id = pinProfileId ?: return@LaunchedEffect
+        pinExists = isProfilePinned(id)
+        if (pinExists == null) pinProfileId = null
+    }
     val writeLocked by rememberUpdatedState(isWorking)
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -145,6 +158,10 @@ fun FreezeProfilesSheet(
             }
         }
 
+        scopeLabel?.let {
+            Text(it, modifier = Modifier.padding(horizontal = 24.dp),
+                style = MaterialTheme.typography.bodyMedium)
+        }
         if (profiles.isEmpty()) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -185,12 +202,27 @@ fun FreezeProfilesSheet(
                         isWorking = isWorking,
                         onRun = { op, mode -> onRun(profile.id, op, mode) },
                         onKill = onKill,
+                        onPin = if (onPin != null) { selected -> pinProfileId = selected.id } else null,
                         onEdit = { onEdit(profile) },
                         onDelete = { pendingDelete = profile }
                     )
                 }
             }
         }
+    }
+
+    val pinProfile = profiles.firstOrNull { it.id == pinProfileId }
+    val alreadyPinned = pinExists
+    if (pinProfile != null && onPin != null && alreadyPinned != null) {
+        ProfileShortcutIconDialog(
+            profile = pinProfile,
+            alreadyPinned = alreadyPinned,
+            onDismiss = { pinProfileId = null },
+            onConfirm = { icon ->
+                pinProfileId = null
+                onPin(pinProfile, icon)
+            },
+        )
     }
 
     pendingDelete?.let { profile ->
@@ -256,6 +288,7 @@ private fun FreezeProfileRow(
     isWorking: Boolean,
     onRun: (BulkOp, FreezerMode?) -> Unit,
     onKill: (List<AppInfo>) -> Unit,
+    onPin: ((FreezeProfile) -> Unit)?,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -282,6 +315,8 @@ private fun FreezeProfileRow(
                 .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            ProfileIconTile(profile.icon, Modifier.size(36.dp))
+            Spacer(Modifier.size(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = profile.name,
@@ -385,6 +420,16 @@ private fun FreezeProfileRow(
                         )
                     }
                     HorizontalDivider()
+                    if (onPin != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.add_to_home_screen)) },
+                            enabled = !isWorking && profile.size > 0,
+                            onClick = {
+                                menuOpen = false
+                                onPin(profile)
+                            }
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_edit)) },
                         enabled = !isWorking,

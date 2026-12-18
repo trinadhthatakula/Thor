@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package com.valhalla.thor.presentation.settingseditor
 
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -36,7 +39,8 @@ import kotlin.random.Random
 @Composable
 fun SettingsEditorScreen(onBack: () -> Unit, viewModel: SettingsEditorViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var search by rememberSaveable { mutableStateOf("") }
+    val searchField = rememberSaveable(saver = TextFieldState.Saver) { TextFieldState("") }
+    val search = searchField.text.toString()
     var showHistory by rememberSaveable { mutableStateOf(false) }
     var selected by remember { mutableStateOf<SettingEntry?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -71,7 +75,7 @@ fun SettingsEditorScreen(onBack: () -> Unit, viewModel: SettingsEditorViewModel 
                             SettingsEditorView.entries.forEachIndexed { index, view ->
                                 SelectableDropdownMenuItem(selected = state.view == view, enabled = !state.busy,
                                     shapes = MenuDefaults.itemShape(index, SettingsEditorView.entries.size),
-                                    text = { Text(stringResource(view.titleRes())) }, onClick = { expanded = false; search = ""; viewModel.select(view) })
+                                    text = { Text(stringResource(view.titleRes())) }, onClick = { expanded = false; searchField.clearText(); viewModel.select(view) })
                             }
                         }
                     }
@@ -82,7 +86,7 @@ fun SettingsEditorScreen(onBack: () -> Unit, viewModel: SettingsEditorViewModel 
                         SettingsEditorView.ANDROID_PROPERTIES -> R.string.sett_properties_scope
                         else -> R.string.sett_user_scope
                     }, thorUserId), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(search, { search = it }, label = { Text(stringResource(R.string.sett_search)) }, singleLine = true,
+                    OutlinedTextField(state = searchField, label = { Text(stringResource(R.string.sett_search)) }, lineLimits = TextFieldLineLimits.SingleLine,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
                     if (state.view.writable) TextButton(onClick = { adding = true }, enabled = unlocked, modifier = Modifier.padding(horizontal = 16.dp)) {
                         Icon(Icons.Rounded.Add, null); Text(stringResource(R.string.sett_add))
@@ -165,7 +169,7 @@ internal fun SettingsEditHistoryCard(
     modifier: Modifier = Modifier,
 ) {
     val actionsEnabled = consent == true && !busy &&
-        (mode == PrivilegeMode.ROOT || mode == PrivilegeMode.SHIZUKU) &&
+        mode?.hasShellAccess == true &&
         record.userId == record.view.userId(currentUserId)
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -210,14 +214,15 @@ private fun localizedSettingsEditTime(timestamp: Long): String {
 internal fun SettingsEditorConsentSheet(busy: Boolean, failed: Boolean, onAccept: () -> Unit, onDismiss: () -> Unit) {
     val a = rememberSaveable { Random.nextInt(3, 10) }
     val b = rememberSaveable { Random.nextInt(2, 9) }
-    var answer by rememberSaveable { mutableStateOf("") }
+    val answerField = rememberSaveable(saver = TextFieldState.Saver) { TextFieldState("") }
+    val answer = answerField.text.toString()
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.sett_warning_title), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.sett_warning))
             Text(stringResource(R.string.extension_consent_math_prompt, a, b))
-            OutlinedTextField(answer, { answer = it }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.sett_answer)) })
+            OutlinedTextField(state = answerField, lineLimits = TextFieldLineLimits.SingleLine, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.sett_answer)) })
             if (failed) Text(stringResource(R.string.sett_consent_failed), color = MaterialTheme.colorScheme.error)
             Button(onClick = onAccept, enabled = !busy && answer.trim().toIntOrNull() == a + b) { Text(stringResource(R.string.extension_consent_accept)) }
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
@@ -227,8 +232,10 @@ internal fun SettingsEditorConsentSheet(busy: Boolean, failed: Boolean, onAccept
 
 @Composable
 private fun SettingsValueDialog(view: SettingsEditorView, entry: SettingEntry?, enabled: Boolean, onDismiss: () -> Unit, onChange: (String, SettingValue, SettingValue) -> Unit) {
-    var key by rememberSaveable(entry?.key) { mutableStateOf(entry?.key.orEmpty()) }
-    var value by rememberSaveable(entry?.key) { mutableStateOf(entry?.value.orEmpty()) }
+    val keyField = rememberSaveable(entry?.key, saver = TextFieldState.Saver) { TextFieldState(entry?.key.orEmpty()) }
+    val key = keyField.text.toString()
+    val valueField = rememberSaveable(entry?.key, saver = TextFieldState.Saver) { TextFieldState(entry?.value.orEmpty()) }
+    val value = valueField.text.toString()
     var sqlNull by rememberSaveable(entry?.key) { mutableStateOf(entry != null && entry.value == null) }
     var deleting by rememberSaveable(entry?.key) { mutableStateOf(false) }
     var preview by rememberSaveable(entry?.key) { mutableStateOf(false) }
@@ -242,8 +249,8 @@ private fun SettingsValueDialog(view: SettingsEditorView, entry: SettingEntry?, 
                 Text(stringResource(view.titleRes()))
                 Text(stringResource(if (view == SettingsEditorView.GLOBAL) R.string.sett_shared_scope else R.string.sett_user_scope, thorUserId))
                 if (!preview) {
-                    OutlinedTextField(key, { key = it }, enabled = entry == null && enabled, singleLine = true, label = { Text(stringResource(R.string.sett_key)) })
-                    OutlinedTextField(value, { value = it }, enabled = !deleting && !sqlNull && enabled, label = { Text(stringResource(R.string.sett_value)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(state = keyField, enabled = entry == null && enabled, lineLimits = TextFieldLineLimits.SingleLine, label = { Text(stringResource(R.string.sett_key)) })
+                    OutlinedTextField(state = valueField, enabled = !deleting && !sqlNull && enabled, label = { Text(stringResource(R.string.sett_value)) }, modifier = Modifier.fillMaxWidth())
                     Row { Checkbox(sqlNull, { sqlNull = it }, enabled = !deleting && enabled); Text(stringResource(R.string.sett_null)) }
                     if (entry != null) Row { Checkbox(deleting, { deleting = it }, enabled = enabled); Text(stringResource(R.string.sett_delete)) }
                     Text(stringResource(R.string.sett_key_rules), style = MaterialTheme.typography.bodySmall)

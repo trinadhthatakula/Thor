@@ -3,8 +3,5 @@
 
 package com.valhalla.thor.domain.model
 
-/** Force-stop requires the active Root or Shizuku transport; a device owner has no equivalent. */
-fun canForceStopApps(state: PrivilegeState): Boolean = state.isReady && when (state.active) {
-    PrivilegeMode.ROOT, PrivilegeMode.SHIZUKU -> true
-    PrivilegeMode.DHIZUKU, PrivilegeMode.NONE -> false
-}
+/** Android grants force-stop to root and the shell UID. */
+fun canForceStopApps(state: PrivilegeState): Boolean = state.isReady && state.active.hasShellAccess

@@ -4,6 +4,8 @@
 package com.valhalla.thor.domain.repository
 
 import android.net.Uri
+import com.valhalla.thor.domain.model.ArchiveHeader
+import com.valhalla.thor.domain.model.InstallGroup
 import com.valhalla.thor.domain.model.AnalyzedPackage
 import com.valhalla.thor.domain.model.PortablePackage
 
@@ -18,6 +20,8 @@ interface AppAnalyzer {
      */
     suspend fun analyze(uri: Uri): Result<AnalyzedPackage>
 
+    suspend fun analyzeSelection(uris: List<Uri>): List<InstallGroup>
+
     /** Classifies the same single private copy as an app or a validated AnyKernel3 package. */
     suspend fun analyzePortable(uri: Uri): Result<PortablePackage> =
         analyze(uri).map { PortablePackage.App(it) }
@@ -27,4 +31,9 @@ interface AppAnalyzer {
      * call from a teardown path that may or may not have staged anything.
      */
     fun discard(analyzed: AnalyzedPackage?)
+}
+
+/** Reads the base APK from the selected backup without consulting the installed package. */
+internal fun interface ArchiveFingerprintReader {
+    suspend fun read(source: ArchiveSource, header: ArchiveHeader): String?
 }

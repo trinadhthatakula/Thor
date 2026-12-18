@@ -4,10 +4,15 @@
 package com.valhalla.thor.presentation.widgets
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.valhalla.thor.R
 import com.valhalla.thor.domain.model.MultiAppAction
+import com.valhalla.thor.presentation.appList.SelectedAppsReviewList
 
 @Composable
 fun AffirmationDialog(
@@ -131,47 +137,57 @@ fun MultiAppAffirmationDialog(
             )
         },
         text = {
-            Text(
-                text = when (multiAppAction) {
-                    is MultiAppAction.ClearCache -> {
-                        "This will clear Cache of ${multiAppAction.appList.size} apps. Proceed?"
-                    }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = when (multiAppAction) {
+                        is MultiAppAction.ClearCache -> {
+                            "This will clear Cache of ${multiAppAction.appList.size} apps. Proceed?"
+                        }
 
-                    is MultiAppAction.Freeze -> {
-                        val activeAppsCount = multiAppAction.appList.count { it.enabled }
-                        "$activeAppsCount of ${multiAppAction.appList.size} apps are active. Freeze them?"
-                    }
+                        is MultiAppAction.Freeze -> {
+                            val activeAppsCount = multiAppAction.appList.count { it.enabled }
+                            "$activeAppsCount of ${multiAppAction.appList.size} apps are active. Freeze them?"
+                        }
 
-                    is MultiAppAction.Kill -> {
-                        "Force stop ${multiAppAction.appList.size} apps?"
-                    }
+                        is MultiAppAction.Kill -> {
+                            "Force stop ${multiAppAction.appList.size} apps?"
+                        }
 
-                    is MultiAppAction.ReInstall -> {
-                        "Reinstall ${multiAppAction.appList.size} apps with Google Play Store signature?"
-                    }
+                        is MultiAppAction.ReInstall -> {
+                            "Reinstall ${multiAppAction.appList.size} apps with Google Play Store signature?"
+                        }
 
-                    is MultiAppAction.Share -> "Share ${multiAppAction.appList.size} apps?"
+                        is MultiAppAction.Share -> "Share ${multiAppAction.appList.size} apps?"
 
-                    is MultiAppAction.Backup -> pluralStringResource(
-                        R.plurals.export_bulk_confirm_desc,
-                        multiAppAction.appList.size,
-                        multiAppAction.appList.size
-                    )
+                        is MultiAppAction.Backup -> pluralStringResource(
+                            R.plurals.export_bulk_confirm_desc,
+                            multiAppAction.appList.size,
+                            multiAppAction.appList.size
+                        )
 
-                    is MultiAppAction.UnFreeze -> {
-                        val frozenAppsCount = multiAppAction.appList.count { !it.enabled }
-                        "$frozenAppsCount of ${multiAppAction.appList.size} apps are frozen. Unfreeze them?"
-                    }
+                        is MultiAppAction.UnFreeze -> {
+                            val frozenAppsCount = multiAppAction.appList.count { !it.enabled }
+                            "$frozenAppsCount of ${multiAppAction.appList.size} apps are frozen. Unfreeze them?"
+                        }
 
-                    is MultiAppAction.Uninstall -> "Uninstall ${multiAppAction.appList.size} apps?"
+                        is MultiAppAction.Uninstall -> "Uninstall ${multiAppAction.appList.size} apps?"
 
-                    is MultiAppAction.Suspend -> "Suspend ${multiAppAction.appList.size} apps? This will restrict background activities."
+                        is MultiAppAction.Suspend -> "Suspend ${multiAppAction.appList.size} apps? This will restrict background activities."
 
-                    is MultiAppAction.UnSuspend -> "Unsuspend ${multiAppAction.appList.size} apps?"
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+                        is MultiAppAction.UnSuspend -> "Unsuspend ${multiAppAction.appList.size} apps?"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (multiAppAction.appList.isNotEmpty()) {
+                    SelectedAppsReviewList(apps = multiAppAction.appList)
+                }
+            }
         }
     )
 }

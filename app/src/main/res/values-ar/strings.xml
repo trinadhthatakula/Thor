@@ -1,6 +1,6 @@
 <resources>
-    <string name="fix_store_requires_privilege">يتطلب إصلاح المتجر Root أو Shizuku. لم يتم تغيير أي تطبيقات.</string>
-    <string name="fix_store_unsupported_dhizuku">يتطلب إصلاح المتجر Root أو Shizuku. لا يسمح Android لـ Dhizuku بتسجيل Google Play كمثبّت للتطبيق. لم يتم تغيير أي تطبيقات.</string>
+    <string name="fix_store_requires_privilege">يتطلب إصلاح المتجر Wanda، Root أو Shizuku. لم يتم تغيير أي تطبيقات.</string>
+    <string name="fix_store_unsupported_dhizuku">يتطلب إصلاح المتجر Wanda، Root أو Shizuku. لا يسمح Android لـ Dhizuku بتسجيل Google Play كمثبّت للتطبيق. لم يتم تغيير أي تطبيقات.</string>
 
     <!-- Navigation -->
     <string name="home">الرئيسية</string>
@@ -211,7 +211,7 @@
     <string name="action_permissions">الأذونات</string>
     <string name="permissions_search">بحث في الأذونات&#8230;</string>
     <string name="permissions_read_only_title">وضع القراءة فقط</string>
-    <string name="permissions_read_only_desc">مطلوب وصول مرتفع (Root أو Shizuku أو Dhizuku) لتبديل الأذونات. أنت تشاهد الأذونات حالياً في وضع القراءة فقط.</string>
+    <string name="permissions_read_only_desc">مطلوب وصول مرتفع (Wanda، Root أو Shizuku أو Dhizuku) لتبديل الأذونات. أنت تشاهد الأذونات حالياً في وضع القراءة فقط.</string>
     <string name="permissions_sensitive_category">حساس ووقت التشغيل</string>
     <string name="permissions_normal_category">قياسي وعادي</string>
     <string name="permissions_signature_category">النظام والتوقيع</string>
@@ -239,7 +239,7 @@
         <item quantity="many">%1$d تطبيقًا · اضغط لإلغاء التجميد</item>
         <item quantity="other">%1$d تطبيق · اضغط لإلغاء التجميد</item>
     </plurals>
-    <string name="tile_grant_privilege_toast">امنح صلاحية Root / Shizuku / Dhizuku أولاً</string>
+    <string name="tile_grant_privilege_toast">امنح صلاحية Wanda / Root / Shizuku / Dhizuku أولاً</string>
     <string name="tile_no_apps_toast">لا توجد تطبيقات في المجمد</string>
     <!-- ar plural forms seeded from the base translation; pending native review -->
     <string name="tile_checking">جارٍ التحقق…</string>
@@ -253,7 +253,7 @@
     <string name="unfreeze_all_apps">إلغاء تجميد الكل في المجمد</string>
     <string name="auto_freeze">تجميد تلقائي</string>
     <string name="auto_freeze_desc">تجميد التطبيقات تلقائياً عند قفل الشاشة</string>
-    <string name="privilege_required_warning">الصلاحية مطلوبة (Root أو Shizuku أو Dhizuku)</string>
+    <string name="privilege_required_warning">الصلاحية مطلوبة (Wanda، Root أو Shizuku أو Dhizuku)</string>
     <string name="unfreeze_all_confirmation_title">إلغاء تجميد تطبيقات المجمد؟</string>
     <string name="unfreeze_all_confirmation_desc">سيؤدي هذا إلى إلغاء تجميد التطبيقات في قائمة المجمد. لا يشمل التطبيقات التي تُدار عبر الملفات فقط.</string>
     <plurals name="bulk_freeze_confirm_desc">
@@ -372,6 +372,7 @@
     <string name="info_obb_none">لا توجد بيانات لعبة</string>
     <string name="info_obb_unknown">لا يمكن التحقق حاليًا</string>
     <string name="info_shared_data_dir">دليل البيانات المشتركة</string>
+    <string name="info_base_apk_sha256">بصمة SHA-256 لملف APK الأساسي</string>
     <string name="info_signature_sha256">بصمة توقيع SHA-256</string>
     <string name="info_bloat_description">سبب هذا التصنيف</string>
     <string name="no_permissions_found">لم يتم العثور على أذونات</string>
@@ -402,7 +403,7 @@
     <string name="legacy_install_confirm_title">السماح بتثبيت تطبيق قديم؟</string>
     <string name="legacy_install_confirm_message">يستهدف %1$s‏ (%2$s) إصدار SDK %3$d، وهو أقل من الحد الأدنى للتثبيت وهو SDK %4$d. قد يؤدي تجاوز حظر الأمان هذا إلى تعريض جهازك وبياناتك للخطر. قد تحصل التطبيقات القديمة على الأذونات وقت التثبيت وفق نموذج الأذونات القديم الخاص بها. لا تتابع إلا إذا كنت تثق بملف APK هذا. ينطبق هذا على هذا التثبيت فقط؛ وتظل التوقيع وتوافق الجهاز وفحوصات Android الأخرى سارية.</string>
     <string name="legacy_install_allow_once">ثبّت هذه المرة</string>
-    <string name="legacy_install_unsupported">يتطلب تثبيت التطبيقات القديمة Android 14 أو أحدث وRoot أو Shizuku. لا يمكن للأوضاع العادي وDhizuku والخارجي تطبيق هذا التجاوز.</string>
+    <string name="legacy_install_unsupported">يتطلب تثبيت التطبيقات القديمة Android 14 أو أحدث وRoot، Wanda أو Shizuku. لا يمكن للأوضاع العادي وDhizuku والخارجي تطبيق هذا التجاوز.</string>
     <string name="install_downgrade_warning">سيؤدي هذا إلى خفض إصدار التطبيق.</string>
     <string name="install_downgrade_code_explainer">رمز الإصدار %1$s أقل من المثبَّت %2$s. يرتّب Android التحديثات حسب رمز الإصدار لا حسب اسم الإصدار، لذا قد يبدو التطبيق أحدث وهو في الواقع خفض للإصدار.</string>
     <string name="install_update_warning">سيؤدي هذا إلى تحديث التطبيق الحالي.</string>
@@ -472,7 +473,7 @@
     <string name="error_unsafe_skipped">تم التخطي: تطبيق النظام غير آمن / فشل فحص الأمان</string>
     <string name="error_self_skipped">تم التخطي: لا يمكن لـ Thor تنفيذ ذلك على نفسه</string>
     <string name="error_parse_package">فشل في تحليل الحزمة.</string>
-    <string name="error_downgrade_privilege">خفض الإصدار مدعوم فقط مع الوصول المميز (Root أو Shizuku أو Dhizuku).</string>
+    <string name="error_downgrade_privilege">خفض الإصدار مدعوم فقط مع الوصول المميز (Root، Wanda أو Shizuku أو Dhizuku).</string>
 
     <!-- Support Developer -->
     <string name="support_thor">دعم Thor</string>
@@ -542,9 +543,9 @@
     <string name="freeze_system_app_disable_refused">لا يمكن تجميد %1$s. رفض هذا الجهاز تعطيله، لذلك تركه Thor دون تغيير — فإزالته بدلاً من ذلك قد تُخرجك من الحسابات التي يديرها.</string>
     <string name="freeze_system_app_disable_failed">لا يمكن تجميد %1$s. لم يرفض أي شيء في هذا الجهاز الطلب، لذا فالأرجح أن هذا خلل في Thor وليس قيدًا من النظام. بقي التطبيق مثبّتًا دون تغيير — نرجو الإبلاغ عن المشكلة.</string>
     <string name="auto_reinstall">إعادة التثبيت التلقائي للتطبيقات</string>
-    <string name="auto_reinstall_desc">الحفاظ تلقائيًا على متجر Google Play كمثبت رئيسي لتمكين التحديثات في الخلفية</string>
+    <string name="auto_reinstall_desc">الحفاظ تلقائيًا على المثبت المحدد كمثبت رئيسي (متجر Google Play افتراضيًا) لتمكين التحديثات في الخلفية</string>
     <string name="grant_all_permissions">منح كل الأذونات عند التثبيت</string>
-    <string name="grant_all_permissions_desc">منح أذونات وقت التشغيل المطلوبة عند التثبيت باستخدام Root أو Shizuku. معطّل افتراضيًا؛ يمكنك تغييره لعملية تثبيت واحدة. تحتفظ التحديثات بالأذونات الممنوحة سابقًا.</string>
+    <string name="grant_all_permissions_desc">منح أذونات وقت التشغيل المطلوبة عند التثبيت باستخدام Root، Wanda أو Shizuku. معطّل افتراضيًا؛ يمكنك تغييره لعملية تثبيت واحدة. تحتفظ التحديثات بالأذونات الممنوحة سابقًا.</string>
     <string name="grant_all_permissions_install">منح كل الأذونات المطلوبة</string>
     <string name="legacy_extension_title">تم اكتشاف امتداد قديم</string>
     <string name="legacy_extension_desc">تم تثبيت إصدار قديم من امتداد Stormbringer (باسم خاطئ \"Strombringer\") الملحق. يرجى إلغاء تثبيته لتجنب التعارض وتثبيت امتداد Stormbringer المحدث.</string>
@@ -620,6 +621,19 @@
     <string name="disable_shortcuts">تعطيل الاختصارات</string>
     <string name="disable_shortcuts_desc">إيقاف اختصارات المجمّد، بما فيها الاختصارات المثبّتة على الشاشة الرئيسية</string>
     <string name="shortcuts_disabled_message">الاختصارات معطّلة في Thor</string>
+    <string name="profile_icon">أيقونة الملف</string>
+    <string name="profile_update_shortcut">تحديث الاختصار</string>
+    <string name="profile_update_icon_hint">يؤدي هذا إلى تحديث أيقونة الاختصار الحالي والملف.</string>
+    <string name="profile_pin_icon_hint">عند إضافة الاختصار، تُحفظ هذه الأيقونة أيضًا في الملف.</string>
+    <string name="profile_icon_games">الألعاب</string>
+    <string name="profile_icon_office">المكتب</string>
+    <string name="profile_icon_entertainment">الترفيه</string>
+    <string name="profile_icon_kids">الأطفال</string>
+    <string name="profile_icon_social">اجتماعي</string>
+    <string name="profile_icon_communication">التواصل</string>
+    <string name="profile_icon_music">الموسيقى</string>
+    <string name="shortcut_freeze_profile">تجميد %1$s</string>
+    <string name="profile_no_apps_to_freeze">لا توجد تطبيقات لتجميدها في هذا الملف</string>
     <string name="add_to_home_screen">إضافة إلى الشاشة الرئيسية</string>
     <string name="freeze_all_apps">تجميد الكل في المجمد</string>
     <string name="shortcuts">الاختصارات</string>
@@ -733,8 +747,8 @@
     <string name="export_list_share">مشاركة القائمة</string>
     <string name="export_list_empty">لا توجد تطبيقات في هذه القائمة للتصدير</string>
     <string name="export_list_failed">تعذّر حفظ القائمة</string>
-    <string name="clear_all_caches_requires_usage_access">لا يستطيع Shizuku مسح ذاكرة التخزين المؤقت لكل التطبيقات بدون إذن الوصول إلى الاستخدام. يجب إخبار Android بعدد البايتات المطلوب تحريرها، وهذا الإذن وحده هو ما يمكنه قياس حجم ذاكرة التخزين المؤقت. امنح Thor إذن الوصول إلى الاستخدام من الإعدادات ثم أعد المحاولة.</string>
-    <string name="clear_all_caches_unsupported_dhizuku">لا يستطيع Dhizuku مسح ذاكرة التخزين المؤقت. لا تملك عملية مالك الجهاز إذن Android اللازم لمسحها، ولا توفر واجهة مالك الجهاز بديلاً لذلك. بدّل إلى وضع Root أو Shizuku.</string>
+    <string name="clear_all_caches_requires_usage_access">امنح Thor إذن الوصول إلى بيانات الاستخدام في الإعدادات لقياس حجم ذاكرة التخزين المؤقت المطلوب تحريرها.</string>
+    <string name="clear_all_caches_unsupported_dhizuku">لا يستطيع Dhizuku مسح ذاكرة التخزين المؤقت. لا تملك عملية مالك الجهاز إذن Android اللازم لمسحها، ولا توفر واجهة مالك الجهاز بديلاً لذلك. بدّل إلى وضع Wanda، Root أو Shizuku.</string>
 
     <!-- شاشة الإعدادات المقسّمة إلى فئات — راجع values/strings_settings.xml -->
     <string name="settings_category_appearance">المظهر</string>
@@ -764,7 +778,9 @@
     <string name="settings_summary_restore_interrupted">لم تكتمل إحدى عمليات الاستعادة</string>
     <string name="settings_summary_backup">استعادة أرشيف أو تغيير عبارة المرور</string>
     <string name="settings_summary_unprivileged">يتطلب Root أو Shizuku أو Dhizuku</string>
-    <string name="settings_summary_customization">الخطوط والتنقل وتخطيطات الإجراءات</string>
+    <string name="bulk_freezer_both_app_types">تضمين نوعَي التطبيقات في الإجراءات الجماعية</string>
+    <string name="bulk_freezer_both_app_types_desc">جمّد تطبيقات المستخدم والنظام في قائمة المراقبة أو ألغِ تجميدها معًا. يظل البحث يحصر التطبيقات المستهدفة.</string>
+    <string name="settings_summary_customization">التنقل وتخطيطات الإجراءات</string>
 
     <string name="settings_category_customization">التخصيص</string>
     <string name="customization_fonts">الخطوط</string>
@@ -1061,8 +1077,8 @@
     <string name="task_log_item_busy">تم تخطي %1$s لأن عملية أخرى تستخدمه.</string>
     <string name="task_log_item_unknown">تعذّر التحقق من الحالة النهائية لـ %1$s.</string>
 
-    <string name="setting_requires_root_or_shizuku">غير نشط في الوضع الحالي. يتطلب Root أو Shizuku.</string>
-    <string name="force_stop_unsupported_dhizuku">لا يستطيع Dhizuku فرض إيقاف التطبيقات. انتقل إلى Root أو Shizuku.</string>
+    <string name="setting_requires_root_or_shizuku">غير نشط في الوضع الحالي. يتطلب Wanda، Root أو Shizuku.</string>
+    <string name="force_stop_unsupported_dhizuku">لا يستطيع Dhizuku فرض إيقاف التطبيقات. انتقل إلى Wanda، Root أو Shizuku.</string>
     <string name="dhizuku_clear_data_failed">تعذّر محو بيانات هذا التطبيق باستخدام Dhizuku.</string>
     <string name="dhizuku_uninstall_failed">تعذّر إلغاء تثبيت هذا التطبيق باستخدام Dhizuku.</string>
     <string name="profile_assignment_also_freezer">الإضافة إلى المجمد أيضًا</string>
@@ -1132,4 +1148,54 @@
     <string name="navigation_dp">%1$d dp</string>
     <string name="combined_app_lists">قوائم التطبيقات المدمجة</string>
     <string name="combined_app_lists_desc">السماح باختيار تطبيقات المستخدم والنظام معًا في التطبيقات والمجمّد</string>
+    <string name="freezer_current_user">المستخدم الحالي</string>
+    <string name="freezer_secondary_user">مستخدم ثانوي</string>
+    <string name="freezer_work_profile">ملف العمل</string>
+    <string name="freezer_user_number">المستخدم %1$d</string>
+    <string name="freezer_user_confirmation">هل تريد تطبيق هذا الإجراء على %1$s في %2$s؟</string>
+    <string name="freezer_user_unavailable">المستخدم المحدد غير متاح. تم الرجوع إلى المستخدم الحالي.</string>
+    <string name="freezer_user_action_failed">تعذر على المجمّد إكمال الإجراء لهذا المستخدم.</string>
+    <string name="show_app_fingerprints">عرض بصمات التطبيقات</string>
+    <string name="show_app_fingerprints_desc">عرض بصمة SHA-256 لملف APK الأساسي بشكل مستقل عن الإصدار.</string>
+    <string name="install_allow_test_only">السماح بملف APK مخصّص للاختبار فقط</string>
+    <string name="install_test_only_route">هذا الملف مخصّص للاختبار. اختر Root أو Shizuku أو Wanda لتثبيته.</string>
+    <string name="install_missing_base">ملف APK الأساسي مفقود</string>
+    <string name="install_version_apk_count">%1$s · APK × %2$d</string>
+    <string name="install_conflicting_files">لا تشكّل ملفات APK هذه مجموعة تثبيت متطابقة وموقّعة.</string>
+    <string name="install_method_field">طريقة التثبيت</string>
+    <string name="install_preferred_source">جهة التثبيت المفضّلة</string>
+    <string name="install_preferred_source_desc">تُستخدم لعمليات التثبيت عبر Root أو Shizuku أو Wanda. يُستخدم Thor إذا كانت جهة التثبيت المحددة غير متاحة أو رُفضت.</string>
+    <string name="install_advanced_options">خيارات متقدمة</string>
+    <string name="install_target_field">التثبيت للمستخدم</string>
+    <string name="install_reason_field">سبب التثبيت</string>
+    <string name="install_attribution_field">جهة التثبيت المسجّلة</string>
+    <string name="install_android_default">إعداد Android الافتراضي</string>
+    <string name="install_device_restore">استعادة الجهاز</string>
+    <string name="install_saved_preference">استخدام الإعداد التلقائي</string>
+    <string name="install_profile_hint">تظهر الملفات الشخصية المؤهلة فقط. يتم تثبيت الأرشيفات التي تتضمن بيانات ألعاب للمستخدم الحالي.</string>
+    <string name="install_target_lost">الملف الشخصي المحدد غير متاح لهذا التطبيق. راجع الوجهة مجددًا.</string>
+    <string name="install_readback_failed">أبلغ Android عن نجاح التثبيت لكن تعذر على Thor التحقق من إصدار الحزمة في الملف الشخصي المحدد.</string>
+    <string name="auto_reinstall_target_label">المثبت المحفوظ</string>
+    <string name="auto_reinstall_target_title">مثبت إعادة التثبيت التلقائي</string>
+    <string name="auto_reinstall_target_desc">اختر المثبت الذي تحافظ عليه ميزة إعادة التثبيت التلقائي. يحدث متجر Google Play الإسناد مباشرة مع Root أو Shizuku؛ وتعيد المتاجر الأخرى تثبيت التطبيقات المحدثة في الخلفية.</string>
+    <string name="auto_reinstall_play_store">متجر Google Play</string>
+    <string name="launch_recovery_state_enabled_and_unsuspended">تعذر تشغيل %1$s رغم أن Thor فعّله وألغى تعليقه. هل تريد استعادة حالة التعطيل والتعليق السابقة؟</string>
+    <string name="launch_recovery_state_enabled">تعذر تشغيل %1$s رغم أن Thor فعّله. هل تريد تجميده مرة أخرى؟</string>
+    <string name="launch_recovery_state_unsuspended">تعذر تشغيل %1$s رغم أن Thor ألغى تعليقه. هل تريد تعليقه مرة أخرى؟</string>
+    <string name="launch_recovery_restore_action">استعادة التقييد</string>
+    <string name="launch_recovery_keep_active">إبقاؤه مفعّلًا</string>
+    <string name="launch_recovery_target_changed">تغيّر %1$s أو أُزيل بعد التشغيل، لذا تركه Thor دون تغيير.</string>
+    <string name="suspend_system_app_title">تعليق تطبيق النظام؟</string>
+    <string name="suspend_system_app_desc">يؤدي تعليق تطبيق نظام إلى تقييد نشاطه في الخلفية ومنع تشغيله. هل تريد المتابعة؟</string>
+    <string name="suspend_blocked">تم حظر التعليق</string>
+    <string name="suspend_expert_warning">تحذير: تعليق للخبراء</string>
+    <string name="uad_load_failed_suspend_desc">فشل تحميل بيانات أمان UAD. تم حظر تعليق تطبيقات النظام لتجنب تعطيل خدمات الجهاز الأساسية.</string>
+    <string name="suspend_unsafe_desc">تم تصنيف تطبيق النظام هذا على أنه غير آمن (UNSAFE). قد يؤدي تعليقه إلى تعطيل وظائف الجهاز الأساسية، لذا تم حظر التعليق.</string>
+    <string name="suspend_expert_desc">تم تصنيف تطبيق النظام هذا على أنه للخبراء (EXPERT). قد يؤدي تعليقه إلى تعطيل وظائف مهمة. هل أنت متأكد أنك تريد المتابعة؟</string>
+    <string name="suspend_anyway">تعليق على أي حال</string>
+    <string name="install_action_reinstall">إعادة التثبيت</string>
+    <string name="install_word_reinstall">إعادة تثبيت</string>
+    <string name="install_reinstall_warning">هذا الإصدار الدقيق مثبت بالفعل. ستؤدي المتابعة إلى إعادة تثبيته.</string>
+    <string name="installed_via_mode">تم التثبيت عبر %1$s</string>
+    <string name="install_recorded_installer">المثبّت المسجّل: %1$s</string>
 </resources>

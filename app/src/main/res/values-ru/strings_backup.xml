@@ -29,7 +29,7 @@
     <string name="backup_use_different_passphrase">Использовать другую кодовую фразу</string>
     <string name="backup_start">Создать копию</string>
     <string name="backup_overwrite_notice">Thor называет копию по имени и версии приложения, поэтому повторное копирование той же версии использует это же имя. Thor сохраняет обе версии, нумеруя новую, однако выбранная вами вручную папка может перезаписать старый файл.</string>
-    <string name="backup_nothing_selected">Выберите хотя бы один элемент для копирования. Сам установщик отдельно восстановить нельзя.</string>
+    <string name="backup_nothing_selected">Выберите хотя бы один элемент для копирования.</string>
     <string name="backup_done">Резервная копия сохранена.</string>
     <string name="backup_failed">Ошибка резервного копирования: %1$s</string>
     <string name="backup_failed_unknown">процесс остановился без указания причины</string>
@@ -44,7 +44,8 @@
     <string name="restore_pick_prompt">Выберите файл резервной копии Thor (.thorbak), чтобы просмотреть его содержимое.</string>
     <string name="restore_pick_file">Выбрать файл</string>
     <string name="restore_pick_another">Выбрать другой файл</string>
-    <string name="restore_archive_version">Версия %1$s (%2$d)</string>
+    <string name="restore_archive_version_name">Версия %1$s</string>
+    <string name="restore_archive_version_code">(%1$d)</string>
     <string name="restore_archive_created">Создано %1$s</string>
     <string name="restore_will_install_first">Это приложение не установлено. Thor сначала установит его из резервной копии.</string>
     <plurals name="restore_include_obb">
@@ -73,6 +74,7 @@
     <string name="restore_cancelled">Thor не запустил это восстановление — предыдущая задача в очереди завершилась с ошибкой, поэтому эта была отменена до запуска. Ничего не изменилось. Попробуйте снова.</string>
     <string name="restore_cancelled_after_start">Восстановление было отменено уже после запуска.</string>
     <string name="restore_interrupted">Восстановление %1$s не завершилось. Данные приложения могут быть неполными — повторное восстановление исправит это.</string>
+    <string name="restore_interrupted_install_only">Установка %1$s не завершилась. Пакет всё равно мог быть установлен — проверьте приложение перед повторной попыткой.</string>
     <string name="restore_interrupted_dismiss">Понятно</string>
     <string name="restore_outcome_dismiss">Понятно</string>
     <string name="restore_refused_signer_mismatch">Эта резервная копия создана для приложения с подписью другого разработчика. Восстановление передаст данные одного приложения другому, поэтому Thor отклонил операцию.</string>
@@ -123,4 +125,30 @@
     <string name="backup_hub_badge_app_bundle">Пакет приложения</string>
     <string name="backup_hub_action_delete">Удалить</string>
     <string name="backup_hub_action_share">Поделиться</string>
+    <string name="backup_hub_badge_installer_only">Только установщик</string>
+    <string name="restore_installer_only_absent">Это приложение не установлено, а в архиве есть только пакет APK (данные приложения не сохранены). Продолжение установит приложение.</string>
+    <plurals name="restore_installer_only_absent_with_obb">
+        <item quantity="one">Это приложение не установлено, а в архиве есть пакет APK и %1$d файл игровых данных (OBB) (приватные данные не сохранены). Продолжение установит приложение и разместит данные игры.</item>
+        <item quantity="few">Это приложение не установлено, а в архиве есть пакет APK и %1$d файла игровых данных (OBB) (приватные данные не сохранены). Продолжение установит приложение и разместит данные игры.</item>
+        <item quantity="many">Это приложение не установлено, а в архиве есть пакет APK и %1$d файлов игровых данных (OBB) (приватные данные не сохранены). Продолжение установит приложение и разместит данные игры.</item>
+        <item quantity="other">Это приложение не установлено, а в архиве есть пакет APK и %1$d файла игровых данных (OBB) (приватные данные не сохранены). Продолжение установит приложение и разместит данные игры.</item>
+    </plurals>
+    <string name="restore_installer_only_present">В этом архиве только пакет APK — данные приложения не сохранялись. Продолжение установит APK из архива, не затрагивая текущие данные.</string>
+    <string name="restore_installer_only_notice">Этот архив содержит только пакет APK без сохранённых данных приложения.</string>
+    <plurals name="restore_installer_only_notice_with_obb">
+        <item quantity="one">Этот архив содержит пакет APK и %1$d файл игровых данных (OBB) без сохранённых приватных данных приложения.</item>
+        <item quantity="few">Этот архив содержит пакет APK и %1$d файла игровых данных (OBB) без сохранённых приватных данных приложения.</item>
+        <item quantity="many">Этот архив содержит пакет APK и %1$d файлов игровых данных (OBB) без сохранённых приватных данных приложения.</item>
+        <item quantity="other">Этот архив содержит пакет APK и %1$d файла игровых данных (OBB) без сохранённых приватных данных приложения.</item>
+    </plurals>
+    <plurals name="restore_installer_only_present_with_obb">
+        <item quantity="one">В этом архиве есть пакет APK и %1$d файл игровых данных (OBB) — приватные данные приложения не сохранялись. Продолжение установит APK и разместит данные игры, не затрагивая приватные данные.</item>
+        <item quantity="few">В этом архиве есть пакет APK и %1$d файла игровых данных (OBB) — приватные данные приложения не сохранялись. Продолжение установит APK и разместит данные игры, не затрагивая приватные данные.</item>
+        <item quantity="many">В этом архиве есть пакет APK и %1$d файлов игровых данных (OBB) — приватные данные приложения не сохранялись. Продолжение установит APK и разместит данные игры, не затрагивая приватные данные.</item>
+        <item quantity="other">В этом архиве есть пакет APK и %1$d файла игровых данных (OBB) — приватные данные приложения не сохранялись. Продолжение установит APK и разместит данные игры, не затрагивая приватные данные.</item>
+    </plurals>
+    <string name="restore_confirm_install_only">Я понимаю, что из этого архива будет установлен только пакет APK.</string>
+    <string name="restore_confirm_install_only_with_obb">Я понимаю, что будет установлен пакет APK и размещены игровые данные (OBB) с заменой существующих файлов OBB.</string>
+    <string name="backup_done_warnings">Сохранено с предупреждениями:</string>
+    <string name="restore_unlocked_manual">Парольная фраза подтверждена.</string>
 </resources>

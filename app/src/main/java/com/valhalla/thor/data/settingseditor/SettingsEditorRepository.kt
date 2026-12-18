@@ -6,6 +6,8 @@ import android.content.Context
 import android.util.Base64
 import com.valhalla.thor.data.gateway.RootSystemGateway
 import com.valhalla.thor.data.gateway.ShizukuSystemGateway
+import com.valhalla.thor.data.wanda.WandaConnection
+import com.valhalla.thor.data.wanda.settingsBridge
 import com.valhalla.thor.data.source.local.thorUserId
 import com.valhalla.thor.domain.gateway.SystemGateway
 import com.valhalla.thor.domain.model.*
@@ -33,7 +35,8 @@ internal fun settingsEditorProcessDeadline(command: String, seconds: Int = 30): 
 
 @Single
 class SettingsEditorRepository(
-    context: Context,
+    private val context: Context,
+    private val wanda: WandaConnection,
     private val root: RootSystemGateway,
     private val shizuku: ShizukuSystemGateway,
     private val preferences: PreferenceRepository,
@@ -50,9 +53,10 @@ class SettingsEditorRepository(
             commandClass = PrivilegeCommandClass("settings_editor.manage"),
             rootExecutionPolicy = RootExecutionPolicy.ISOLATED,
         )
-        val gateway: SystemGateway = when (mode) {
+        val gateway: SystemGateway? = when (mode) {
             PrivilegeMode.ROOT -> root.also { check(it.isRootAvailable(execution)) { "unavailable" } }
             PrivilegeMode.SHIZUKU -> shizuku.also { check(it.isShizukuAvailable()) { "unavailable" } }
+            PrivilegeMode.WANDA -> null
             else -> error("unavailable")
         }
         return object : SettingsEditorSession {
@@ -76,8 +80,8 @@ class SettingsEditorRepository(
                 // Settings Editor uses Odin's isolated cancellable job; keep this watchdog until
                 // the full supported root-manager/device matrix establishes its replacement.
                 // The executor awaits termination and output drain before releasing its lease.
-                val command = "CLASSPATH=${quote(apk)} " + settingsEditorProcessDeadline(
-                    "/system/bin/app_process /system/bin com.valhalla.thor.data.settingseditor.SettingsEditorBridge ${quote(payload)}"
+                val bridge = "CLASSPATH=${quote(apk)} " + settingsEditorProcessDeadline(
+                    "/system/bin/app_process /system/bin com.valhalla.thor.data.settingseditor.SettingsEditorBridge"
                 )
                 val observer = if (mode == PrivilegeMode.ROOT && request.operation == "write") {
                     store.rootExecutions.observer(SettingsRootResource(
@@ -87,7 +91,8 @@ class SettingsEditorRepository(
                     ))
                 } else null
                 val (code, output) = try {
-                    gateway.executeShellCommand(command, execution.copy(rootExecutionObserver = observer)).getOrThrow()
+                    if (mode == PrivilegeMode.WANDA) wanda.settingsBridge(context, bridge, payload)
+                    else requireNotNull(gateway).executeShellCommand("$bridge ${quote(payload)}", execution.copy(rootExecutionObserver = observer)).getOrThrow()
                 } catch (failure: IsolatedRootExecutionException) {
                     if (!failure.outcome.cleanupConfirmed) throw SettingsExecutionUncertain(failure)
                     throw failure

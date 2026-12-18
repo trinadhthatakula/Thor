@@ -51,7 +51,7 @@ class DataArchiveCapabilityCache(
             if (state.active == PrivilegeMode.ROOT && !root.canAdmitRoot) {
                 throw RootAdmissionUnavailable(root)
             }
-            if (!state.hasAnyPrivilege) {
+            if (!state.active.canManageApps) {
                 return@withLock DataArchiveCapability(isSupported = false, canReadPrivateData = false)
             }
             cached?.takeIf { it.first == key }?.let { return@withLock it.second }

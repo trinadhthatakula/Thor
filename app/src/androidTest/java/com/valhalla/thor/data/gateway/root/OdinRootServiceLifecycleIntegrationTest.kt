@@ -272,10 +272,12 @@ class OdinRootServiceLifecycleIntegrationTest {
         const val WAIT_MS = 30_000L
         val callbacks = Executor { callback -> Handler(Looper.getMainLooper()).post(callback) }
 
-        fun <T> unusedDependency(type: Class<T>): T = type.cast(
-            Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, method, _ ->
-                error("Binding must not access ${type.simpleName}.${method.name}")
-            },
+        fun <T> unusedDependency(type: Class<T>): T = checkNotNull(
+            type.cast(
+                Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, method, _ ->
+                    error("Binding must not access ${type.simpleName}.${method.name}")
+                },
+            )
         )
 
         fun assertSameLifetime(before: JSONObject, after: JSONObject) {

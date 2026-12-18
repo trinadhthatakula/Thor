@@ -80,6 +80,7 @@ class SettingsViewModel(
         val isRootAvailable: Boolean = false,
         val rootRefreshStatus: RootRefreshStatus = RootRefreshStatus.IDLE,
         val isShizukuAvailable: Boolean = false,
+        val isWandaAvailable: Boolean = false,
         val isDhizukuAvailable: Boolean = false,
         val canUseBiometric: Boolean = false,
         val hasBiometricHardware: Boolean = false,
@@ -95,6 +96,7 @@ class SettingsViewModel(
                 isRootAvailable,
                 isShizukuAvailable,
                 isDhizukuAvailable,
+                isWandaAvailable,
             )
 
         val canFixStore: Boolean
@@ -146,6 +148,7 @@ class SettingsViewModel(
             isRootAvailable = status.isReady && status.root,
             rootRefreshStatus = status.rootAvailability.refreshStatus,
             isShizukuAvailable = status.isReady && status.shizuku,
+            isWandaAvailable = status.wanda,
             isDhizukuAvailable = status.isReady && status.dhizuku,
             canUseBiometric = biometricHelper.canAuthenticate(),
             hasBiometricHardware = biometricHelper.hasHardware(),
@@ -241,6 +244,10 @@ class SettingsViewModel(
         viewModelScope.launch { preferenceRepository.setPrivilegeMode(mode) }
     }
 
+    fun setShowAppFingerprints(enabled: Boolean) {
+        viewModelScope.launch { preferenceRepository.setShowAppFingerprints(enabled) }
+    }
+
     /** Saves the combined-list opt-in asynchronously through the preference repository. */
     fun setCombinedAppListsEnabled(enabled: Boolean) {
         viewModelScope.launch { preferenceRepository.setCombinedAppListsEnabled(enabled) }
@@ -266,8 +273,16 @@ class SettingsViewModel(
         viewModelScope.launch { preferenceRepository.setExtensionsTileVisibility(visible) }
     }
 
+    fun setPreferredInstallerPackage(packageName: String?) {
+        viewModelScope.launch { preferenceRepository.setPreferredInstallerPackage(packageName) }
+    }
+
     fun setAutoReinstallEnabled(enabled: Boolean) {
         viewModelScope.launch { preferenceRepository.setAutoReinstallEnabled(enabled) }
+    }
+
+    fun setAutoReinstallInstallerPackage(packageName: String?) {
+        viewModelScope.launch { preferenceRepository.setAutoReinstallInstallerPackage(packageName) }
     }
 
     fun setGrantAllPermissionsOnInstall(enabled: Boolean) {
@@ -297,6 +312,10 @@ class SettingsViewModel(
                 _events.send(UiText.StringResource(R.string.language_not_saved))
             }
         }
+    }
+
+    fun setBulkFreezerBothAppTypes(enabled: Boolean) {
+        viewModelScope.launch { preferenceRepository.setBulkFreezerBothAppTypes(enabled) }
     }
 
     fun setAutoFreezeEnabled(enabled: Boolean) {
