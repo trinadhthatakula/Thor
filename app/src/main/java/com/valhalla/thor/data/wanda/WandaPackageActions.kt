@@ -137,7 +137,11 @@ internal class WandaPackageActions(private val context: Context, private val con
         }
     }
 
-    suspend fun reinstall(name: String, installerPackage: String = Installers.PLAY_STORE) = connection.withShell {
+    suspend fun reinstall(
+        name: String,
+        installerPackage: String = Installers.PLAY_STORE,
+        onCommitted: () -> Unit = {},
+    ) = connection.withShell {
         target(name)
         require(isUsablePackageName(installerPackage))
         val user = thorUserId
@@ -147,7 +151,10 @@ internal class WandaPackageActions(private val context: Context, private val con
         }
         val allowTestOnly = (info(name).flags and ApplicationInfo.FLAG_TEST_ONLY) != 0
         // Stage each split separately so the combined paths cannot exceed WADB's command limit.
-        installSession(wandaReinstallSessionCreateCommand(installerPackage, user, allowTestOnly)) { id ->
+        installSession(
+            create = wandaReinstallSessionCreateCommand(installerPackage, user, allowTestOnly),
+            onCommitted = onCommitted,
+        ) { id ->
             lines.forEachIndexed { index, line ->
                 val apk = line.removePrefix("package:").escapeForShell()
                 command("pm install-write $id split$index.apk $apk", 90_000)
@@ -222,7 +229,11 @@ internal suspend fun WandaConnection.installApks(context: Context, files: List<F
     }
 }
 
-internal suspend fun WandaShell.installSession(create: String, write: suspend (String) -> Unit) {
+internal suspend fun WandaShell.installSession(
+    create: String,
+    onCommitted: () -> Unit = {},
+    write: suspend (String) -> Unit,
+) {
     val reply = command(create)
     val id = requireNotNull(INSTALL_SESSION.matchEntire(reply)?.groupValues?.get(1)) {
         "Android did not create an install session: $reply"
@@ -238,6 +249,7 @@ internal suspend fun WandaShell.installSession(create: String, write: suspend (S
             )
         }
         check(result == "Success") { result }
+        onCommitted()
     } catch (failure: Exception) {
         try {
             withContext(NonCancellable) { command("pm install-abandon $id") }

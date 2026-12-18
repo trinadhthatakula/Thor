@@ -17,6 +17,9 @@ import com.valhalla.thor.data.source.local.thorUserId
 import com.valhalla.thor.domain.model.Installers
 import com.valhalla.thor.domain.model.PackageLeaseResult
 import com.valhalla.thor.domain.model.PackageOperationOwner
+import com.valhalla.thor.domain.model.PrivilegeCommandClass
+import com.valhalla.thor.domain.model.PrivilegeExecutionContext
+import com.valhalla.thor.domain.model.PrivilegeExecutionLane
 import com.valhalla.thor.domain.model.PrivilegeExecutionTimeouts
 import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.isUsablePackageName
@@ -64,6 +67,7 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
 
         val packageName = intent.data?.schemeSpecificPart ?: return
         if (packageName.isBlank() || !PACKAGE_NAME_REGEX.matches(packageName)) return
+        if (packageName == context.packageName) return
 
         if (wandaOnly && privilege.state.value.active != PrivilegeMode.WANDA) return
         val pendingResult = goAsync()
@@ -89,13 +93,14 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
                     }
                     if (wandaOnly) return@withTimeout
                     if (targetInstaller == Installers.PLAY_STORE) {
+                        val execution = autoReinstallExecutionContext(packageName)
                         preserveGooglePlayInstaller(
                             packageName = packageName,
                             privilege = privilege,
                             currentInstaller = {
                                 context.packageManager.readInstallerOfRecord(packageName)
                             },
-                            execute = { command -> systemRepository.executeShellCommand(command) },
+                            execute = { command -> systemRepository.executeShellCommand(command, execution) },
                         )
                     } else {
                         val stamp = customReinstallCandidateStamp(context, packageName, targetInstaller)
@@ -140,13 +145,14 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
                     snapshot.stamp != eventStamp
                 ) return@withPackageLease
 
+                val execution = autoReinstallExecutionContext(packageName)
                 val outcome = preserveCustomInstallerOutcome(
                     packageName = packageName,
                     userId = thorUserId,
                     targetInstaller = targetInstaller,
                     privilege = privilege,
                     currentInstaller = { context.packageManager.readInstallerOfRecord(packageName) },
-                    execute = { command -> systemRepository.executeShellCommand(command) },
+                    execute = { command -> systemRepository.executeShellCommand(command, execution) },
                     allowTestOnly = snapshot.allowTestOnly,
                     expectedPaths = snapshot.apkPaths,
                 )
@@ -168,6 +174,14 @@ class AutoReinstallReceiver(private val wandaOnly: Boolean = false) : BroadcastR
     }
 
 }
+
+internal fun autoReinstallExecutionContext(packageName: String): PrivilegeExecutionContext =
+    PrivilegeExecutionContext(
+        lane = PrivilegeExecutionLane.SWEEP,
+        commandClass = PrivilegeCommandClass("sweep.reinstall"),
+        packageName = packageName,
+        commandTimeout = PrivilegeExecutionTimeouts.SWEEP_COMMAND,
+    )
 
 internal data class CustomInstallerPreserveOutcome(
     val verified: Boolean,
@@ -232,11 +246,13 @@ internal fun readCustomReinstallSnapshot(
         val info = pm.getPackageInfo(packageName, 0)
         if (pm.readInstallerOfRecord(packageName) == targetInstaller) return null
         val appInfo = info.applicationInfo
+        val appFlags = appInfo?.flags ?: 0
+        if (appFlags and ApplicationInfo.FLAG_SYSTEM != 0) return null
         val apkPaths = buildList {
             appInfo?.sourceDir?.takeIf { it.startsWith("/") && it.endsWith(".apk") }?.let(::add)
             appInfo?.splitSourceDirs?.filter { it.startsWith("/") && it.endsWith(".apk") }?.let(::addAll)
         }
-        val allowTestOnly = ((appInfo?.flags ?: 0) and ApplicationInfo.FLAG_TEST_ONLY) != 0
+        val allowTestOnly = (appFlags and ApplicationInfo.FLAG_TEST_ONLY) != 0
         CustomReinstallSnapshot(
             stamp = info.lastUpdateTime,
             apkPaths = apkPaths,
@@ -283,7 +299,7 @@ internal fun reinstallExistingPackageSessionCommand(
                 /*.apk) ;;
                 *) pm install-abandon "${'$'}SID" 2>/dev/null; exit 1 ;;
             esac
-            if ! WERR=${'$'}(pm install-write "${'$'}SID" "split${'$'}IDX.apk" "${'$'}APK" 2>&1 >/dev/null); then
+            if ! WERR=${'$'}(pm install-write "${'$'}SID" "split${'$'}IDX.apk" "${'$'}APK" 2>&1); then
                 pm install-abandon "${'$'}SID" 2>/dev/null
                 printf '%s\n' "${'$'}WERR" 1>&2
                 exit 1

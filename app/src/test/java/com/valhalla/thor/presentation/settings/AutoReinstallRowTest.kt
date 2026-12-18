@@ -7,8 +7,13 @@ import android.net.Uri
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -102,5 +107,69 @@ class AutoReinstallRowTest {
         rule.onNodeWithText("F-Droid").assertIsDisplayed().performClick()
         assertEquals("org.fdroid.fdroid", selected.value)
         rule.onNodeWithText("F-Droid").assertIsDisplayed()
+        rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)).assertIsDisplayed()
+    }
+
+    @Test
+    fun showsDisabledRequirementSubtitleAndDisablesSwitchWhenUnavailable() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val disabledSubtitle = context.getString(R.string.setting_requires_root_or_shizuku)
+        val changeLabel = context.getString(R.string.export_change)
+        val fakeRepo = FakeInstallerRepository(emptyList())
+
+        rule.setContent {
+            MaterialTheme {
+                Surface {
+                    AutoReinstallRow(
+                        checked = true,
+                        enabled = false,
+                        selectedInstallerPackage = "org.fdroid.fdroid",
+                        highlighted = false,
+                        onCheckedChange = {},
+                        onSelectInstaller = {},
+                        repository = fakeRepo,
+                    )
+                }
+            }
+        }
+
+        rule.onNodeWithText(disabledSubtitle).assertIsDisplayed()
+        rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)).assertIsNotEnabled()
+        rule.onAllNodesWithText(changeLabel).assertCountEquals(0)
+    }
+
+    @Test
+    fun preservesDialogAcrossRecreationAndShowsMissingCustomInstaller() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val changeLabel = context.getString(R.string.export_change)
+        val dialogTitle = context.getString(R.string.auto_reinstall_target_title)
+        val uninstalledPkg = "com.custom.removed"
+        val restorationTester = StateRestorationTester(rule)
+        val fakeRepo = FakeInstallerRepository(
+            listOf(InstallerSource(Installers.PLAY_STORE, "Google Play Store"))
+        )
+
+        restorationTester.setContent {
+            MaterialTheme {
+                Surface {
+                    AutoReinstallRow(
+                        checked = true,
+                        enabled = true,
+                        selectedInstallerPackage = uninstalledPkg,
+                        highlighted = false,
+                        onCheckedChange = {},
+                        onSelectInstaller = {},
+                        repository = fakeRepo,
+                    )
+                }
+            }
+        }
+
+        rule.onNodeWithText(uninstalledPkg).assertIsDisplayed()
+        rule.onNodeWithText(changeLabel).performClick()
+        rule.onNodeWithText(dialogTitle).assertIsDisplayed()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+        rule.onNodeWithText(dialogTitle).assertIsDisplayed()
     }
 }

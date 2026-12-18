@@ -19,7 +19,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +57,7 @@ internal fun AutoReinstallRow(
 ) {
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var sources by remember { mutableStateOf(emptyList<InstallerSource>()) }
+    LaunchedEffect(enabled) { if (!enabled) pickerOpen = false }
     LaunchedEffect(repository, enabled && checked, pickerOpen) {
         if ((enabled && checked) || pickerOpen) {
             sources = repository.installerSources(InstallMode.NORMAL, null)
@@ -154,17 +154,25 @@ internal fun AutoReinstallRow(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    TextButton(onClick = { pickerOpen = true }) {
-                        Text(stringResource(R.string.export_change))
-                    }
+                    Text(
+                        text = stringResource(R.string.export_change),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
                 }
             }
         }
     }
 
-    if (!pickerOpen) return
+    if (!enabled || !pickerOpen) return
     val playOption = InstallerSource(Installers.PLAY_STORE, playStoreLabel)
-    val options = listOf(playOption) + sources.filter { it.packageName != Installers.PLAY_STORE }
+    val availableOtherSources = sources.filter { it.packageName != Installers.PLAY_STORE }
+    val missingSelected = selectedInstallerPackage
+        ?.takeIf { pkg -> pkg != Installers.PLAY_STORE && availableOtherSources.none { it.packageName == pkg } }
+        ?.let { listOf(InstallerSource(it, it)) }
+        .orEmpty()
+    val options = listOf(playOption) + availableOtherSources + missingSelected
     InstallerSourcePickerDialog(
         title = stringResource(R.string.auto_reinstall_target_title),
         description = stringResource(R.string.auto_reinstall_target_desc),

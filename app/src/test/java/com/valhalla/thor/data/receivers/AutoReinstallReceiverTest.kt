@@ -12,6 +12,9 @@ import com.valhalla.thor.data.repository.installerPackageNameOf
 import com.valhalla.thor.data.repository.readInstallerOfRecord
 import com.valhalla.thor.data.wanda.WandaConnection
 import com.valhalla.thor.data.wanda.wandaReinstallSessionCreateCommand
+import com.valhalla.thor.domain.model.PrivilegeCommandClass
+import com.valhalla.thor.domain.model.PrivilegeExecutionLane
+import com.valhalla.thor.domain.model.PrivilegeExecutionTimeouts
 import com.valhalla.thor.domain.model.PrivilegeMode
 import com.valhalla.thor.domain.model.PrivilegeState
 import com.valhalla.thor.domain.repository.PackageOperationCoordinator
@@ -514,6 +517,7 @@ class AutoReinstallReceiverTest {
             pkg = PACKAGE,
             targetInstaller = fdroid,
             eventStamp = 1_000L,
+            commitAttempted = true,
             readCurrentStamp = { 1_500L },
         )
         recordWandaReinstallFailure(
@@ -521,18 +525,74 @@ class AutoReinstallReceiverTest {
             pkg = otherPkg,
             targetInstaller = fdroid,
             eventStamp = 1_000L,
-            readCurrentStamp = { 1_000L },
+            commitAttempted = false,
+            readCurrentStamp = { error("Pre-commit failure must not reread current stamp") },
         )
 
         assertTrue(isWandaReinstallRefused(refusals, PACKAGE, fdroid, 1_000L))
         assertTrue(isWandaReinstallRefused(refusals, PACKAGE, fdroid, 1_500L))
         assertFalse(isWandaReinstallRefused(refusals, PACKAGE, aurora, 1_000L))
         assertFalse(isWandaReinstallRefused(refusals, PACKAGE, aurora, 1_500L))
+        assertTrue(isWandaReinstallRefused(refusals, otherPkg, fdroid, 1_000L))
 
         clearWandaReinstallRefusals(refusals, PACKAGE)
         assertFalse(isWandaReinstallRefused(refusals, PACKAGE, fdroid, 1_000L))
         assertFalse(isWandaReinstallRefused(refusals, PACKAGE, fdroid, 1_500L))
         assertTrue(isWandaReinstallRefused(refusals, otherPkg, fdroid, 1_000L))
+    }
+
+    @Test
+    fun `autoReinstallExecutionContext uses SWEEP lane and SWEEP_COMMAND timeout`() {
+        val ctx = autoReinstallExecutionContext(PACKAGE)
+        assertEquals(PrivilegeExecutionLane.SWEEP, ctx.lane)
+        assertEquals(PrivilegeCommandClass("sweep.reinstall"), ctx.commandClass)
+        assertEquals(PACKAGE, ctx.packageName)
+        assertEquals(PrivilegeExecutionTimeouts.SWEEP_COMMAND, ctx.commandTimeout)
+    }
+
+    @Test
+    fun `readCustomReinstallSnapshot skips system packages and self package`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val pm = app.packageManager
+        val packages = shadowOf(pm)
+        packages.installPackage(PackageInfo().apply {
+            packageName = PACKAGE
+            lastUpdateTime = 4_200L
+            applicationInfo = ApplicationInfo().apply {
+                packageName = PACKAGE
+                flags = ApplicationInfo.FLAG_SYSTEM
+                sourceDir = "/system/priv-app/Example/Example.apk"
+            }
+        })
+        packages.installPackage(PackageInfo().apply {
+            packageName = app.packageName
+            lastUpdateTime = 5_000L
+        })
+        assertNull(readCustomReinstallSnapshot(app, PACKAGE, "org.fdroid.fdroid"))
+        assertNull(readCustomReinstallSnapshot(app, app.packageName, "org.fdroid.fdroid"))
+    }
+
+    @Test
+    fun `reinstallExistingPackageSessionCommand surfaces pm install-write stdout failures`() {
+        org.junit.Assume.assumeTrue(File("/bin/sh").canExecute())
+        val script = reinstallExistingPackageSessionCommand(PACKAGE, 0, "org.fdroid.fdroid")
+        val shell = """
+            id() { echo 0; }
+            pm() {
+                case "${'$'}1" in
+                    path) echo "package:/data/app/base.apk"; return 0 ;;
+                    install-create) echo "Success: created install session [55]"; return 0 ;;
+                    install-write) echo "Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]"; return 1 ;;
+                    install-abandon) return 0 ;;
+                esac
+                return 1
+            }
+            $script
+        """.trimIndent()
+        val process = ProcessBuilder("/bin/sh", "-c", shell).redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().readText()
+        assertEquals(1, process.waitFor())
+        assertTrue(output.contains("Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]"))
     }
 
     @Test

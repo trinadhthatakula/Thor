@@ -42,4 +42,13 @@ class InstallerSettingsCapabilityTest {
         assertFalse(SettingsViewModel.SettingsUiState().canFixStore)
     }
 
+    @Test
+    fun `Wanda mode enables Auto Reinstall capability`() {
+        val wanda = SettingsViewModel.SettingsUiState(
+            prefs = UserPreferences(preferredPrivilegeMode = PrivilegeMode.WANDA, autoReinstallEnabled = true),
+            isWandaAvailable = true,
+        )
+        assertTrue(wanda.canFixStore)
+    }
+
 }

@@ -49,13 +49,17 @@ internal fun PreferredInstallerRow(preferredPackage: String?, highlighted: Boole
     val title = stringResource(R.string.install_preferred_source)
     val default = stringResource(R.string.navigation_default)
     SettingsClickRow(icon = R.drawable.apk_install, title = title, showChevron = true, highlighted = highlighted,
-        subtitle = if (preferredPackage == null) default else selected?.label ?: stringResource(R.string.app_name),
+        subtitle = if (preferredPackage == null) default else selected?.label ?: preferredPackage,
         onClick = { open = true })
     if (!open) return
+    val missingSelected = preferredPackage
+        ?.takeIf { pkg -> sources.none { it.packageName == pkg } }
+        ?.let { listOf(InstallerSource(it, it)) }
+        .orEmpty()
     InstallerSourcePickerDialog(
         title = title,
         description = stringResource(R.string.install_preferred_source_desc),
-        options = listOf(null) + sources,
+        options = listOf(null) + sources + missingSelected,
         isSelected = { source -> source?.packageName == preferredPackage },
         defaultLabel = default,
         onSelect = { source ->

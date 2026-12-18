@@ -10,6 +10,7 @@ import com.valhalla.thor.data.repository.ReviewedInstallerChoices
 import com.valhalla.thor.data.repository.readInstallerOfRecord
 import com.valhalla.thor.data.wanda.WandaConnection
 import com.valhalla.thor.data.wanda.WandaPackageActions
+import com.valhalla.thor.domain.model.InstallSessionUnresolved
 import com.valhalla.thor.domain.model.Installers
 import com.valhalla.thor.domain.model.PackageLeaseResult
 import com.valhalla.thor.domain.model.PackageOperationOwner
@@ -61,19 +62,22 @@ internal class WandaAutoReinstall(
                     candidateStamp(pkg, targetInstaller) != eventStamp
                 ) return@withPackageLease
 
+                var sessionCommitted = false
                 try {
-                    actions.reinstall(pkg, targetInstaller)
+                    actions.reinstall(pkg, targetInstaller) { sessionCommitted = true }
                     check(context.packageManager.readInstallerOfRecord(pkg) == targetInstaller)
                 } catch (cancel: CancellationException) {
                     throw cancel
                 } catch (failure: Exception) {
-                    // If a ROM replaced the APK without attributing it, ignore the broadcast for
-                    // that replacement. A later external install has a fresh lastUpdateTime.
+                    // Only reread the stamp when the commit ran (or disconnected during commit), so
+                    // a pre-commit failure never captures a concurrent external update's timestamp.
+                    val commitAttempted = sessionCommitted || failure is InstallSessionUnresolved
                     recordWandaReinstallFailure(
                         refusals = refusedInstallations,
                         pkg = pkg,
                         targetInstaller = targetInstaller,
                         eventStamp = eventStamp,
+                        commitAttempted = commitAttempted,
                         readCurrentStamp = { candidateStamp(pkg, targetInstaller) },
                     )
                     throw failure
@@ -104,10 +108,11 @@ internal fun recordWandaReinstallFailure(
     pkg: String,
     targetInstaller: String,
     eventStamp: Long,
+    commitAttempted: Boolean = true,
     readCurrentStamp: () -> Long?,
 ) {
     val key = wandaReinstallRefusalKey(pkg, targetInstaller)
-    val observed = readCurrentStamp()
+    val observed = if (commitAttempted) readCurrentStamp() else null
     refusals[key] = buildSet {
         add(eventStamp)
         if (observed != null) add(observed)

@@ -391,6 +391,26 @@ class SettingsViewModelTest {
         }
     }
 
+    @Test
+    fun `setAutoReinstallInstallerPackage saves custom installer and resets Play Store to null`() = runTest {
+        val preferences = FakePreferenceRepository()
+        val vm = viewModel(
+            freezer = FakeFreezerRepository(),
+            preferences = preferences,
+            controller = FakePrivilegeSweepController(),
+            candidates = emptyMap(),
+            targets = TaskNavigationTargets(ProvisionalTaskIdentityRegistry()),
+        )
+
+        vm.setAutoReinstallInstallerPackage("org.fdroid.fdroid")
+        runCurrent()
+        assertEquals("org.fdroid.fdroid", preferences.userPreferences.first().autoReinstallInstallerPackage)
+
+        vm.setAutoReinstallInstallerPackage(com.valhalla.thor.domain.model.Installers.PLAY_STORE)
+        runCurrent()
+        assertEquals(null, preferences.userPreferences.first().autoReinstallInstallerPackage)
+    }
+
     private fun viewModel(
         freezer: FakeFreezerRepository,
         preferences: FakePreferenceRepository,
