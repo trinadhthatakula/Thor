@@ -22,7 +22,7 @@
   "repo_url": "https://github.com/trinadhthatakula/Thor",
   "app_website": "https://thor.trinadhthatakula.com",
   "download_url": "https://github.com/trinadhthatakula/Thor/releases/latest/download/foss-release.apk",
-  "changelog": "• 🧭 Make navigation yours: preview floating or docked styles, icons and labels.\n\n• 🌍 Use Thor in Russian.\n\n• ⚡ Flash supported AnyKernel3 packages with Bolt (root required).\n\n• ❄️ Toggle your Freezer watchlist from Quick Settings, with better handling of apps paused elsewhere.\n\n• 📱 Browse user and system apps together, and search or sort backups.\n\n• 🔐 Extend your app lock to the installer and read logs at your own pace.",
+  "changelog": "• 🪄 Wanda wireless debugging: pair in Thor on Android 12+, reconnect automatically, and clear cache.\n\n• ❄️ Freezer shortcuts & work profiles: pin custom-icon profiles and manage secondary users.\n\n• 📦 Preferred installer & batch installs: pick the store Android records, group splits, and protect Auto Reinstall.\n\n• 🔍 APK fingerprints & readable exports: view SHA-256 digests and clearer filenames.\n\n• 🛡️ Installer-only restores, safer suspension checks, and launch recovery.",
   "store_issue_number": 279,
   "category": "Tools",
   "license": "GPL-3.0-or-later",

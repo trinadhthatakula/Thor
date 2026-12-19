@@ -1,9 +1,10 @@
 name: Owner PR review exemption
 
 on:
-  # Thor integrates on dev, before workflows reach its default branch (master).
+  # Same-repo PRs use pull_request so auto-approval works on dev, master, and
+  # production even when GitHub's Actions policy blocks pull_request_target.
   pull_request:
-    branches: [dev]
+    branches: [dev, master, production]
     types: [opened, reopened, synchronize, ready_for_review, edited]
   pull_request_target:
     branches: [dev, master, production]
@@ -20,7 +21,7 @@ jobs:
         github.event_name == 'pull_request' &&
         github.event.pull_request.head.repo.id == github.event.repository.id ||
         github.event_name == 'pull_request_target' &&
-        (github.base_ref != 'dev' || github.event.pull_request.head.repo.id != github.event.repository.id)
+        github.event.pull_request.head.repo.id != github.event.repository.id
       ) &&
       (github.event.action != 'edited' || github.event.changes.base != null)
     runs-on: ubuntu-latest
