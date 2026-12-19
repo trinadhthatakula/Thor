@@ -572,7 +572,7 @@ jobs:
       # with empty outputs and cut a tagless, assetless release.
       - name: Create GitHub Release
         if: ${{ !cancelled() && steps.gate.outputs.publish == 'true' && steps.prep_notes.outcome == 'success' }}
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: v${{ steps.prep_notes.outputs.version_name }}${{ inputs.tag_suffix }}
           target_commitish: ${{ github.sha }}
